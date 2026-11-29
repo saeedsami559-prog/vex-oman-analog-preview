@@ -163,6 +163,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
     moodFor.current = k;
     const mood = verdictMood(report.verdict.key);
     emitVex({ type: 'mood', mood, sparkle: report.verdict.key === 'great' });
+    emitVex({ type: 'progress', ev: { type: 'land', verdict: report.verdict.key } });
   }, [report, plot]);
 
   const plotXZ = useMemo(() => (cell && plot ? locate(cell, plot[0], plot[1]) : null), [cell, plot]);

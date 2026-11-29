@@ -283,7 +283,7 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
 
   const onEvent = (e: DroneEvent) => {
     if (!sel) return;
-    if (e.type === 'takeoff') { ensureFlight(sel); setAlert(null); persist(); }
+    if (e.type === 'takeoff') { ensureFlight(sel); setAlert(null); persist(); emitVex({ type: 'progress', ev: { type: 'takeoff' } }); }
     else if (e.type === 'photo') {
       const f = ensureFlight(sel);
       if (f.photos.length < MAX_PHOTOS) f.photos.push(e.photo);
@@ -306,6 +306,7 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
     const decision = decide(sel, ranks.get(sel.id), ranked.length, result.safe, result.water);
     setScan({ result, decision });
     // VEX acts it out: a strong Mars or Moon analog makes it spin with excitement
+    emitVex({ type: 'progress', ev: { type: 'scan', body, verdict: decision.verdict } });
     emitVex({ type: 'mood', mood: decision.verdict === 'go' ? 'excited' : decision.verdict === 'nogo' ? 'worried' : 'thinking', sparkle: decision.verdict === 'go' });
     const f = ensureFlight(sel);
     f.scan = { verdict: decision.verdict, safe: Math.round(result.safe * 100), meanSlope: Math.round(result.meanSlope * 10) / 10 };

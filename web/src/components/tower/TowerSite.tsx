@@ -8,7 +8,7 @@ import { usePlaces } from '../../lib/places';
 import { cellAt, landChecks, loadLandCell, locate, plotFeatures, pointsOfInterest, wadiDistance, type Check } from '../../lib/land';
 import { parseLocation } from '../../lib/geoParse';
 import { horizonKm, shareInSight, type ViewshedInput } from '../../lib/viewshed';
-import { useVexPage } from '../../lib/vexBus';
+import { emitVex, useVexPage } from '../../lib/vexBus';
 import DroneView, { type DroneHandle } from '../scout/DroneView';
 import SafeBox from '../common/SafeBox';
 import { cellBounds } from '../land/LandCheck';
@@ -139,6 +139,12 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
     return { areaKm2, cellKm2: (size * size) / 1e6, bld, towns: towns.length, townSeen: townSeen.map(({ tw }) => (lang === 'ar' ? tw[1] ?? tw[0] : tw[0])) };
   }, [mask, key, cell, hm, places, lang]);
 
+  const reported = useRef('');
+  useEffect(() => {
+    if (!stats || reported.current === key || !stats.bld.total) return;
+    reported.current = key;
+    emitVex({ type: 'progress', ev: { type: 'tower', bldPct: Math.round((stats.bld.seen / stats.bld.total) * 100) } });
+  }, [stats, key]);
   const overlay = useMemo(() => (mask && mask.key === key ? maskUrl(mask.data, mask.n) : null), [mask, key]);
   const tower = useMemo(() => (xz ? { x: xz.x, z: xz.z, h } : null), [xz, h]);
   // lift the drone above the tower so the coverage reads at a glance

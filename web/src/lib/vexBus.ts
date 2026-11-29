@@ -7,6 +7,7 @@
 import { useEffect } from 'react';
 import type { Dataset, Lang } from '../types';
 import { DATA_SOURCES } from './sources';
+import type { ProgressEvent } from './missions';
 
 export type Mood = 'happy' | 'excited' | 'worried' | 'thinking' | 'unsure';
 export const MOODS: Mood[] = ['happy', 'excited', 'worried', 'thinking', 'unsure'];
@@ -25,7 +26,8 @@ export type VexEvent =
   | { type: 'open'; question?: string }
   | { type: 'point'; target: string }
   | { type: 'page' }
-  | { type: 'hide' };
+  | { type: 'hide' }
+  | { type: 'progress'; ev: ProgressEvent };
 
 const bus = new EventTarget();
 let current: VexPage | null = null;

@@ -22,7 +22,7 @@ const Companies = lazy(() => import('./pages/Companies'));
 
 function Lazy({ children }: { children: ReactNode }) {
   const { t } = useI18n();
-  return <Suspense fallback={<div className="center-msg">{t('common.loading')}</div>}>{children}</Suspense>;
+  return <Suspense fallback={<div className="page-fallback"><p className="center-msg">{t('common.loading')}</p></div>}>{children}</Suspense>;
 }
 
 /** The old VEX Land page now lives in Scout's "Check my land" tab; old links keep working. */

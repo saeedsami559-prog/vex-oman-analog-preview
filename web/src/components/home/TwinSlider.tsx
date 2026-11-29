@@ -63,8 +63,8 @@ export default function TwinSlider({ data }: { data: Dataset }) {
       </div>
 
       <div className="twin-stage" dir="ltr" style={{ '--split': `${split}%` } as CSSProperties}>
-        <img className="twin-img" src={layerUrl(pair.target.id, 'elevation.png')} alt={loc(pair.target.name)} draggable={false} />
-        <img className="twin-img twin-top" src={layerUrl(pair.earth.id, 'elevation.png')} alt={loc(pair.earth.name)} draggable={false} />
+        <img className="twin-img" loading="lazy" decoding="async" src={layerUrl(pair.target.id, 'elevation.png')} alt={loc(pair.target.name)} draggable={false} />
+        <img className="twin-img twin-top" loading="lazy" decoding="async" src={layerUrl(pair.earth.id, 'elevation.png')} alt={loc(pair.earth.name)} draggable={false} />
         <span className="twin-label earth">
           <span className="dot earth" /> {loc(pair.earth.name)}
           {earthKm !== null && <small>{t('home.twinWindow', { n: num(earthKm) })}</small>}

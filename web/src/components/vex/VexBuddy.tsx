@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { useDataset } from '../../lib/data';
 import { asMood, emitVex, onVex, projectKnowledge, vexPage, type Mood } from '../../lib/vexBus';
+import { applyEvent, doneCount, loadMissions, MISSIONS, saveMissions, type MissionState, type ProgressEvent } from '../../lib/missions';
+import { buildNotices } from '../../lib/notices';
+import { useEnvironment } from '../../lib/environment';
+import { loadLog } from '../../lib/missionLog';
+import { Link } from 'react-router-dom';
 
 /**
  * VEX, the drone guide: a small SVG drone with a screen face that lives in a corner of every page.
@@ -123,6 +128,12 @@ export default function VexBuddy() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [fly, setFly] = useState<{ x: number; y: number } | null>(null);
   const [, setPageTick] = useState(0);
+  const [tab, setTab] = useState<'ask' | 'missions' | 'news'>('ask');
+  const [missions, setMissions] = useState<MissionState>(loadMissions);
+  const [toast, setToast] = useState<string | null>(null);
+  const [seenNews, setSeenNews] = useState<string>(() => { try { return localStorage.getItem('vex-news-seen') ?? ''; } catch { return ''; } });
+  const [notifyOk, setNotifyOk] = useState(() => typeof Notification !== 'undefined' && Notification.permission === 'granted');
+  const env = useEnvironment();
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -246,6 +257,7 @@ export default function VexBuddy() {
         setEnabled(true);
         actOut(mood, mood === 'happy');
         if (out.point_to) pointAt(out.point_to);
+        emitVex({ type: 'progress', ev: { type: 'answer' } });
       } else {
         if (out.error === 'not_configured') setEnabled(false);
         if (cached) throw Object.assign(new Error('fallback'), { useCache: true });
@@ -266,8 +278,31 @@ export default function VexBuddy() {
     }
   }, [busy, lang, msgs, data, t, actOut, pointAt]);
 
+  // missions: every page reports what the visitor did; VEX celebrates finished missions
+  const mRef = useRef(missions);
+  mRef.current = missions;
+  const progress = useCallback((ev: ProgressEvent) => {
+    const { state, completed } = applyEvent(mRef.current, ev);
+    if (JSON.stringify(state) === JSON.stringify(mRef.current)) return;
+    mRef.current = state;
+    setMissions(state);
+    saveMissions(state);
+    if (!completed.length) return;
+    const name = t(`missions.${completed[0]}.title`);
+    actOut('excited', true);
+    setToast(t('missions.done', { name }));
+    window.setTimeout(() => setToast(null), 6000);
+    // a local browser notification, only if the visitor allowed it and the tab is in the background
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.hidden) {
+        new Notification(t('missions.notifyTitle'), { body: t('missions.done', { name }), icon: `${import.meta.env.BASE_URL}brand/vex-mark.png`, tag: `vex-${completed[0]}` });
+      }
+    } catch { /* notifications unavailable */ }
+  }, [t, actOut]);
+
   // pages talk to VEX
   useEffect(() => onVex((e) => {
+    if (e.type === 'progress') { progress(e.ev); return; }
     if (e.type === 'mood') actOut(e.mood, e.sparkle);
     else if (e.type === 'point') pointAt(e.target);
     else if (e.type === 'page') setPageTick((n) => n + 1);
@@ -277,7 +312,7 @@ export default function VexBuddy() {
       setChat(true);
       if (e.question) void ask(e.question);
     }
-  }), [actOut, pointAt, ask, ui]);
+  }), [actOut, pointAt, ask, ui, progress]);
 
   // is the assistant switched on? (GET is free: it only reads whether the key exists)
   useEffect(() => {
@@ -293,6 +328,26 @@ export default function VexBuddy() {
     window.setTimeout(() => input.current?.focus(), 50);
     return () => window.removeEventListener('keydown', esc);
   }, [chat]);
+
+  const notices = useMemo(() => {
+    const climate = (env?.sites ?? []).filter((x) => x.scored && data.earth_sites.some((e) => e.id === x.id)).map((x) => {
+      const site = data.earth_sites.find((e) => e.id === x.id)!;
+      return { id: x.id, name: lang === 'ar' ? site.name.ar : site.name.en, t2m: x.monthly.T2M };
+    });
+    let flights = 0;
+    try { flights = loadLog().length; } catch { /* ignore */ }
+    return buildNotices(new Date(), { climate, flights, missionsDone: doneCount(missions), missionsTotal: MISSIONS.length });
+  }, [env, data, lang, missions]);
+  const newsKey = notices.map((n) => `${n.id}:${n.key}`).join('|') + `|${new Date().toDateString()}`;
+  const unread = seenNews === newsKey ? 0 : notices.length;
+  const openNews = () => {
+    setTab('news');
+    setSeenNews(newsKey);
+    try { localStorage.setItem('vex-news-seen', newsKey); } catch { /* ignore */ }
+  };
+  const askNotify = async () => {
+    try { setNotifyOk((await Notification.requestPermission()) === 'granted'); } catch { setNotifyOk(false); }
+  };
 
   if (ui === 'hidden') return null;
   const page = vexPage();
@@ -315,6 +370,47 @@ export default function VexBuddy() {
             <h2 id="vex-title">{t('vex.title')}</h2>
             <button type="button" className="vex-x" onClick={() => setChat(false)} aria-label={t('vex.close')}>×</button>
           </header>
+          <div className="vex-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={tab === 'ask'} className={tab === 'ask' ? 'active' : ''} onClick={() => setTab('ask')}>{t('vex.tabAsk')}</button>
+            <button type="button" role="tab" aria-selected={tab === 'missions'} className={tab === 'missions' ? 'active' : ''} onClick={() => setTab('missions')}>{t('vex.tabMissions')} <small>{doneCount(missions)}/{MISSIONS.length}</small></button>
+            <button type="button" role="tab" aria-selected={tab === 'news'} className={tab === 'news' ? 'active' : ''} onClick={openNews}>{t('vex.tabNews')}{unread > 0 && <i className="vex-dot-badge" aria-label={t('vex.unread', { n: unread })} />}</button>
+          </div>
+          {tab === 'missions' && (
+            <div className="vex-panel">
+              <p className="vex-sub">{t('missions.lead')}</p>
+              <ul className="vex-missions">
+                {MISSIONS.map((m) => {
+                  const done = !!missions.done[m.id];
+                  return (
+                    <li key={m.id} className={done ? 'done' : ''}>
+                      <span className="mi" aria-hidden="true">{done ? '✅' : m.icon}</span>
+                      <span className="mt"><b>{t(`missions.${m.id}.title`)}</b><small>{t(`missions.${m.id}.how`)}</small></span>
+                      {!done && m.goal > 1 && <small className="mp">{missions.progress[m.id] ?? 0}/{m.goal}</small>}
+                      {!done && <Link className="btn tiny" to={m.to} onClick={() => setChat(false)}>{t('missions.go')}</Link>}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="vex-note">{t('missions.note')}</p>
+            </div>
+          )}
+          {tab === 'news' && (
+            <div className="vex-panel">
+              <ul className="vex-news">
+                {notices.map((n) => (
+                  <li key={n.id}>
+                    <span className="mi" aria-hidden="true">{n.icon}</span>
+                    <span className="mt">{t(n.key, n.vars)}<small>{t('notice.source')}: {t(n.source)}</small></span>
+                    {n.to && <Link className="btn tiny" to={n.to} onClick={() => setChat(false)}>{t('missions.go')}</Link>}
+                  </li>
+                ))}
+              </ul>
+              {typeof Notification !== 'undefined' && !notifyOk && <button type="button" className="btn ghost small" onClick={() => void askNotify()}>{t('notice.allow')}</button>}
+              {notifyOk && <p className="vex-note">{t('notice.allowed')}</p>}
+              <p className="vex-note">{t('notice.note')}</p>
+            </div>
+          )}
+          {tab === 'ask' && <>
           <p className="vex-sub">{t('vex.lead')}</p>
           {enabled === false && <p className="vex-off" role="status">{t('vex.off')}</p>}
           <div className="vex-log" ref={log} aria-live="polite">
@@ -335,6 +431,7 @@ export default function VexBuddy() {
             <button type="submit" className="btn small primary" disabled={busy || !q.trim()}>{t('vex.send')}</button>
           </form>
           <p className="vex-note">{t('vex.note')}</p>
+          </>}
         </section>
       )}
       <div className="vex-dock">
@@ -354,7 +451,8 @@ export default function VexBuddy() {
           )}
           {fly && <span className="vex-pointer" aria-hidden="true" />}
         </button>
-        {!chat && <span className="vex-bubble" aria-hidden="true">{t('vex.bubble')}</span>}
+        {!chat && unread > 0 && <span className="vex-badge" aria-hidden="true">{unread}</span>}
+        {!chat && <span className={`vex-bubble ${toast ? 'show' : ''}`} aria-hidden={!toast} role={toast ? 'status' : undefined}>{toast ?? t('vex.bubble')}</span>}
         <button type="button" className="vex-hide" onClick={() => { setChat(false); saveUi('min'); }} aria-label={t('vex.minimise')} title={t('vex.minimise')}>–</button>
       </div>
     </div>

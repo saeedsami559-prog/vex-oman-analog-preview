@@ -24,7 +24,7 @@
   },
   "lang": {
     "switch": "العربية",
-    "switchLabel": "Switch language to Arabic"
+    "switchLabel": "العربية (switch the language to Arabic)"
   },
   "body": {
     "earth": "Earth",
@@ -1281,7 +1281,11 @@
       "cell": "Why is this cell a good or bad analog?",
       "scan": "What does GO / NO-GO mean?",
       "tower": "How far can this tower see?"
-    }
+    },
+    "tabAsk": "Ask",
+    "tabMissions": "Missions",
+    "tabNews": "News",
+    "unread": "{n} new"
   },
   "lc": {
     "kicker": "VEX Scout · Check my land",
@@ -1458,5 +1462,71 @@
     "analogs": "Moon and Mars highlights",
     "qr": "Scan to open the live site",
     "exit": "Leave demo mode"
+  },
+  "missions": {
+    "lead": "Small challenges across the site. Your progress stays in this browser only.",
+    "go": "Go",
+    "done": "Mission complete: {name}!",
+    "notifyTitle": "VEX: mission complete",
+    "note": "No account and no personal data: progress is saved on this device.",
+    "takeoff": {
+      "title": "First flight",
+      "how": "Take off with the drone in VEX Scout."
+    },
+    "moonGo": {
+      "title": "Moon rehearsal site",
+      "how": "Scan a cell for the Moon and get a GO."
+    },
+    "marsScan": {
+      "title": "Mars terrain",
+      "how": "Scan a cell for Mars and get GO or CONDITIONAL."
+    },
+    "goodPlot": {
+      "title": "A plot to build on",
+      "how": "Check a plot that looks suitable for building."
+    },
+    "wadiPlot": {
+      "title": "Flood detective",
+      "how": "Find a plot inside a wadi or with a flood risk."
+    },
+    "tower": {
+      "title": "Tower engineer",
+      "how": "Place a tower that sees at least half of its cell's buildings."
+    },
+    "sites": {
+      "title": "Analog explorer",
+      "how": "Open three different Omani analog sites."
+    },
+    "ask": {
+      "title": "Ask VEX",
+      "how": "Ask VEX a question and get an answer."
+    }
+  },
+  "notice": {
+    "source": "Source",
+    "allow": "Notify me when I finish a mission",
+    "allowed": "Notifications are on: VEX tells you when you finish a mission while this site is open in another tab.",
+    "note": "These notices are calculated in your browser from the data and today's date. None of them is written by AI.",
+    "marsCloser": "Mars is {mkm} million km away today and getting closer: a radio message takes about {min} minutes.",
+    "marsFarther": "Mars is {mkm} million km away today and moving away: a radio message takes about {min} minutes.",
+    "moon": {
+      "new": "New Moon tonight ({pct}% lit): a dark sky, good for stars at Jebel Shams.",
+      "waxCres": "A young crescent Moon tonight ({pct}% lit).",
+      "firstQ": "First-quarter Moon tonight ({pct}% lit): the best time to see craters along the shadow line.",
+      "waxGib": "A growing Moon tonight ({pct}% lit).",
+      "full": "Full Moon tonight ({pct}% lit): bright enough to walk a desert site without a torch.",
+      "wanGib": "A waning Moon tonight ({pct}% lit).",
+      "lastQ": "Last-quarter Moon ({pct}% lit): it rises after midnight.",
+      "wanCres": "An old crescent Moon before dawn ({pct}% lit)."
+    },
+    "seasonHot": "This month is hot for field work: {hot} averages {ht} °C. The coolest analog site now is {cool} at {ct} °C.",
+    "seasonGood": "A good month for field work: the coolest analog site is {cool} at {ct} °C, the warmest {hot} at {ht} °C.",
+    "missionsNone": "You have {total} missions waiting. Start with a first drone flight!",
+    "missionsSome": "You have finished {done} of {total} missions.",
+    "flights": "Your mission log has {n} drone flights on this device.",
+    "srcOrbits": "planetary orbits (NASA JPL mean elements)",
+    "srcMoon": "lunar cycle calculation",
+    "srcPower": "NASA POWER monthly climate",
+    "srcYou": "your progress on this device"
   }
 }

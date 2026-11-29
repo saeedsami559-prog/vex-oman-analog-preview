@@ -116,8 +116,9 @@ main { flex: 1; }
   border: 1px solid transparent; cursor: pointer; transition: background 0.15s, border-color 0.15s;
 }
 .btn:hover { text-decoration: none; }
-.btn.primary { background: var(--accent); color: #fff; }
-.btn.primary:hover { background: #ea7f50; }
+/* a slightly deeper orange so white button text passes WCAG AA contrast (4.5:1) */
+.btn.primary { background: #c2532a; color: #fff; }
+.btn.primary:hover { background: #d0612f; }
 .btn.ghost { background: transparent; color: var(--text); border-color: var(--border); }
 .btn.ghost:hover { background: var(--surface-2); }
 .btn.small { padding: 6px 12px; font-size: 0.85rem; }
@@ -1844,3 +1845,24 @@ html[data-theme='light'] { --vex-body: #ffffff; --vex-body-2: #8592a6; }
   table.table:not(.table-wrap table) { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }
 .table-wrap { position: relative; }
+/* VEX tabs, missions and news */
+.vex-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.vex-tabs button { position: relative; flex: 1; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 6px 4px; border-radius: 8px; cursor: pointer; }
+.vex-tabs button.active { background: var(--surface-2); color: var(--text); }
+.vex-tabs small { font-weight: 400; color: var(--muted); }
+.vex-dot-badge { position: absolute; top: 4px; inset-inline-end: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.vex-panel { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.vex-missions, .vex-news { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.vex-missions li, .vex-news li { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--surface-2); font-size: 0.86rem; }
+.vex-missions li.done { opacity: 0.7; }
+.vex-missions .mi, .vex-news .mi { font-size: 1.2rem; flex: 0 0 auto; }
+.vex-missions .mt, .vex-news .mt { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vex-missions small, .vex-news small { color: var(--muted); font-size: 0.75rem; }
+.vex-badge { position: absolute; top: 2px; inset-inline-end: 22px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #1a0f05; font-size: 0.7rem; font-weight: 800; display: grid; place-items: center; pointer-events: none; }
+.vex-bubble.show { opacity: 1; transform: none; white-space: normal; width: max-content; max-width: 240px; border-color: var(--accent); }
+@media (max-width: 640px) { .vex-bubble.show { display: block; max-width: 200px; } }
+
+/* lazy pages: the placeholder holds the page's height, so the footer does not jump when the page arrives */
+.page-fallback { min-height: 100vh; }
+/* links in data tables are comfortable to tap (24 px targets) */
+.table td a, .table th a { display: inline-block; min-height: 24px; padding-block: 2px; }

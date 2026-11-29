@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import CriteriaRadar from '../components/charts/CriteriaRadar';
 import MetricValue from '../components/site/MetricValue';
 import ScoreBadge, { ScoreBar } from '../components/similarity/ScoreBadge';
+import { emitVex } from '../lib/vexBus';
 import { useI18n } from '../i18n';
 import { analogsFor, bestMatch, findSite, isExtraSite, matchesFor, useDataset } from '../lib/data';
 import { BENCHMARKS, OMAN_CANDIDATES } from '../lib/atlas';
@@ -24,6 +26,7 @@ export default function SiteDetail() {
   const navigate = useNavigate();
   const data = useDataset();
   const site = findSite(data, id);
+  useEffect(() => { if (site) emitVex({ type: 'progress', ev: { type: 'site', id: site.id } }); }, [site]);
   const meta = useLayerMeta(site && site.body !== 'moon' ? site.id : null);
   const env = useEnvironment();
   const climate = envSite(env, site?.id);

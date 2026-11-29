@@ -163,6 +163,11 @@ VEX is a small SVG drone in the corner of every page (it can be made small or hi
 - `api/ask.mjs` (Vercel Function) sends the question, the page context (the project's own data, the current Scout cell, land report or tower report) and recent history to Claude, and asks for a structured reply `{ answer, mood, point_to }` through a forced tool call; the reply is validated (`api/_lib/vex.mjs`). VEX acts out the mood (an excellent plot: sparkles; a wadi: a worried head-shake; a GO scan: an excited spin) and can fly to the element it talks about.
 - Safety and cost: 500-character question limit, 10 requests per minute per IP (per function instance), `max_tokens` 500, a 20 s timeout, the cheap model by default, no personal data sent, and a system prompt that ignores instructions inside user text. Every answer is labelled as AI-generated.
 
+### Missions and news (no server, no AI)
+- **Missions** (`web/src/lib/missions.ts`): eight small challenges across the site (first flight, a GO scan for the Moon, a Mars scan, a plot to build on, a plot in a wadi, a tower that sees half of its cell's buildings, three analog sites, a question to VEX). Pages report what the visitor did; VEX celebrates finished missions. Progress is saved only in the browser (no account, no personal data).
+- **News** (`web/src/lib/notices.ts`): live notices calculated in the browser from the data and today's date, each with its source: Earth–Mars distance and radio delay (JPL mean orbital elements), tonight's Moon phase, this month's field-season temperatures at the analog sites (NASA POWER), and the visitor's progress. None is written by AI, and they work offline.
+- **Notifications:** optional, local browser notifications when a mission is finished while the site is open in another tab. There is no push server.
+
 ### Switch the assistant on
 1. In Vercel: **Project → Settings → Environment Variables**, add `ANTHROPIC_API_KEY` (your Anthropic API key) for Production (and Preview if you want).
 2. Optional: `VEX_ASSISTANT_MODEL` (default `claude-haiku-5-5`).

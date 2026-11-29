@@ -170,6 +170,14 @@ export default function SpaceHero({ earthSites, marsTargets, moonAnalogs }: { ea
   const relayoutRef = useRef<() => void>(() => {});
   const tagHover = useRef<Body | null>(null);
   const [interacted, setInteracted] = useState(false);
+  // start the CPU-drawn planets once the page has painted and the browser is idle, so text shows first
+  const [go, setGo] = useState(false);
+  useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (w.requestIdleCallback) { const id = w.requestIdleCallback(() => setGo(true), { timeout: 1500 }); return () => w.cancelIdleCallback?.(id); }
+    const id = window.setTimeout(() => setGo(true), 600);
+    return () => window.clearTimeout(id);
+  }, []);
 
   const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -185,6 +193,7 @@ export default function SpaceHero({ earthSites, marsTargets, moonAnalogs }: { ea
   }, [dir]);
 
   useEffect(() => {
+    if (!go) return;
     const hero = heroRef.current!, space = spaceRef.current!;
     const sctx = space.getContext('2d')!;
     const canvases: Record<Body, HTMLCanvasElement> = { earth: earthRef.current!, mars: marsRef.current!, moon: moonRef.current! };
@@ -225,7 +234,8 @@ export default function SpaceHero({ earthSites, marsTargets, moonAnalogs }: { ea
       const rect = hero.getBoundingClientRect();
       st.w = rect.width;
       st.h = rect.height;
-      st.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // phones: fewer pixels for the CPU-drawn planets (they are small on screen anyway)
+      st.dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.25 : 2);
       space.width = Math.round(st.w * st.dpr);
       space.height = Math.round(st.h * st.dpr);
       st.nebula = makeNebula(st.w, st.h);
@@ -566,7 +576,7 @@ export default function SpaceHero({ earthSites, marsTargets, moonAnalogs }: { ea
       hero.removeEventListener('pointerleave', onLeave);
       relayoutRef.current = () => {};
     };
-  }, [reduced]);
+  }, [reduced, go]);
 
   const tagProps = (b: Body) => ({
     onPointerEnter: () => (tagHover.current = b),

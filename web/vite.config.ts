@@ -9,7 +9,7 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 600,
     rollupOptions: {
-      output: { manualChunks: { maps: ['leaflet', 'react-leaflet'], charts: ['recharts'] } },
+      output: { manualChunks: { maps: ['leaflet', 'react-leaflet'] } },
     },
   },
   server: { port: 5173, strictPort: true },
