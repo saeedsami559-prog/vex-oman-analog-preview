@@ -6,7 +6,9 @@ import { applyEvent, doneCount, loadMissions, MISSIONS, saveMissions, type Missi
 import { buildNotices } from '../../lib/notices';
 import { useEnvironment } from '../../lib/environment';
 import { loadLog } from '../../lib/missionLog';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { initPet, petDrop, petHome, petPickUp, petPoke, petStep, petTravel, type PetMode, type PetState } from '../../lib/vexPet';
+import { nextChatter, pageKeyOf, pickLine } from '../../lib/vexTalk';
 
 /**
  * VEX, the drone guide: a small SVG drone with a screen face that lives in a corner of every page.
@@ -16,7 +18,7 @@ import { Link } from 'react-router-dom';
  */
 
 type Ui = 'open' | 'min' | 'hidden';
-type Face = Mood | 'idle' | 'listening';
+type Face = Mood | 'idle' | 'listening' | 'sleep' | 'dizzy';
 interface Msg { role: 'user' | 'assistant'; text: string; err?: boolean; cached?: boolean }
 
 const UI_KEY = 'vex-ui';
@@ -55,7 +57,16 @@ function FaceSvg({ face, blink, eye }: { face: Face; blink: boolean; eye: [numbe
   const [ex, ey] = eye;
   const eyeH = blink ? 1.2 : face === 'happy' || face === 'excited' ? 0 : 7;
   const eyes =
-    face === 'happy' || face === 'excited' ? (
+    face === 'sleep' ? (
+      <g className="vex-eyes" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+        <path d="M22 35 q4 3 8 0" /><path d="M42 35 q4 3 8 0" />
+      </g>
+    ) : face === 'dizzy' ? (
+      <g className="vex-eyes vex-swirl" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <path d="M26 34 m-4 0 a4 4 0 1 0 8 0 a3 3 0 1 0 -6 0 a1.5 1.5 0 1 0 3 0" />
+        <path d="M46 34 m-4 0 a4 4 0 1 0 8 0 a3 3 0 1 0 -6 0 a1.5 1.5 0 1 0 3 0" />
+      </g>
+    ) : face === 'happy' || face === 'excited' ? (
       <g className="vex-eyes" transform={`translate(${ex} ${ey})`} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
         <path d="M22 37 q5 -7 10 0" />
         <path d="M40 37 q5 -7 10 0" />
@@ -73,7 +84,11 @@ function FaceSvg({ face, blink, eye }: { face: Face; blink: boolean; eye: [numbe
       </g>
     );
   const mouth =
-    face === 'thinking' ? (
+    face === 'sleep' ? (
+      <ellipse cx="36" cy="46" rx="2.4" ry="1.6" fill="currentColor" />
+    ) : face === 'dizzy' ? (
+      <path d="M28 46 q4 -3 8 0 q4 3 8 0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    ) : face === 'thinking' ? (
       <g className="vex-dots" fill="currentColor"><circle cx="29" cy="46" r="2" /><circle cx="36" cy="46" r="2" /><circle cx="43" cy="46" r="2" /></g>
     ) : face === 'worried' ? (
       <path d="M29 48 q7 -5 14 0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
@@ -113,7 +128,7 @@ function DroneSvg({ face, blink, eye }: { face: Face; blink: boolean; eye: [numb
 }
 
 export default function VexBuddy() {
-  const { t, lang, dir } = useI18n();
+  const { t, tl, lang, dir } = useI18n();
   const data = useDataset();
   const [ui, setUi] = useState<Ui>(readUi);
   const [chat, setChat] = useState(false);
@@ -134,6 +149,19 @@ export default function VexBuddy() {
   const [seenNews, setSeenNews] = useState<string>(() => { try { return localStorage.getItem('vex-news-seen') ?? ''; } catch { return ''; } });
   const [notifyOk, setNotifyOk] = useState(() => typeof Notification !== 'undefined' && Notification.permission === 'granted');
   const env = useEnvironment();
+  // ---- screen pet: VEX flies around the page (see lib/vexPet.ts)
+  const [roam, setRoam] = useState<boolean>(() => { try { return localStorage.getItem('vex-roam') !== 'off'; } catch { return true; } });
+  const [petMode, setPetMode] = useState<PetMode>('home');
+  const [below, setBelow] = useState(false);
+  const [leftSide, setLeftSide] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const pet = useRef<PetState | null>(null);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  const lastInput = useRef(Date.now());
+  const drag = useRef<{ id: number; sx: number; sy: number; moved: boolean; lastX: number; dir: number; flips: number; t0: number } | null>(null);
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const sayTimer = useRef(0);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -349,10 +377,168 @@ export default function VexBuddy() {
     try { setNotifyOk((await Notification.requestPermission()) === 'granted'); } catch { setNotifyOk(false); }
   };
 
+  // ================= screen pet =================
+  const petOn = roam && !reduced && ui === 'open' && !chat && !fly;
+  const pageKey = pageKeyOf(location.pathname, searchParams.get('tab'));
+  const recent = useRef<string[]>([]);
+  const say = useCallback((text: string | null, ms = 5200) => {
+    if (!text) return;
+    setToast(text);
+    window.clearTimeout(sayTimer.current);
+    sayTimer.current = window.setTimeout(() => setToast(null), ms);
+  }, []);
+  const line = useCallback((key: string) => {
+    const l = pickLine(tl(key), recent.current, Math.random());
+    if (l) recent.current = [...recent.current.slice(-6), l];
+    return l;
+  }, [tl]);
+  const setRoaming = (on: boolean) => {
+    setRoam(on);
+    try { localStorage.setItem('vex-roam', on ? 'on' : 'off'); } catch { /* ignore */ }
+  };
+
+  // any input keeps VEX awake; the pointer is what it follows
+  useEffect(() => {
+    const touch = () => { lastInput.current = Date.now(); };
+    const move = (e: PointerEvent) => { lastInput.current = Date.now(); if (e.pointerType === 'mouse' || e.pointerType === 'pen') pointer.current = { x: e.clientX, y: e.clientY }; };
+    window.addEventListener('pointermove', move, { passive: true });
+    for (const ev of ['keydown', 'scroll', 'pointerdown', 'wheel']) window.addEventListener(ev, touch, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', move);
+      for (const ev of ['keydown', 'scroll', 'pointerdown', 'wheel']) window.removeEventListener(ev, touch);
+    };
+  }, []);
+
+  // the flight loop: one requestAnimationFrame, the position written straight to the element (no re-render per frame)
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!petOn || !el) { if (el) el.style.transform = ''; return; }
+    const size = () => (window.innerWidth < 640 ? 56 : 74);
+    const lift = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vex-lift')) || 0;
+    const home = () => ({ x: window.innerWidth - size() - 40, y: window.innerHeight - size() - 14 - lift() });
+    pet.current = pet.current ? { ...petHome(pet.current, home()), x: home().x, y: home().y } : initPet(home(), 1 + Math.floor(Math.random() * 1e6));
+    let coarse = false;
+    try { coarse = window.matchMedia('(pointer: coarse)').matches; } catch { /* ignore */ }
+    let raf = 0, last = performance.now(), mode = pet.current.mode, wasBelow = false, wasLeft = false;
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (document.hidden || !pet.current) return;
+      const st = petStep(pet.current, { dt, w: window.innerWidth, h: window.innerHeight, size: size(), pointer: pointer.current, pointerIdle: (Date.now() - lastInput.current) / 1000, home: home(), coarse });
+      pet.current = st;
+      const tilt = st.mode === 'dizzy' ? Math.sin(now / 90) * 18 : Math.max(-16, Math.min(16, st.vx / 28));
+      const bob = st.mode === 'sleep' || st.mode === 'drag' ? 0 : Math.sin(now / 420) * 4;
+      el.style.transform = `translate3d(${st.x.toFixed(1)}px, ${(st.y + bob).toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
+      if (st.mode !== mode) { mode = st.mode; setPetMode(st.mode); }
+      const b = st.y < 140;
+      if (b !== wasBelow) { wasBelow = b; setBelow(b); }
+      const l = st.x < 260;
+      if (l !== wasLeft) { wasLeft = l; setLeftSide(l); }
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [petOn]);
+
+  // what VEX says when its mood changes
+  const prevMode = useRef<PetMode>('home');
+  useEffect(() => {
+    const was = prevMode.current;
+    prevMode.current = petMode;
+    if (!petOn) return;
+    if (petMode === 'sleep') say(line('talk.sleep'), 4000);
+    else if (was === 'sleep') say(line('talk.wake'), 3500);
+    else if (petMode === 'chase' && Math.random() < 0.12) say(line('talk.chase'), 2200);
+    else if (petMode === 'dizzy') say(line('talk.dizzy'), 3000);
+    else if (was === 'travelIn' && petMode !== 'travelOut') say(line(`talk.pages.${pageKey}`), 7000);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [petMode]);
+
+  // a new page: VEX flies out of the screen and back in, then says something about the page
+  const firstPage = useRef(true);
+  useEffect(() => {
+    if (firstPage.current) { firstPage.current = false; return; }
+    if (petOn && pet.current) { pet.current = petTravel(pet.current, window.innerWidth); setToast(null); }
+    else if (!chat) say(line(`talk.pages.${pageKey}`), 6000);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageKey]);
+
+  // small talk now and then: a live notice, a mission hint or a bit of fun
+  const noticesRef = useRef(notices);
+  noticesRef.current = notices;
+  const missionsNow = useRef(missions);
+  missionsNow.current = missions;
+  useEffect(() => {
+    if (ui !== 'open' || chat) return;
+    let id = 0;
+    const tick = () => {
+      id = window.setTimeout(() => {
+        const busyNow = document.hidden || (pet.current && ['sleep', 'drag', 'travelOut', 'travelIn', 'dizzy'].includes(pet.current.mode));
+        if (!busyNow) {
+          const r = Math.random();
+          const open = MISSIONS.find((m) => !missionsNow.current.done[m.id]);
+          if (r < 0.4 && noticesRef.current.length) {
+            const n = noticesRef.current[Math.floor(Math.random() * noticesRef.current.length)];
+            say(`${n.icon} ${t(n.key, n.vars)}`, 8000);
+          } else if (r < 0.7 && open) say(t('talk.missionHint', { name: t(`missions.${open.id}.title`), how: t(`missions.${open.id}.how`) }), 7000);
+          else say(line('talk.fun'), 5000);
+        }
+        tick();
+      }, nextChatter(Math.random()) * 1000);
+    };
+    tick();
+    return () => window.clearTimeout(id);
+  }, [ui, chat, say, line, t]);
+
+  // carry VEX with the mouse or a finger; shake it and it gets dizzy
+  const suppressClick = useRef(false);
+  const onDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!petOn) return;
+    drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, lastX: e.clientX, dir: 0, flips: 0, t0: Date.now() };
+  };
+  const onMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId || !pet.current) return;
+    if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 8) {
+      d.moved = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      pet.current = petPickUp(pet.current);
+      setPetMode('drag');
+      say(line('talk.pickup'), 2000);
+    }
+    if (!d.moved) return;
+    const size = window.innerWidth < 640 ? 56 : 74;
+    const dx = e.clientX - d.lastX;
+    if (Math.abs(dx) > 10) {
+      const dir = Math.sign(dx);
+      if (d.dir && dir !== d.dir) d.flips++;
+      d.dir = dir; d.lastX = e.clientX;
+    }
+    pet.current = { ...pet.current, x: e.clientX - size / 2, y: e.clientY - size / 2 };
+    if (bodyRef.current) bodyRef.current.style.transform = `translate3d(${pet.current.x}px, ${pet.current.y}px, 0) rotate(${d.dir * 8}deg)`;
+  };
+  const onUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d || !d.moved || !pet.current) return;
+    suppressClick.current = true;
+    pet.current = petDrop(pet.current, pet.current.x, pet.current.y);
+    if (d.flips >= 4) {
+      let st = pet.current;
+      for (let k = 0; k < 5; k++) st = petPoke(st).state;
+      pet.current = st;
+      setPetMode('dizzy');
+    } else {
+      setPetMode('hover');
+      say(line('talk.drop'), 2600);
+    }
+    void e;
+  };
+
   if (ui === 'hidden') return null;
   const page = vexPage();
   const chips = [...(page?.chips ?? []), ...GENERAL_CHIPS].filter((k, i, a) => a.indexOf(k) === i).slice(0, 4);
-  const shownFace: Face = busy ? 'thinking' : face !== 'idle' ? face : q && chat ? 'listening' : 'idle';
+  const shownFace: Face = busy ? 'thinking' : petOn && petMode === 'sleep' ? 'sleep' : petOn && petMode === 'dizzy' ? 'dizzy' : face !== 'idle' ? face : q && chat ? 'listening' : 'idle';
 
   if (ui === 'min') {
     return (
@@ -368,6 +554,11 @@ export default function VexBuddy() {
         <section className="vex-chat" role="dialog" aria-modal="false" aria-labelledby="vex-title">
           <header>
             <h2 id="vex-title">{t('vex.title')}</h2>
+            {!reduced && (
+              <button type="button" className={`vex-roam ${roam ? 'on' : ''}`} onClick={() => setRoaming(!roam)} aria-pressed={roam} title={t(roam ? 'vex.roamOff' : 'vex.roamOn')}>
+                {roam ? t('vex.roamIsOn') : t('vex.roamIsOff')}
+              </button>
+            )}
             <button type="button" className="vex-x" onClick={() => setChat(false)} aria-label={t('vex.close')}>×</button>
           </header>
           <div className="vex-tabs" role="tablist">
@@ -434,12 +625,21 @@ export default function VexBuddy() {
           </>}
         </section>
       )}
-      <div className="vex-dock">
+      <div className={`vex-dock ${petOn ? 'roaming' : ''}`}>
+        <div className={`vex-body pet-${petOn ? petMode : 'dock'} ${petOn && below ? 'below' : ''} ${petOn && leftSide ? 'left' : ''}`} ref={bodyRef}>
         <button
           type="button"
           className={`vex-bot face-${shownFace} ${act} ${busy ? 'busy' : ''} ${fly ? 'flying' : ''}`}
           style={fly ? { position: 'fixed', left: fly.x, top: fly.y } : undefined}
-          onClick={() => { play('jump', 700); setChat((c) => !c); }}
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={() => { drag.current = null; }}
+          onClick={() => {
+            if (suppressClick.current) { suppressClick.current = false; return; }
+            play('jump', 700);
+            setChat((c) => !c);
+          }}
           aria-expanded={chat}
           aria-label={chat ? t('vex.close') : t('vex.open')}
         >
@@ -450,9 +650,11 @@ export default function VexBuddy() {
             </span>
           )}
           {fly && <span className="vex-pointer" aria-hidden="true" />}
+          {petOn && petMode === 'sleep' && <span className="vex-zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>}
         </button>
         {!chat && unread > 0 && <span className="vex-badge" aria-hidden="true">{unread}</span>}
         {!chat && <span className={`vex-bubble ${toast ? 'show' : ''}`} aria-hidden={!toast} role={toast ? 'status' : undefined}>{toast ?? t('vex.bubble')}</span>}
+        </div>
         <button type="button" className="vex-hide" onClick={() => { setChat(false); saveUi('min'); }} aria-label={t('vex.minimise')} title={t('vex.minimise')}>–</button>
       </div>
     </div>

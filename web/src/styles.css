@@ -1866,3 +1866,31 @@ html[data-theme='light'] { --vex-body: #ffffff; --vex-body-2: #8592a6; }
 .page-fallback { min-height: 100vh; }
 /* links in data tables are comfortable to tap (24 px targets) */
 .table td a, .table th a { display: inline-block; min-height: 24px; padding-block: 2px; }
+
+/* ---------- VEX as a screen pet ---------- */
+.vex-body { position: relative; }
+.vex-dock.roaming .vex-body { position: fixed; left: 0; top: 0; z-index: 1200; will-change: transform; touch-action: none; }
+.vex-dock.roaming .vex-hide { display: none; }
+.vex-dock.roaming .vex-bot { animation: none; cursor: grab; }
+.vex-dock.roaming .pet-drag .vex-bot { cursor: grabbing; }
+.vex-body.pet-drag .vex-bot { filter: drop-shadow(0 18px 14px rgba(0, 0, 0, 0.45)); transform: scale(1.08); }
+.vex-body .vex-bubble { bottom: calc(100% + 4px); }
+.vex-body.below .vex-bubble { bottom: auto; top: calc(100% + 4px); }
+/* while flying, the bubble opens toward the inside of the screen, whatever the reading direction */
+.vex-dock.roaming .vex-body .vex-bubble { inset-inline: auto; right: 0; left: auto; }
+.vex-dock.roaming .vex-body.left .vex-bubble { right: auto; left: 0; }
+.vex-dock.roaming .vex-bubble.show { z-index: 2; }
+.vex-bot.face-sleep .vex-face, .vex-bot.face-sleep .vex-led { opacity: 0.75; }
+.vex-zzz { position: absolute; top: -8px; inset-inline-end: -6px; font-weight: 800; color: var(--vex-glow); pointer-events: none; }
+.vex-zzz i { position: absolute; font-style: normal; opacity: 0; }
+.vex-roam { margin-inline-start: auto; margin-inline-end: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 0.75rem; cursor: pointer; }
+.vex-roam.on { color: var(--text); border-color: var(--accent-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .vex-bot.face-sleep .vex-rotor ellipse { animation-duration: 1.4s; }
+  .vex-zzz i { animation: vex-zzz 2.4s infinite; }
+  .vex-zzz i:nth-child(2) { animation-delay: 0.8s; font-size: 1.1em; }
+  .vex-zzz i:nth-child(3) { animation-delay: 1.6s; font-size: 1.3em; }
+  .vex-swirl path { transform-box: fill-box; transform-origin: center; animation: vex-spin 0.8s linear infinite; }
+}
+@keyframes vex-zzz { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -26px); } }
+@media print { .vex-body { display: none; } }

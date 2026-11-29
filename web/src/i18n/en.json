@@ -1285,7 +1285,11 @@
     "tabAsk": "Ask",
     "tabMissions": "Missions",
     "tabNews": "News",
-    "unread": "{n} new"
+    "unread": "{n} new",
+    "roamOn": "Let VEX fly around the page",
+    "roamOff": "Keep VEX in its corner",
+    "roamIsOn": "🕹️ Free flight: on",
+    "roamIsOff": "🕹️ Free flight: off"
   },
   "lc": {
     "kicker": "VEX Scout · Check my land",
@@ -1528,5 +1532,96 @@
     "srcMoon": "lunar cycle calculation",
     "srcPower": "NASA POWER monthly climate",
     "srcYou": "your progress on this device"
+  },
+  "talk": {
+    "missionHint": "Mission idea: {name}. {how}",
+    "sleep": [
+      "Zzz… wake me when you need me.",
+      "Battery nap… Zzz",
+      "Dreaming of Mars dunes… Zzz"
+    ],
+    "wake": [
+      "Oh! You're back!",
+      "I'm awake, I'm awake!",
+      "Rotors on. Where to?"
+    ],
+    "chase": [
+      "Wheee!",
+      "Wait for me!",
+      "Following you!"
+    ],
+    "pickup": [
+      "Whoa, careful!",
+      "I can fly on my own, you know!",
+      "Up we go!"
+    ],
+    "drop": [
+      "Thanks for the lift!",
+      "Nice spot.",
+      "Landing… perfect."
+    ],
+    "dizzy": [
+      "Everything is spinning… 🌀",
+      "Too much shaking! My gyros!",
+      "Whoa… which way is north?"
+    ],
+    "fun": [
+      "Did you know? On Mars a day is 24 hours and 39 minutes.",
+      "Try dragging me somewhere else!",
+      "Shake me while you carry me… if you dare.",
+      "I'm a virtual drone: no battery limit, no wind… mostly.",
+      "The Moon has no air, so no drone like me could fly there. On Mars, NASA's Ingenuity did!",
+      "Tap me to ask a question or see your missions."
+    ],
+    "pages": {
+      "home": [
+        "Welcome! I'm VEX. Shall we find Mars in Oman?",
+        "Spin the planets up there, or follow me to the explorer."
+      ],
+      "explorer": [
+        "Here you compare Omani sites with Mars and Moon targets. Move the weights and watch the scores change!"
+      ],
+      "scout": [
+        "My favourite page: 449 cells of Oman, and a drone to fly. That's me!",
+        "Pick a cell, take off and press Scan for a GO or NO-GO."
+      ],
+      "land": [
+        "Tap a plot on the map and I'll fly there and check it.",
+        "I check floods, slope, roads and heat. A first look from satellites, not a permit!"
+      ],
+      "tower": [
+        "Place a tower and I'll show what it can see, with the Earth's curve included."
+      ],
+      "log": [
+        "Your drone flights are saved here, on this device only."
+      ],
+      "atlas": [
+        "Oman among the world's Mars and Moon practice sites. Lots to see!"
+      ],
+      "companies": [
+        "The same data for landowners, telecom, oil and gas, and space. We're looking for partners!"
+      ],
+      "minerals": [
+        "Serpentine, carbonate, chloride… the rocks that tell Mars' water story."
+      ],
+      "methodology": [
+        "How every score is made, and its limits. No magic, just maths."
+      ],
+      "sources": [
+        "Every dataset we use, with its licence. Honesty first!"
+      ],
+      "mission": [
+        "A nine-day field trip to test the scores on the ground. Pack water!"
+      ],
+      "about": [
+        "Meet Team VEX! And yes, I'm part of the team."
+      ],
+      "site": [
+        "A real place in Oman. Look how close it gets to Mars or the Moon."
+      ],
+      "other": [
+        "Hmm, where are we? Let's go back home."
+      ]
+    }
   }
 }

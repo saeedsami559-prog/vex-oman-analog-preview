@@ -163,6 +163,14 @@ VEX is a small SVG drone in the corner of every page (it can be made small or hi
 - `api/ask.mjs` (Vercel Function) sends the question, the page context (the project's own data, the current Scout cell, land report or tower report) and recent history to Claude, and asks for a structured reply `{ answer, mood, point_to }` through a forced tool call; the reply is validated (`api/_lib/vex.mjs`). VEX acts out the mood (an excellent plot: sparkles; a wadi: a worried head-shake; a GO scan: an excited spin) and can fly to the element it talks about.
 - Safety and cost: 500-character question limit, 10 requests per minute per IP (per function instance), `max_tokens` 500, a 20 s timeout, the cheap model by default, no personal data sent, and a system prompt that ignores instructions inside user text. Every answer is labelled as AI-generated.
 
+### VEX the screen pet (`web/src/lib/vexPet.ts`, `vexTalk.ts`)
+The idea of the old desktop pet that chases your mouse, done our own way with VEX:
+- **Free flight:** VEX follows the mouse and hovers beside it (never on the cursor), wanders along the screen edges, and when nobody moves for 25 s it drifts to the nearest edge and naps (eyes closed, slow rotors, "Zzz"); any input wakes it up.
+- **Travels with you:** on a page change it flies out of the screen and back in, then says something about the new page.
+- **Play:** pick it up and carry it anywhere; shake it while carrying and it gets dizzy (spiral eyes). Tap it to open Ask VEX, missions and news.
+- **Talks:** short speech bubbles now and then: a live notice (with its source), a mission idea or a fun line. Lines are in English and Arabic (`talk.*` in the i18n files); facts in them are the project's own.
+- **Calm options:** "Free flight" can be switched off in the chat header; `prefers-reduced-motion` keeps VEX still in its corner; on phones it only wanders along the bottom and never chases. One `requestAnimationFrame` loop writes the position directly to the element, so the page does not re-render while it flies.
+
 ### Missions and news (no server, no AI)
 - **Missions** (`web/src/lib/missions.ts`): eight small challenges across the site (first flight, a GO scan for the Moon, a Mars scan, a plot to build on, a plot in a wadi, a tower that sees half of its cell's buildings, three analog sites, a question to VEX). Pages report what the visitor did; VEX celebrates finished missions. Progress is saved only in the browser (no account, no personal data).
 - **News** (`web/src/lib/notices.ts`): live notices calculated in the browser from the data and today's date, each with its source: Earth–Mars distance and radio delay (JPL mean orbital elements), tonight's Moon phase, this month's field-season temperatures at the analog sites (NASA POWER), and the visitor's progress. None is written by AI, and they work offline.
