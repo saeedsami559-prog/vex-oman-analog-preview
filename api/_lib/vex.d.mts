@@ -8,3 +8,7 @@ export function cleanRequest(body: unknown): { error: string } | { question: str
 export const SYSTEM: string;
 export const REPLY_TOOL: { name: string };
 export function allowedShort(url: string): boolean;
+export const DEFAULT_MODELS: { gemini: string; claude: string };
+export function providerConfig(env: Record<string, string | undefined>): { provider: 'gemini' | 'claude' | 'off'; key: string; model: string | null };
+export function geminiBody(system: string, messages: { role: string; content: string }[], maxTokens?: number): { system_instruction: { parts: { text: string }[] }; contents: { role: string; parts: { text: string }[] }[]; generationConfig: Record<string, unknown> };
+export function geminiText(d: unknown): string;

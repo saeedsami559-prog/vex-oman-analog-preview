@@ -160,7 +160,7 @@ Only 974 of 615,453 Overture buildings have a mapped height. `analysis/src/analo
 
 VEX is a small SVG drone in the corner of every page (it can be made small or hidden; the choice is remembered). It blinks, follows the pointer, listens while you type and spins its rotors while it thinks. Tap it to chat in English or Arabic.
 
-- `api/ask.mjs` (Vercel Function) sends the question, the page context (the project's own data, the current Scout cell, land report or tower report) and recent history to Claude, and asks for a structured reply `{ answer, mood, point_to }` through a forced tool call; the reply is validated (`api/_lib/vex.mjs`). VEX acts out the mood (an excellent plot: sparkles; a wadi: a worried head-shake; a GO scan: an excited spin) and can fly to the element it talks about.
+- `api/ask.mjs` (Vercel Function) sends the question, the page context (the project's own data, the current Scout cell, land report or tower report) and recent history to the AI and asks for a structured reply `{ answer, mood, point_to }` (Gemini: a JSON response schema; Claude: a forced tool call); the reply is validated (`api/_lib/vex.mjs`). As in the Smart Plant Pot, it uses **Google Gemini** when `GEMINI_API_KEY` is set (free tier available), otherwise Claude when `ANTHROPIC_API_KEY` is set. VEX acts out the mood (an excellent plot: sparkles; a wadi: a worried head-shake; a GO scan: an excited spin) and can fly to the element it talks about.
 - Safety and cost: 500-character question limit, 10 requests per minute per IP (per function instance), `max_tokens` 500, a 20 s timeout, the cheap model by default, no personal data sent, and a system prompt that ignores instructions inside user text. Every answer is labelled as AI-generated.
 
 ### VEX the screen pet (`web/src/lib/vexPet.ts`, `vexTalk.ts`)
@@ -186,10 +186,14 @@ Inspired by the Smart Plant Pot's sign-in card, but for a space app with no serv
 - **News** (`web/src/lib/notices.ts`): live notices calculated in the browser from the data and today's date, each with its source: Earth–Mars distance and radio delay (JPL mean orbital elements), tonight's Moon phase, this month's field-season temperatures at the analog sites (NASA POWER), and the visitor's progress. None is written by AI, and they work offline.
 - **Notifications:** optional, local browser notifications when a mission is finished while the site is open in another tab. There is no push server.
 
-### Switch the assistant on
-1. In Vercel: **Project → Settings → Environment Variables**, add `ANTHROPIC_API_KEY` (your Anthropic API key) for Production (and Preview if you want).
-2. Optional: `VEX_ASSISTANT_MODEL` (default `claude-haiku-5-5`).
-3. Redeploy. Without the key, VEX says the assistant is off and everything else works.
+### Switch the assistant on (free, with Gemini)
+1. Get a free key at **Google AI Studio** (https://aistudio.google.com/apikey).
+2. In Vercel: **Project → Settings → Environment Variables**, add `GEMINI_API_KEY` for Production (and Preview if you want it on preview links).
+3. Redeploy. `GET /api/ask` then answers `{"enabled": true, "provider": "gemini", …}`.
+
+Optional: `AI_MODEL` (default `gemini-3.5-flash-lite`, the same as the Smart Plant Pot); `AI_PROVIDER=claude` with `ANTHROPIC_API_KEY` to use Claude instead (default model `claude-haiku-5-5`). Without any key, VEX says the assistant is off and everything else works.
+
+Note on the free tier: Google limits how many requests a free key can make per minute and per day (VEX then says it is busy), and Google may use free-tier prompts to improve its products, so the chat asks visitors not to type personal information. VEX itself sends only the question and the page's own data.
 
 ## For companies, demo mode and offline use
 - `#/companies`: use cases for landowners, telecom, oil and gas and space, business-model ideas and a WhatsApp contact. Presented as a prototype looking for partners.
@@ -212,7 +216,7 @@ Inspired by the Smart Plant Pot's sign-in card, but for a space app with no serv
 
 ## Use of AI
 
-- **In the product:** the "Why this place?" panel is our own explainable k-nearest-neighbour model (k = 3, six NASA-derived features), and Check my land uses our own explainable additive model; neither is generative, and their inputs and validation are shown on the site. "Ask VEX" sends the question and the page's own data to Claude (Anthropic) and labels every answer as AI-generated; it is told to answer only from that data and to say when it does not know.
+- **In the product:** the "Why this place?" panel is our own explainable k-nearest-neighbour model (k = 3, six NASA-derived features), and Check my land uses our own explainable additive model; neither is generative, and their inputs and validation are shown on the site. "Ask VEX" sends the question and the page's own data to Google Gemini (or Claude by Anthropic, if configured instead) and labels every answer as AI-generated, naming the model; it is told to answer only from that data and to say when it does not know.
 - **In development:** parts of the code (Python pipeline, React/TypeScript website, WebGL drone view), interface text and documentation were written with the help of Claude (Anthropic). Commits made with AI assistance are marked `Co-Authored-By: Claude` in the Git history. The team chose the idea, the data sources and the design, and reviewed and tested the output.
 - **Data:** no number on the site is AI-generated. Every value is computed from the cited datasets; building heights are estimates from JRC GHSL and are labelled as such.
 - The website contains no AI-generated images, video or audio. The VEX character is drawn in SVG by hand-written code.

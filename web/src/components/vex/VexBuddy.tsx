@@ -21,7 +21,7 @@ import { loadCrew, rankOf, type Accessory, type Crew } from '../../lib/crew';
 
 type Ui = 'open' | 'min' | 'hidden';
 type Face = Mood | 'idle' | 'listening' | 'sleep' | 'dizzy';
-interface Msg { role: 'user' | 'assistant'; text: string; err?: boolean; cached?: boolean }
+interface Msg { role: 'user' | 'assistant'; text: string; err?: boolean; cached?: boolean; provider?: string }
 
 const UI_KEY = 'vex-ui';
 const CACHE_KEY = 'vex-answers';
@@ -302,10 +302,10 @@ export default function VexBuddy() {
           context: { project: projectKnowledge(data, lang), page: page?.data ?? null },
         }),
       });
-      const out = (await r.json().catch(() => ({}))) as { answer?: string; mood?: string; point_to?: string | null; error?: string };
+      const out = (await r.json().catch(() => ({}))) as { answer?: string; mood?: string; point_to?: string | null; error?: string; provider?: string };
       if (r.ok && out.answer) {
         const mood = asMood(out.mood) ?? 'thinking';
-        setMsgs((m) => [...m, { role: 'assistant', text: out.answer! }]);
+        setMsgs((m) => [...m, { role: 'assistant', text: out.answer!, provider: out.provider === 'gemini' ? 'Gemini' : out.provider === 'claude' ? 'Claude' : undefined }]);
         writeCache(cacheKey, { answer: out.answer, mood });
         setEnabled(true);
         actOut(mood, mood === 'happy');
@@ -756,7 +756,7 @@ export default function VexBuddy() {
             {msgs.map((m, i) => (
               <div key={i} className={`vex-msg ${m.role}${m.err ? ' err' : ''}`} dir="auto">
                 <p>{m.text}</p>
-                {m.role === 'assistant' && !m.err && <span className="vex-ai-tag">{m.cached ? t('vex.aiCached') : t('vex.aiTag')}</span>}
+                {m.role === 'assistant' && !m.err && <span className="vex-ai-tag">{m.cached ? t('vex.aiCached') : m.provider ? t('vex.aiTagP', { p: m.provider }) : t('vex.aiTagAny')}</span>}
               </div>
             ))}
             {busy && <div className="vex-msg assistant thinking"><span className="vex-typing"><i /><i /><i /></span></div>}

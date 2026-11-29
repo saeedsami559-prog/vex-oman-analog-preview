@@ -1263,7 +1263,7 @@
     "send": "Ask",
     "aiTag": "AI-generated (Claude)",
     "aiCached": "AI-generated (saved answer)",
-    "note": "AI answers can be wrong. Land checks are a first screening from satellite data, not a soil test or a permit.",
+    "note": "AI answers can be wrong. Your question is sent to an AI service (Google Gemini), so please don't type personal information. Land checks are a first screening, not a soil test or a permit.",
     "off": "The assistant is off: the site owner has not added the AI key yet. Everything else on the site works.",
     "failed": "Hmm, I could not answer right now. Please try again in a moment.",
     "slow": "That's a lot of questions! Please wait a minute and ask again.",
@@ -1290,7 +1290,9 @@
     "roamOff": "Keep VEX in its corner",
     "roamIsOn": "🕹️ Free flight: on",
     "roamIsOff": "🕹️ Free flight: off",
-    "skip": "Skip"
+    "skip": "Skip",
+    "aiTagP": "AI-generated ({p})",
+    "aiTagAny": "AI-generated"
   },
   "lc": {
     "kicker": "VEX Scout · Check my land",

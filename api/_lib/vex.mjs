@@ -94,3 +94,39 @@ export function allowedShort(url) {
     return false;
   }
 }
+
+// ---------------------------------------------------------------- providers (as in Team VEX's Smart Plant Pot)
+export const DEFAULT_MODELS = { gemini: 'gemini-3.5-flash-lite', claude: 'claude-haiku-5-5' };
+
+/** Which AI to use: AI_PROVIDER if set, else Gemini when GEMINI_API_KEY exists, else Claude when ANTHROPIC_API_KEY exists, else off. */
+export function providerConfig(env) {
+  const keys = { gemini: env.GEMINI_API_KEY || '', claude: env.ANTHROPIC_API_KEY || '' };
+  const want = (env.AI_PROVIDER || (keys.gemini ? 'gemini' : keys.claude ? 'claude' : 'off')).toLowerCase();
+  if (!(want in DEFAULT_MODELS) || !keys[want]) return { provider: 'off', key: '', model: null };
+  const model = env.AI_MODEL || (want === 'claude' ? env.VEX_ASSISTANT_MODEL : '') || DEFAULT_MODELS[want];
+  return { provider: want, key: keys[want], model };
+}
+
+/** Gemini request body: system text, the turns, and a JSON schema so the reply is { answer, mood, point_to? }. */
+export function geminiBody(system, messages, maxTokens = 600) {
+  return {
+    system_instruction: { parts: [{ text: system.replace(/Reply by calling the tool "reply" exactly once:/, 'Reply with JSON only, with these fields:') }] },
+    contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+    generationConfig: {
+      maxOutputTokens: maxTokens,
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: 'OBJECT',
+        properties: { answer: { type: 'STRING' }, mood: { type: 'STRING', enum: MOODS }, point_to: { type: 'STRING' } },
+        required: ['answer', 'mood'],
+      },
+    },
+  };
+}
+
+/** The text of a Gemini reply (thought parts skipped), or '' when it was blocked or empty. */
+export function geminiText(d) {
+  const parts = d?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return '';
+  return parts.filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
+}

@@ -40,3 +40,25 @@ describe('cleanRequest', () => {
     expect(allowedShort('https://evil.example/abc')).toBe(false);
   });
 });
+
+import { geminiBody, geminiText, providerConfig } from '../../../api/_lib/vex.mjs';
+
+describe('AI provider', () => {
+  it('prefers free Gemini when its key is set, like the Smart Plant Pot', () => {
+    expect(providerConfig({ GEMINI_API_KEY: 'g' })).toEqual({ provider: 'gemini', key: 'g', model: 'gemini-3.5-flash-lite' });
+    expect(providerConfig({ ANTHROPIC_API_KEY: 'a' })).toEqual({ provider: 'claude', key: 'a', model: 'claude-haiku-5-5' });
+    expect(providerConfig({ GEMINI_API_KEY: 'g', ANTHROPIC_API_KEY: 'a', AI_PROVIDER: 'claude' }).provider).toBe('claude');
+    expect(providerConfig({ AI_PROVIDER: 'claude' }).provider).toBe('off');
+    expect(providerConfig({}).provider).toBe('off');
+    expect(providerConfig({ GEMINI_API_KEY: 'g', AI_MODEL: 'gemini-x' }).model).toBe('gemini-x');
+  });
+  it('asks Gemini for the same JSON reply and reads it', () => {
+    const b = geminiBody('Rules. Reply by calling the tool "reply" exactly once:\n- answer', [{ role: 'user', content: 'q1' }, { role: 'assistant', content: 'a1' }, { role: 'user', content: 'q2' }]);
+    expect(b.contents.map((c) => c.role)).toEqual(['user', 'model', 'user']);
+    expect(b.system_instruction.parts[0].text).toContain('Reply with JSON only');
+    expect(b.generationConfig.responseMimeType).toBe('application/json');
+    const reply = { candidates: [{ content: { parts: [{ text: 'thinking…', thought: true }, { text: '{"answer":"Hi","mood":"happy"}' }] } }] };
+    expect(parseReply(geminiText(reply), [])).toEqual({ answer: 'Hi', mood: 'happy', point_to: null });
+    expect(geminiText({ candidates: [] })).toBe('');
+  });
+});
