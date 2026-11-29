@@ -10,6 +10,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { initPet, petDrop, petGoTo, petHome, petPickUp, petPoke, petStep, type PetMode, type PetState } from '../../lib/vexPet';
 import { nextChatter, pageKeyOf, pickLine } from '../../lib/vexTalk';
 import { lineMs } from '../../lib/narrate';
+import { offlineAnswer } from '../../lib/vexOffline';
 import { loadCrew, rankOf, type Accessory, type Crew } from '../../lib/crew';
 
 /**
@@ -21,7 +22,7 @@ import { loadCrew, rankOf, type Accessory, type Crew } from '../../lib/crew';
 
 type Ui = 'open' | 'min' | 'hidden';
 type Face = Mood | 'idle' | 'listening' | 'sleep' | 'dizzy';
-interface Msg { role: 'user' | 'assistant'; text: string; err?: boolean; cached?: boolean; provider?: string }
+interface Msg { role: 'user' | 'assistant'; text: string; err?: boolean; cached?: boolean; provider?: string; builtin?: boolean }
 
 const UI_KEY = 'vex-ui';
 const CACHE_KEY = 'vex-answers';
@@ -290,6 +291,20 @@ export default function VexBuddy() {
     setBusy(true);
     setFace('thinking');
     const cached = readCache()[cacheKey];
+    const context = { project: projectKnowledge(data, lang), page: (page?.data ?? null) as Record<string, unknown> | null };
+    /** Answer on our own (no AI) when we can; returns false if the question is beyond the built-in answers. */
+    const builtIn = (why: 'off' | 'down') => {
+      const a = offlineAnswer(text, lang, page?.page ?? 'site', context);
+      if (!a) {
+        setMsgs((m) => [...m, { role: 'assistant', text: t(why === 'off' ? 'vex.offHelp' : 'vex.failedHelp'), err: true }]);
+        actOut('unsure');
+        return;
+      }
+      setMsgs((m) => [...m, { role: 'assistant', text: a.answer, builtin: true }]);
+      actOut(a.mood, a.mood === 'happy');
+      if (a.point_to) pointAt(a.point_to);
+      emitVex({ type: 'progress', ev: { type: 'answer' } });
+    };
     const demo = (() => { try { return new URLSearchParams(location.hash.split('?')[1] ?? '').get('demo') === '1' || sessionStorage.getItem('vex-demo') === '1'; } catch { return false; } })();
     try {
       if (demo && cached) throw Object.assign(new Error('demo'), { useCache: true });
@@ -299,7 +314,7 @@ export default function VexBuddy() {
         signal: AbortSignal.timeout(25000),
         body: JSON.stringify({
           question: text, lang, page: page?.page ?? 'site', targets: page?.targets ?? [], history,
-          context: { project: projectKnowledge(data, lang), page: page?.data ?? null },
+          context,
         }),
       });
       const out = (await r.json().catch(() => ({}))) as { answer?: string; mood?: string; point_to?: string | null; error?: string; provider?: string };
@@ -314,18 +329,14 @@ export default function VexBuddy() {
       } else {
         if (out.error === 'not_configured') setEnabled(false);
         if (cached) throw Object.assign(new Error('fallback'), { useCache: true });
-        const key = out.error === 'not_configured' ? 'vex.off' : out.error === 'rate_limited' ? 'vex.slow' : out.error === 'too_long' ? 'vex.tooLong' : 'vex.failed';
-        setMsgs((m) => [...m, { role: 'assistant', text: t(key), err: true }]);
-        actOut('unsure');
+        if (out.error === 'too_long') { setMsgs((m) => [...m, { role: 'assistant', text: t('vex.tooLong'), err: true }]); actOut('unsure'); }
+        else builtIn(out.error === 'not_configured' ? 'off' : 'down'); // AI off, busy or failing: answer on our own
       }
     } catch {
       if (cached) {
         setMsgs((m) => [...m, { role: 'assistant', text: cached.answer, cached: true }]);
         actOut(cached.mood);
-      } else {
-        setMsgs((m) => [...m, { role: 'assistant', text: t('vex.failed'), err: true }]);
-        actOut('unsure');
-      }
+      } else builtIn('down'); // offline or unreachable: the built-in answers still work
     } finally {
       setBusy(false);
     }
@@ -758,7 +769,7 @@ export default function VexBuddy() {
             {msgs.map((m, i) => (
               <div key={i} className={`vex-msg ${m.role}${m.err ? ' err' : ''}`} dir="auto">
                 <p>{m.text}</p>
-                {m.role === 'assistant' && !m.err && <span className="vex-ai-tag">{m.cached ? t('vex.aiCached') : m.provider ? t('vex.aiTagP', { p: m.provider }) : t('vex.aiTagAny')}</span>}
+                {m.role === 'assistant' && !m.err && <span className="vex-ai-tag">{m.builtin ? t('vex.builtinTag') : m.cached ? t('vex.aiCached') : m.provider ? t('vex.aiTagP', { p: m.provider }) : t('vex.aiTagAny')}</span>}
               </div>
             ))}
             {busy && <div className="vex-msg assistant thinking"><span className="vex-typing"><i /><i /><i /></span></div>}

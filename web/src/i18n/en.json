@@ -1264,7 +1264,7 @@
     "aiTag": "AI-generated (Claude)",
     "aiCached": "AI-generated (saved answer)",
     "note": "AI answers can be wrong. Your question is sent to an AI service (Google Gemini), so please don't type personal information. Land checks are a first screening, not a soil test or a permit.",
-    "off": "The assistant is off: the site owner has not added the AI key yet. Everything else on the site works.",
+    "off": "The AI is not switched on yet, so I answer common questions on my own, from the site's data.",
     "failed": "Hmm, I could not answer right now. Please try again in a moment.",
     "slow": "That's a lot of questions! Please wait a minute and ask again.",
     "tooLong": "That question is too long. Please keep it under 500 characters.",
@@ -1292,7 +1292,10 @@
     "roamIsOff": "🕹️ Free flight: off",
     "skip": "Skip",
     "aiTagP": "AI-generated ({p})",
-    "aiTagAny": "AI-generated"
+    "aiTagAny": "AI-generated",
+    "builtinTag": "Built-in answer (no AI)",
+    "offHelp": "I can answer that only with the AI, which is not switched on yet. On my own I can tell you: which place is most like Mars or the Moon, what data we used, and, for a plot or a tower, floods, road access, slope, heat, the score and the coverage.",
+    "failedHelp": "The AI could not answer just now. On my own I can tell you which place is most like Mars or the Moon, what data we used, and, for a plot or a tower, floods, road access, slope, heat, the score and the coverage."
   },
   "lc": {
     "kicker": "VEX Scout · Check my land",

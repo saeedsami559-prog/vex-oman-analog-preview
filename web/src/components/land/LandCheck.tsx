@@ -316,8 +316,8 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
     model: {
       what: "AI model of where people in Oman have built (615,453 mapped buildings). 'top_percent' = share of Oman's land that looks at least as built-on as this plot (smaller is better).",
       top_percent: report.top,
-      factors_up: report.up.map((c) => ({ feature: c.feature.en, value: +c.value.toFixed(2), unit: c.feature.unit })),
-      factors_down: report.down.map((c) => ({ feature: c.feature.en, value: +c.value.toFixed(2), unit: c.feature.unit })),
+      factors_up: report.up.map((c) => ({ feature: c.feature.en, label: featLabel(c.feature.name), value: +c.value.toFixed(2), unit: c.feature.unit })),
+      factors_down: report.down.map((c) => ({ feature: c.feature.en, label: featLabel(c.feature.name), value: +c.value.toFixed(2), unit: c.feature.unit })),
     },
     checks: report.checks.map((c) => ({ topic: c.key, level: c.level, finding: checkText(c) })),
     nearby: report.pois.map((p) => ({ kind: p.kind, distance_m: Math.round(p.m) })),
