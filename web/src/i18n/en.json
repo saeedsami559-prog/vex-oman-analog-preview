@@ -1656,7 +1656,8 @@
     "tour": "Guided tour",
     "stopTour": "Stop the tour",
     "back": "Back to start",
-    "mapHelp": "The map in the corner shows the satellite image and the real buildings around the drone (white: low, yellow: over 10 m, orange: over 20 m). Click it to switch to the whole cell; double-click there to fly to a point."
+    "mapHelp": "The map in the corner shows the satellite image and the real buildings around the drone (white: low, yellow: over 10 m, orange: over 20 m). Click it to switch to the whole cell; double-click there to fly to a point.",
+    "sticks": "Touch sticks"
   },
   "tour": {
     "land": {
@@ -1727,5 +1728,12 @@
     "welcome": "Welcome aboard, {name}! Next stop: {dest}. Let's start with a mission!",
     "welcomeBack": "Welcome back, {name}! Your card is restored.",
     "hello": "Welcome back, {rank} {name}!"
+  },
+  "grid": {
+    "clickZoom": "Click to zoom into this cell",
+    "builtLabel": "Built-up land",
+    "builtLegend": "Oman in ~27 km cells: little built-up land → a lot (ESA WorldCover). Click a cell to zoom in, then tap your plot.",
+    "bldLabel": "Mapped buildings",
+    "bldLegend": "Oman in ~27 km cells: few mapped buildings → many (Overture Maps), where coverage is needed. Click a cell to zoom in, then place the tower."
   }
 }

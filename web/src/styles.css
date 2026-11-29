@@ -1945,3 +1945,25 @@ html[data-theme='light'] { --vex-body: #ffffff; --vex-body-2: #8592a6; }
   .more-menu { order: 4; }
   .top-actions { margin-inline-start: auto; }
 }
+/* touch sticks under the land and tower drones: on for touch screens, or with the button */
+.land-drone.joys-on .drone-joys { display: flex; bottom: 16px; }
+.land-drone .oman-radar { z-index: 4; }
+/* Oman grid legend */
+.grid-legend { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; }
+.grid-ramp { display: inline-block; width: 90px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, rgb(40,52,110), rgb(40,150,160), rgb(235,180,60), rgb(235,110,50)); flex: 0 0 auto; }
+[dir='rtl'] .grid-ramp { transform: scaleX(-1); }
+/* land and tower drones: the radar takes the top-left corner, so the readout sits at the top centre */
+.land-drone .mini-hud { inset-inline-start: auto; inset-inline-end: auto; left: 50%; right: auto; transform: translateX(-50%); top: 8px; white-space: nowrap; display: flex; gap: 10px; }
+@media (max-width: 600px) { .land-drone .mini-hud { top: auto; bottom: 8px; font-size: 0.7rem; } .land-drone.joys-on .mini-hud { bottom: auto; top: 8px; } }
+.land-drone .mini-hud { flex-direction: row; align-items: center; padding: 4px 10px; }
+@media (max-width: 600px) {
+  .land-drone .mini-hud, .land-drone.joys-on .mini-hud { top: auto; bottom: 6px; font-size: 0.66rem; gap: 6px; padding: 3px 8px; }
+  .land-drone .mini-hud .hud-phase, .land-drone .mini-hud span:last-child { display: none; }
+}
+@media (max-width: 600px) {
+  .land-drone .mini-hud, .land-drone.joys-on .mini-hud { top: 10px; bottom: auto; max-width: 104px; flex-wrap: wrap; justify-content: center; row-gap: 0; }
+}
+@media (max-width: 640px) {
+  .land-tab .lc-report.sheet-mini { max-height: 64px; }
+  .land-drone .mini-hud { white-space: nowrap; }
+}

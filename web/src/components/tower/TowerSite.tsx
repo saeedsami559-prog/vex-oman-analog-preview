@@ -14,6 +14,10 @@ import DroneControls, { DroneHud } from '../scout/DroneControls';
 import { towerTour } from '../../lib/tours';
 import SafeBox from '../common/SafeBox';
 import { cellBounds } from '../land/LandCheck';
+import OmanGrid, { gridColor, ZoomToCell } from '../land/OmanGrid';
+import OmanRadar from '../scout/OmanRadar';
+import { describePlace } from '../../lib/places';
+import { loadBuildingsIndex, type BuildingsIndex } from '../../lib/scout';
 
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const HEIGHTS = [30, 45, 60];
@@ -53,6 +57,16 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
   const [text, setText] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const [hm, setHm] = useState<Hm | null>(null);
+  const { loc } = useI18n();
+  const [radarCell, setRadarCell] = useState<ScoutCell | null>(null);
+  const [bIdx, setBIdx] = useState<BuildingsIndex | null>(null);
+  useEffect(() => { void loadBuildingsIndex().then(setBIdx); }, []);
+  // Oman in pixels, for this page's purpose: where the buildings are, i.e. where coverage is needed
+  const bldOf = useCallback((c: ScoutCell) => {
+    if (!bIdx) return { v: null, text: '–' };
+    const n = bIdx.cells[c.id]?.count ?? 0;
+    return { v: n ? Math.log10(n + 1) / Math.log10(40000) : 0, text: n.toLocaleString('en-US') };
+  }, [bIdx]);
   const [mask, setMask] = useState<{ data: Uint8Array; n: number; key: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [checks, setChecks] = useState<Check[] | null>(null);
@@ -239,11 +253,14 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
           {msg && <p className="small warn-text" role="status">{msg}</p>}
           <MapContainer center={site ?? [23.3, 57.6]} zoom={site ? 11 : 7} minZoom={5} maxZoom={17} scrollWheelZoom className="land-leaflet">
             <TileLayer url={ESRI} attribution="Imagery © Esri, Maxar, Earthstar Geographics" maxZoom={18} />
+            {grid && <OmanGrid cells={grid.cells} cellDeg={grid.method.cell_deg} valueOf={bldOf} label={t('grid.bldLabel')} places={places} />}
+            {grid && <ZoomToCell cell={radarCell} cellDeg={grid.method.cell_deg} />}
             <Picker onPick={pick} />
             <FlyTo to={site} />
             {overlay && cell && <ImageOverlay url={overlay} bounds={cellBounds(cell)} opacity={0.8} />}
             {site && <CircleMarker center={site} radius={8} interactive={false} pathOptions={{ color: '#fff', weight: 2, fillColor: '#e5484d', fillOpacity: 1 }} />}
           </MapContainer>
+          <p className="small muted grid-legend"><span className="grid-ramp" aria-hidden="true" /> {t('grid.bldLegend')}</p>
           <p className="small muted">{t('tw.mapHint')}</p>
         </section>
 
@@ -286,6 +303,18 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
           <div className="land-drone-bar"><h2>{t('tw.droneTitle')}</h2></div>
           <div className="land-drone-view">
             <DroneHud tel={tel} />
+            {places && grid && (
+              <OmanRadar
+                places={places}
+                cells={grid.cells}
+                cellDeg={grid.method.cell_deg}
+                colorOf={(c) => gridColor(bldOf(c).v)}
+                sel={cell}
+                drone={tel ? { lat: tel.lat, lon: tel.lon, heading: tel.heading } : null}
+                hereLabel={tel ? describePlace(places, tel.lat, tel.lon, t, loc, true) : describePlace(places, cell.lat, cell.lon, t, loc, false)}
+                onPick={(c) => { setRadarCell(c); document.querySelector('.lc-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}
+              />
+            )}
             <SafeBox key={cell.id} fallback={<p className="center-msg">{t('scout.viewFail')}</p>}>
               <DroneView
                 key={cell.id}

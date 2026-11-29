@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useI18n } from '../../i18n';
 import type { DroneHandle, Telemetry } from './DroneView';
 import Icon from './Icon';
@@ -29,10 +29,14 @@ export default function DroneControls({
 }: { drone: RefObject<DroneHandle>; tel: Telemetry | null; onTour: () => void; touring: boolean; extra?: React.ReactNode }) {
   const { t, num } = useI18n();
   const landed = !tel || tel.phase === 'landed';
+  // touch sticks: on by themselves on phones and tablets, and a button turns them on anywhere (a touch laptop, a demo screen)
+  const box = useRef<HTMLDivElement>(null);
+  const [joys, setJoys] = useState(() => { try { return window.matchMedia('(pointer: coarse)').matches; } catch { return false; } });
+  useEffect(() => { box.current?.closest('.land-drone')?.classList.toggle('joys-on', joys); }, [joys]);
   const focus = () => (document.activeElement as HTMLElement | null)?.closest('.land-drone')?.querySelector<HTMLElement>('.drone-view')?.focus();
   const act = (f: () => void) => () => { f(); window.setTimeout(focus, 0); };
   return (
-    <div className="drone-controls no-print">
+    <div className="drone-controls no-print" ref={box}>
       <div className="action-row">
         {landed ? (
           <button type="button" className="btn primary" onClick={act(() => drone.current?.takeOff())}><Icon name="takeoff" />{t('scout.takeOff')}</button>
@@ -56,6 +60,8 @@ export default function DroneControls({
           <button type="button" className={tel?.cam !== 'chase' ? 'active' : ''} onClick={act(() => drone.current?.setCam('fpv'))}><Icon name="camera" size={15} />{t('scout.camFpv')}</button>
           <button type="button" className={tel?.cam === 'chase' ? 'active' : ''} onClick={act(() => drone.current?.setCam('chase'))}><Icon name="takeoff" size={15} />{t('scout.camChase')}</button>
         </div>
+        <button type="button" className={`btn small ${joys ? 'primary' : 'ghost'}`} aria-pressed={joys} onClick={() => setJoys((j) => !j)}>🎮 {t('dc.sticks')}</button>
+        {tel?.pad && <span className="pad-state on">🎮 {t('scout.padOn')}</span>}
       </div>
       <details className="controls-help">
         <summary>{t('scout.howTo')}</summary>

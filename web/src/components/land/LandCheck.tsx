@@ -17,6 +17,9 @@ import DroneControls, { DroneHud } from '../scout/DroneControls';
 import { landTour } from '../../lib/tours';
 import { narrateLand } from '../../lib/narrate';
 import SafeBox from '../common/SafeBox';
+import OmanGrid, { gridColor, ZoomToCell } from './OmanGrid';
+import OmanRadar from '../scout/OmanRadar';
+import { describePlace } from '../../lib/places';
 
 const M = 111320;
 const LEVEL_ICON: Record<Check['level'], string> = { ok: '✓', warn: '!', bad: '✕' };
@@ -86,6 +89,13 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
   const { grid } = useScoutGrid();
   const cellLayers = useCellLayers();
   const places = usePlaces();
+  const { loc } = useI18n();
+  const [radarCell, setRadarCell] = useState<ScoutCell | null>(null);
+  // Oman in pixels, for this page's purpose: how much of each ~27 km cell is built up (ESA WorldCover class 50)
+  const builtOf = useCallback((c: ScoutCell) => {
+    const pct = cellLayers?.cells[c.id]?.landcover_pct?.['50'];
+    return pct == null ? { v: null, text: '–' } : { v: Math.min(1, pct / 15), text: `${pct < 0.1 ? '<0.1' : pct.toFixed(1)}%` };
+  }, [cellLayers]);
   const [params, setParams] = useSearchParams();
   const [model, setModel] = useState<LandModel | null>(null);
   const [plot, setPlot] = useState<[number, number] | null>(null);
@@ -104,6 +114,8 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
   const presented = useRef<string | null>(null);
   const [scan, setScan] = useState<{ plot: string; r: ScanResult } | null>(null);
   const [sheet, setSheet] = useState<'peek' | 'open'>('peek');
+  // phones: while the drone view is on screen, the report sheet shrinks to a thin bar so it never covers the sticks
+  const [droneInView, setDroneInView] = useState(false);
   const [copied, setCopied] = useState<'coords' | 'link' | null>(null);
   const drone = useRef<DroneHandle>(null);
   const droneBox = useRef<HTMLDivElement>(null);
@@ -318,6 +330,18 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
     chips: report ? ['vex.chips.plot', 'vex.chips.car', 'vex.chips.why'] : ['vex.chips.land'],
   });
 
+  useEffect(() => {
+    const el = droneBox.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      const on = e.intersectionRatio > 0.35;
+      setDroneInView(on);
+      if (on && sheetRef.current) sheetRef.current.scrollTop = 0; // the thin bar shows the verdict
+    }, { threshold: [0, 0.35, 0.6] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [report, cell, plotXZ]);
+
   // keep VEX above the bottom sheet on phones
   useEffect(() => {
     const el = sheetRef.current;
@@ -364,6 +388,8 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
           {findMsg && <p className="small warn-text" role="status">{findMsg}</p>}
           <MapContainer center={plot ?? [23.3, 57.6]} zoom={plot ? 15 : 7} minZoom={5} maxZoom={18} scrollWheelZoom className="land-leaflet">
             <TileLayer url={ESRI} attribution="Imagery © Esri, Maxar, Earthstar Geographics" maxZoom={18} />
+            {grid && <OmanGrid cells={grid.cells} cellDeg={grid.method.cell_deg} valueOf={builtOf} label={t('grid.builtLabel')} places={places} />}
+            {grid && <ZoomToCell cell={radarCell} cellDeg={grid.method.cell_deg} />}
             <Picker onPick={pick} />
             <FlyTo to={plot} />
             <Resize />
@@ -375,10 +401,11 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
             <label><input type="checkbox" checked={showAi} onChange={(e) => setShowAi(e.target.checked)} /> {t('land.map.aiLayer')}</label>
             <span className="land-legend"><i style={{ background: 'rgb(178,44,52)' }} />{t('land.map.low')}<i style={{ background: 'rgb(230,172,60)' }} /><i style={{ background: 'rgb(52,176,92)' }} />{t('land.map.high')}</span>
           </div>
+          <p className="small muted grid-legend"><span className="grid-ramp" aria-hidden="true" /> {t('grid.builtLegend')}</p>
           <p className="small muted">{t('lc.mapHint')}</p>
         </section>
 
-        <aside ref={sheetRef} className={`panel lc-report sheet-${sheet}`} aria-live="polite" aria-label={t('lc.reportLabel')}>
+        <aside ref={sheetRef} className={`panel lc-report sheet-${sheet} ${droneInView && sheet !== 'open' ? 'sheet-mini' : ''}`} aria-live="polite" aria-label={t('lc.reportLabel')}>
           <button type="button" className="lc-handle" onClick={() => setSheet((s) => (s === 'open' ? 'peek' : 'open'))} aria-expanded={sheet === 'open'} aria-label={t(sheet === 'open' ? 'lc.sheetLess' : 'lc.sheetMore')}>
             <span aria-hidden="true" />
           </button>
@@ -463,6 +490,18 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
           {tourMsg && <p className="land-tour-msg" role="status">{tourMsg}</p>}
           <div className="land-drone-view">
             <DroneHud tel={tel} />
+            {places && grid && drone3d && (
+              <OmanRadar
+                places={places}
+                cells={grid.cells}
+                cellDeg={grid.method.cell_deg}
+                colorOf={(c) => gridColor(builtOf(c).v)}
+                sel={cell}
+                drone={tel ? { lat: tel.lat, lon: tel.lon, heading: tel.heading } : null}
+                hereLabel={tel ? describePlace(places, tel.lat, tel.lon, t, loc, true) : describePlace(places, cell.lat, cell.lon, t, loc, false)}
+                onPick={(c) => { setRadarCell(c); document.querySelector('.lc-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}
+              />
+            )}
             {drone3d && drone3d.id === cell.id && data ? (
               <SafeBox key={cell.id} fallback={<p className="center-msg">{t('scout.viewFail')}</p>}>
                 <DroneView
