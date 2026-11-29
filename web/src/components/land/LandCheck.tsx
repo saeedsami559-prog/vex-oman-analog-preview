@@ -137,6 +137,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
     return () => { alive = false; };
   }, [cell, heat, data]);
 
+  const drawHd = useMemo(() => (data ? { heights: data.hd, px: 256, resM: (data.cell.heightmap!.size_km * 1000) / 256 } : null), [data]);
   const overlay = useMemo(() => (data?.land ? overlayUrl(data.land) : null), [data]);
 
   const report = useMemo(() => {
@@ -288,12 +289,14 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
     const set = () => {
       const fixed = getComputedStyle(el).position === 'fixed';
       document.documentElement.style.setProperty('--vex-lift', fixed ? `${Math.round(el.getBoundingClientRect().height)}px` : '0px');
+      // with the full report open on a phone, VEX steps aside so it never covers the report
+      document.documentElement.classList.toggle('vex-tuck', fixed && sheet === 'open');
     };
     set();
     const ro = new ResizeObserver(set);
     ro.observe(el);
     window.addEventListener('resize', set);
-    return () => { ro.disconnect(); window.removeEventListener('resize', set); document.documentElement.style.setProperty('--vex-lift', '0px'); };
+    return () => { ro.disconnect(); window.removeEventListener('resize', set); document.documentElement.style.setProperty('--vex-lift', '0px'); document.documentElement.classList.remove('vex-tuck'); };
   }, [report, sheet]);
 
   const outside = plot && grid && !cell;
@@ -435,7 +438,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
                   lens="satellite"
                   body="mars"
                   wind={null}
-                  draw={{ heights: data.hd, px: 256, resM: (cell.heightmap!.size_km * 1000) / 256 }}
+                  draw={drawHd}
                   layers={drone3d.layers}
                   buildings={drone3d.buildings}
                   start={{ x: plotXZ.x, z: plotXZ.z + 400 }}

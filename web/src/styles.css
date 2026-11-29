@@ -1749,3 +1749,84 @@ html[data-theme='light'] { --vex-body: #ffffff; --vex-body-2: #8592a6; }
 .drone-tint { position: absolute; inset: 0; pointer-events: none; background: var(--sky-light, #fff); mix-blend-mode: multiply; opacity: 0.9; }
 .drone-view:not([data-hour]) .drone-tint, .drone-view:not([data-sky='earth']) .drone-tint { display: none; }
 .drone-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---------- nav: "More" menu ---------- */
+.more-menu { position: relative; }
+.more-btn { background: none; border: 0; color: var(--muted); padding: 6px 12px; border-radius: 8px; font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.more-btn:hover, .more-btn.active { color: var(--text); background: var(--surface-2); }
+.more-list { position: absolute; top: calc(100% + 6px); inset-inline-end: 0; min-width: 200px; display: flex; flex-direction: column; padding: 6px; background: var(--surface, #141a26); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); z-index: 1100; }
+.more-list a { color: var(--text); padding: 8px 12px; border-radius: 8px; }
+.more-list a:hover, .more-list a.active { background: var(--surface-2); text-decoration: none; }
+.linkish { background: none; border: 0; padding: 0; color: var(--accent-2); font: inherit; cursor: pointer; text-decoration: underline; }
+@media (max-width: 640px) { .more-menu { order: 2; } }
+
+/* ---------- Scout tabs ---------- */
+.scout-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; padding: 4px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); width: fit-content; max-width: 100%; }
+.scout-tabs button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--muted); padding: 8px 14px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; }
+.scout-tabs button:hover { color: var(--text); }
+.scout-tabs button.active { background: var(--accent); color: #1a0f05; }
+@media (max-width: 640px) { .scout-tabs { width: 100%; } .scout-tabs button { flex: 1 1 auto; justify-content: center; padding: 8px 8px; font-size: 0.88rem; } }
+
+/* ---------- Check my land / Tower siting ---------- */
+.lc-head { margin-bottom: 14px; }
+.lc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: 18px; align-items: start; }
+.lc-map { padding: 14px; }
+.lc-report { padding: 16px 18px; position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; }
+.lc-handle { display: none; }
+.lc-verdict { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; font-weight: 700; font-size: 1.05rem; line-height: 1.35; }
+.lc-verdict.ok { background: rgba(52, 176, 92, 0.15); color: var(--text); }
+.lc-verdict.warn { background: rgba(230, 172, 60, 0.16); color: var(--text); }
+.lc-verdict.bad { background: rgba(229, 72, 77, 0.16); color: var(--text); }
+.lc-verdict .ic { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 0.85rem; background: rgba(255, 255, 255, 0.12); }
+.lc-coords { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); }
+.btn.tiny { padding: 2px 8px; font-size: 0.75rem; }
+.land-dial .dial-top { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.land-dial b { font-size: 1.5rem; }
+.lc-honest { margin-top: 10px; }
+.land-find { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.land-find input { flex: 1 1 200px; min-width: 0; }
+.tw-heights { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+.tw-heights > span { margin-inline-end: 6px; }
+.tw-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.tw-stats div { padding: 10px; border-radius: 10px; background: var(--surface-2); }
+.tw-stats dt { font-size: 0.78rem; color: var(--muted); }
+.tw-stats dd { margin: 2px 0 0; font-weight: 700; font-size: 1.1rem; }
+.tw-stats dd small { display: block; font-weight: 400; font-size: 0.75rem; }
+@media (max-width: 980px) {
+  .lc-grid { grid-template-columns: 1fr; }
+  .lc-report { position: static; max-height: none; }
+}
+/* phones: the report is a bottom sheet over the map (peek shows the verdict) */
+@media (max-width: 640px) {
+  .land-tab .lc-report {
+    position: fixed; inset-inline: 0; bottom: 0; top: auto; z-index: 1150; margin: 0; border-radius: 18px 18px 0 0;
+    max-height: 26vh; overflow: hidden; padding: 6px 16px 14px; box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.4); transition: max-height 0.25s ease;
+  }
+  .land-tab .lc-report.sheet-open { max-height: 78vh; overflow-y: auto; }
+  .land-tab .lc-handle { display: block; width: 100%; height: 22px; border: 0; background: none; cursor: pointer; padding: 0; }
+  .land-tab .lc-handle span { display: block; width: 44px; height: 5px; margin: 6px auto; border-radius: 3px; background: var(--muted); opacity: 0.6; }
+  .land-tab { padding-bottom: 30vh; }
+  .land-tab .lc-verdict { cursor: pointer; }
+}
+.vex-root { bottom: calc(14px + var(--vex-lift, 0px)); }
+@media (max-width: 640px) { .vex-root { bottom: calc(8px + var(--vex-lift, 0px)); } }
+@media print {
+  .land-tab .lc-grid { display: block; }
+  .land-tab .lc-report { position: static !important; max-height: none !important; overflow: visible !important; box-shadow: none; }
+  .land-tab .lc-map form, .land-tab .lc-handle, .land-tab .land-drone, .scout-tabs, .land-actions { display: none !important; }
+  .land-tab .land-leaflet { height: 320px; }
+}
+
+/* ---------- For companies ---------- */
+.co-cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 20px 0; }
+.co-case { display: flex; flex-direction: column; gap: 6px; }
+.co-case .btn { margin-top: auto; align-self: flex-start; }
+.co-ic { font-size: 2rem; margin: 0; }
+.co-contact { text-align: start; }
+@media (max-width: 640px) {
+  .land-tab .lc-report { background: var(--bg, #0b0f17); backdrop-filter: none; border: 1px solid var(--border); }
+  html.vex-tuck .vex-root { display: none; }
+  .topbar nav { flex: 1 1 0; min-width: 0; order: 3; }
+  .more-menu { order: 4; }
+}
+@media (max-width: 640px) { .topbar nav { flex: 1 1 calc(100% - 110px); } }

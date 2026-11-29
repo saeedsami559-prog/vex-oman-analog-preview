@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import VexBuddy from './vex/VexBuddy';
+import { emitVex } from '../lib/vexBus';
 import { useI18n } from '../i18n';
 import StarField from './common/StarField';
 
@@ -19,14 +21,47 @@ const NAV = [
   { to: '/explorer', key: 'explorer' },
   { to: '/scout', key: 'scout' },
   { to: '/log', key: 'log' },
-  { to: '/land', key: 'land' },
   { to: '/atlas', key: 'atlas' },
+  { to: '/companies', key: 'companies' },
+];
+/** Reference pages, behind "More" so the bar fits on a laptop screen. */
+const MORE = [
   { to: '/minerals', key: 'minerals' },
   { to: '/methodology', key: 'methodology' },
   { to: '/sources', key: 'sources' },
   { to: '/mission', key: 'mission' },
   { to: '/about', key: 'about' },
+  { to: '/present', key: 'present' },
 ];
+
+function MoreMenu() {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const active = MORE.some((m) => pathname.startsWith(m.to));
+  return (
+    <div className="more-menu" ref={box}>
+      <button type="button" className={`more-btn ${active ? 'active' : ''}`} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)}>
+        {t('nav.more')} <span aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div className="more-list" role="menu">
+          {MORE.map((n) => <NavLink key={n.key} to={n.to} role="menuitem">{t(`nav.${n.key}`)}</NavLink>)}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Layout() {
   const { t, toggle } = useI18n();
@@ -58,6 +93,7 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+        <MoreMenu />
         <div className="top-actions">
           <button
             type="button"
@@ -110,8 +146,13 @@ export default function Layout() {
             </a>
           </div>
           <p className="muted small footer-note">{t('home.footerNote')}</p>
+          <p className="muted small no-print">
+            <button type="button" className="linkish" onClick={() => emitVex({ type: 'open' })}>{t('vex.unhide')}</button>{' · '}
+            <button type="button" className="linkish" onClick={() => emitVex({ type: 'hide' })}>{t('vex.hide')}</button>
+          </p>
         </div>
       </footer>
+      <VexBuddy />
     </div>
   );
 }

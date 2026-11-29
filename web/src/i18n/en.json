@@ -18,7 +18,9 @@
     "present": "Presentation",
     "scout": "VEX Scout",
     "log": "Mission log",
-    "land": "Land"
+    "land": "Land",
+    "companies": "For companies",
+    "more": "More"
   },
   "lang": {
     "switch": "العربية",
@@ -1052,7 +1054,14 @@
     "cineHint": "Cinematic view: press V or Esc to bring the instruments back",
     "missionHelp": "Squares where every rule passes for the Moon (nearest first) - fly to one:",
     "missionKm": "{km} km from here",
-    "missionTip": "Tip: the scan checks a 2 km circle around the drone. Fly over flat ground (green in the Safety lens, blue/green in the Hazard map) before you scan, away from towns and wadis."
+    "missionTip": "Tip: the scan checks a 2 km circle around the drone. Fly over flat ground (green in the Safety lens, blue/green in the Hazard map) before you scan, away from towns and wadis.",
+    "tabs": {
+      "label": "VEX Scout views",
+      "explore": "Explore (Moon/Mars analogs)",
+      "land": "Check my land",
+      "tower": "Tower siting"
+    },
+    "bldHeights": "Heights: estimated from satellite (JRC GHSL) for {est} buildings, mapped for {real}; the rest use a one- or two-storey default."
   },
   "log": {
     "kicker": "VEX Scout · mission log",
@@ -1257,6 +1266,173 @@
       "cell": "Why is this cell a good or bad analog?",
       "scan": "What does GO / NO-GO mean?",
       "tower": "How far can this tower see?"
+    }
+  },
+  "lc": {
+    "kicker": "VEX Scout · Check my land",
+    "title": "Check a plot of land before you drive there",
+    "lead": "Tap your plot on the map, paste its coordinates or a Google Maps link, or use your location. VEX flies the drone there, scans the ground and writes a short report: what an AI model trained on 615,453 Omani buildings thinks of it, and clear checks for floods and wadis, slope, road access and heat.",
+    "honest": "A first screening from satellite data, not a soil test or a permit.",
+    "mapLabel": "Map: tap to choose the plot",
+    "reportLabel": "Plot report",
+    "mapHint": "Tap or click the map to choose the plot. Drag to move, pinch or scroll to zoom.",
+    "empty": "Choose a plot: tap the map, paste coordinates or a Google Maps link, or use your location.",
+    "sheetMore": "Show the full report",
+    "sheetLess": "Show less of the report",
+    "flying": "The drone is flying to your plot…",
+    "top": "top",
+    "scoreMeaning": "This plot is in the top {top}% of Oman's land for looking like places where people have built. A comparison, not a permit or a guarantee.",
+    "lt100": "less than 100 m",
+    "lt100km": "less than 0.1",
+    "copy": "Copy",
+    "copied": "Copied ✓",
+    "askVex": "Ask VEX about this plot",
+    "scanLabel": "Drone scan:",
+    "scanText": "{pct}% of the ground within {r} m is gentle (under {deg}°); mean slope {mean}°.",
+    "droneNote": "The house is an illustration of a typical Omani villa on a 30 x 30 m plot, on real NASADEM terrain and satellite imagery, with shadows from the sun at the chosen hour. The terrain is drawn 1.6 times higher than it is; buildings are at their estimated true height.",
+    "modelBody": "An explainable model (a generalised additive model: one learned curve per feature) trained on {n} built pixels of about 217 m across Oman, from Overture Maps buildings, NASA NASADEM terrain, NASA MODIS heat, JRC surface water and OpenStreetMap roads. Tested on regions it never saw, it puts a random built place above a random unbuilt place {pct} times out of 100 (AUC {auc}; a black-box gradient-boosting model reaches {ref}).",
+    "find": {
+      "resolving": "Opening the short link…",
+      "short": "Could not open that short link here. In Google Maps, press and hold on the plot, then copy the coordinates and paste them.",
+      "noGeo": "Your location is not available. Paste coordinates or tap the map instead.",
+      "locating": "Finding your location…"
+    },
+    "verdict": {
+      "wadi": "Not advised: inside a wadi channel.",
+      "flood": "Not advised: a flood risk on the plot.",
+      "steep": "Not advised: the ground is too steep.",
+      "remote": "Possible, but far from any paved road.",
+      "great": "Looks suitable for building.",
+      "good": "Looks reasonable for building; visit with a surveyor.",
+      "unusual": "No warning signs, but few people have built on land like this.",
+      "butFlood": "Looks suitable for building, but check for floods.",
+      "butSlope": "Looks suitable for building, but check the slope.",
+      "butAccess": "Looks suitable for building, but check the road access.",
+      "butHeat": "Looks suitable for building, but plan for strong heat.",
+      "several": "Possible, but several points need checking first."
+    }
+  },
+  "tw": {
+    "kicker": "VEX Scout · Tower siting",
+    "title": "Where can a telecom tower see?",
+    "lead": "Place a tower on the map and choose its height. VEX sweeps lines of sight over NASADEM terrain, with the Earth's curvature and normal refraction, and shows what the tower can see: the area, the share of buildings and the towns in sight, and whether the site has road access and is safe from floods.",
+    "honest": "Line of sight only, not a radio propagation model.",
+    "place": "Place",
+    "height": "Tower height:",
+    "mapHint": "Tap the map to place the tower. Cyan = in sight of the antenna.",
+    "empty": "Tap the map to place a tower.",
+    "computing": "Computing the line of sight…",
+    "reportTitle": "A {h} m tower here sees",
+    "area": "Area in sight",
+    "ofCell": "({pct}% of this 27 km cell)",
+    "buildings": "Buildings in sight",
+    "bldCount": "{seen} of {total} in the cell",
+    "towns": "Towns and villages in sight",
+    "horizon": "Horizon over flat ground",
+    "townList": "In sight:",
+    "label": "Line of sight only, not a radio propagation model: buildings, trees, Fresnel zones, frequency and power are not modelled.",
+    "method": "Method: radial line-of-sight sweep over NASADEM terrain inside one cell, Earth curvature with refraction k = {k}, receiver {rh} m above the ground.",
+    "droneTitle": "The tower and its coverage from the drone",
+    "droneNote": "Cyan ground is in sight of the antenna. The tower is drawn at its chosen height; the terrain is drawn 1.6 times higher than it is."
+  },
+  "co": {
+    "kicker": "For companies and partners",
+    "title": "The same open data, put to work in Oman",
+    "lead": "Oman Analog Explorer started as a NASA Space Apps project about Mars and the Moon. The tools behind it, terrain from NASA, buildings, roads, floods and heat, also answer everyday questions for people and companies in Oman.",
+    "prototype": "This is a student prototype looking for partners to test it on real cases, not a product for sale.",
+    "land": {
+      "title": "Landowners",
+      "body": "Screen a plot before driving there: is it in a wadi, too steep, far from a road, very hot? A short report in Arabic or English, with a drone flight over the planned house.",
+      "data": "Data: NASA NASADEM, JRC Global Surface Water, OpenStreetMap, Overture buildings, NASA MODIS.",
+      "cta": "Check a plot"
+    },
+    "telecom": {
+      "title": "Telecom",
+      "body": "Try tower sites on the map: what a 30, 45 or 60 m tower can see over real terrain, how many buildings and villages are in sight, and whether the site can be reached and is safe from floods.",
+      "data": "Line of sight with Earth curvature (k = 4/3); not a radio propagation model.",
+      "cta": "Try tower siting"
+    },
+    "energy": {
+      "title": "Oil and gas",
+      "body": "Check access routes and flood risk to remote sites: wadi channels, slopes and the nearest paved road, from the same open layers.",
+      "data": "Data: NASADEM drainage, JRC surface water, OpenStreetMap roads.",
+      "cta": "Check a remote site"
+    },
+    "space": {
+      "title": "Space",
+      "body": "Today the imagery is foreign. Omani Earth-observation data, such as a future Oman Lens satellite, could replace it, and the same screening would run on Omani data.",
+      "data": "Idea for discussion with Oman's space programme.",
+      "cta": "See VEX Scout"
+    },
+    "modelTitle": "Ideas for a business model",
+    "model1": "Free first screening, and a paid detailed report checked by people.",
+    "model2": "Referrals to survey offices and soil laboratories for the next step.",
+    "model3": "A \"choose your land\" comparison helper for the Ministry of Housing's digital plot selection.",
+    "honest": "These are ideas to discuss with partners. Nothing here is a commercial offer.",
+    "contactTitle": "Talk to Team VEX",
+    "contactBody": "Interested in testing it with real plots, towers or sites? Message us on WhatsApp.",
+    "whatsapp": "Message us on WhatsApp"
+  },
+  "meta": {
+    "home": {
+      "title": "Oman Analog Explorer",
+      "desc": "Which places in Oman resemble Mars and the Moon? An open similarity index on NASA data, a virtual drone, land checks and tower siting. Team VEX, NASA Space Apps 2026."
+    },
+    "explorer": {
+      "title": "Explorer",
+      "desc": "Compare any Omani site with any Mars or Moon target and change the weights."
+    },
+    "scout": {
+      "title": "VEX Scout",
+      "desc": "Screen all of Oman for Mars and Moon terrain and fly a virtual drone over real NASA terrain."
+    },
+    "land": {
+      "title": "Check my land",
+      "desc": "Screen a plot in Oman from satellite data: floods and wadis, slope, road access, heat, and an AI model of where people build."
+    },
+    "tower": {
+      "title": "Tower siting",
+      "desc": "Line-of-sight coverage of a telecom tower over real terrain in Oman."
+    },
+    "log": {
+      "title": "Mission log",
+      "desc": "Every drone flight with its route, photos and decision."
+    },
+    "atlas": {
+      "title": "Atlas",
+      "desc": "Oman among the world's analog sites."
+    },
+    "companies": {
+      "title": "For companies",
+      "desc": "Use cases of the open-data screening for landowners, telecom, oil and gas, and space. A prototype looking for partners."
+    },
+    "minerals": {
+      "title": "Minerals",
+      "desc": "Serpentine, carbonate, chloride and olivine, and why they matter on Mars."
+    },
+    "methodology": {
+      "title": "Methodology",
+      "desc": "The formula, validation and limits behind every score."
+    },
+    "sources": {
+      "title": "Data sources",
+      "desc": "Every dataset, product ID and licence used by the site."
+    },
+    "mission": {
+      "title": "Mission concept",
+      "desc": "A nine-day field campaign to test the scores on the ground."
+    },
+    "about": {
+      "title": "About",
+      "desc": "The challenge, Team VEX, use of AI and how to cite the project."
+    },
+    "present": {
+      "title": "Presentation",
+      "desc": "The Team VEX pitch deck."
+    },
+    "site": {
+      "title": "Site",
+      "desc": "An Omani field site compared with Mars and Moon targets."
     }
   }
 }

@@ -1,9 +1,10 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useI18n } from '../../i18n';
 import { SAFE_DEG, HAZARD_DEG, safeShare, slopeClass, slopeField, toLatLon, type Body, type Marker, type ScoutCell, type Waypoint } from '../../lib/scout';
 import type { Photo } from '../../lib/missionLog';
 import { rgbCss, skyAt } from '../../lib/skyHour';
 import SkyFx from './SkyFx';
+import { flattenBuilt } from '../../lib/terrainCity';
 
 /**
  * The virtual drone: a WebGL flight over the real NASADEM heightmap of one VEX Scout cell.
@@ -209,6 +210,24 @@ uniform sampler2D uDetail; uniform vec4 uDet; uniform float uDetOn;
 uniform sampler2D uDetail2; uniform vec4 uDet2; uniform float uDet2On;
 uniform vec3 uTexel; uniform float uHalf; uniform float uContour; uniform float uSatOk; uniform float uEx;
 uniform sampler2D uMask; uniform float uMaskOn;
+// value noise for fine ground detail near the camera (gravel, scrub, small stones) where imagery is too coarse
+float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), u.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+vec3 groundDetail(vec3 col){
+  float fade = 1.0 - smoothstep(250.0, 1800.0, vDist);
+  if (fade <= 0.0) return col;
+  float n1 = vnoise(vXZ * 0.45), n2 = vnoise(vXZ * 0.11 + 7.3), n3 = vnoise(vXZ * 1.7 + 3.1);
+  float lum = dot(col, vec3(0.299, 0.587, 0.114));
+  // grain follows the ground's own colour: darker specks and lighter sand, stronger on bare ground than on green
+  float bare = smoothstep(0.03, 0.12, col.r - col.g + 0.08);
+  float g = (n1 - 0.5) * 0.10 + (n2 - 0.5) * 0.07 + (n3 - 0.5) * 0.05 * bare;
+  vec3 tint = mix(vec3(0.0), vec3(0.05, 0.035, 0.0), smoothstep(0.55, 0.9, n2) * bare);
+  return clamp(col * (1.0 + g * fade) + tint * fade * lum, 0.0, 1.0);
+}
 vec3 ramp(float t, vec3 a, vec3 b, vec3 c, vec3 d){
   return t < 0.33 ? mix(a, b, t / 0.33) : t < 0.66 ? mix(b, c, (t - 0.33) / 0.33) : mix(c, d, (t - 0.66) / 0.34);
 }
@@ -270,7 +289,7 @@ void main(){
   } else if (uLens == 2) {
     col = ramp(t, vec3(0.45, 0.20, 0.10), vec3(0.70, 0.33, 0.16), vec3(0.82, 0.48, 0.28), vec3(0.88, 0.70, 0.55)) * shade;
   } else if (uLens == 3) {
-    col = satellite() * (0.8 + 0.3 * diff);
+    col = groundDetail(satellite()) * (0.8 + 0.3 * diff);
   } else if (uLens == 4) {
     // hazard map in the spirit of the Jezero landing hazard map: one continuous hazard score from slope and
     // local roughness, blue safest -> green -> yellow -> red; wadi channels purple; the real ground shows through
@@ -289,14 +308,14 @@ void main(){
     col *= 0.6 + 0.55 * diff;
   } else {
     // relief: hypsometric tint (low plains sand -> rock -> high summits pale) with two-light hillshade
-    col = ramp(t, vec3(0.86, 0.76, 0.56), vec3(0.74, 0.58, 0.40), vec3(0.56, 0.45, 0.36), vec3(0.86, 0.85, 0.83)) * shade;
+    col = groundDetail(ramp(t, vec3(0.86, 0.76, 0.56), vec3(0.74, 0.58, 0.40), vec3(0.56, 0.45, 0.36), vec3(0.86, 0.85, 0.83))) * shade;
     if (vWater >= 75.0) col = vec3(0.12, 0.33, 0.58) * (0.8 + 0.2 * diff);
   }
   if (uLens == 0 || uLens == 4) col = mix(col, uLens == 0 ? vec3(0.25, 0.17, 0.10) : vec3(0.1), contour() * 0.55);
   if (uMaskOn > 0.5) {
     // an overlay over the whole cell (the tower's line-of-sight coverage): cyan where it sees
     float m = texture2D(uMask, vXZ / (2.0 * uHalf) + 0.5).r;
-    col = mix(col, vec3(0.15, 0.85, 1.0), m * 0.5);
+    col = mix(col, vec3(0.15, 0.85, 1.0), m * 0.38);
   }
   if (uScanT >= 0.0) {
     float d = distance(vXZ, uScan.xz);
@@ -568,7 +587,12 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
   const size = (px - 1) * resM;
   const half = size / 2;
   // G: the grid we draw and fly on (finer when available); heights/slope/px/resM stay the analysis grid
-  const G = draw ?? { heights, px, resM };
+  // the ground for drawing: building lumps of the surface model removed in built-up areas (terrainCity.ts)
+  const G = useMemo(() => {
+    const g0 = draw ?? { heights, px, resM };
+    const half0 = (g0.px * g0.resM) / 2;
+    return { ...g0, heights: flattenBuilt({ h: g0.heights, n: g0.px, res: g0.resM, x0: -half0, z0: -half0 }, buildings) };
+  }, [draw, heights, px, resM, buildings]);
   // live high-resolution patch (SRTM ~30 m terrain tiles) around the drone, when loaded
   const hiRef = useRef<TGrid | null>(null);
   let hmin = Infinity, hmax = -Infinity;
@@ -1230,7 +1254,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
           const t = Math.min(1, Math.min(i, j, HI_N - 1 - i, HI_N - 1 - j) / edge);
           h[j * HI_N + i] = base + (v - base) * t * t * (3 - 2 * t);
         }
-        const grid: TGrid = { h, n: HI_N, res, x0: ox, z0: oz };
+        const grid: TGrid = { h: flattenBuilt({ h, n: HI_N, res, x0: ox, z0: oz }, buildings), n: HI_N, res, x0: ox, z0: oz };
         hiRef.current = grid;
         const arrays = buildArrays(grid);
         castShadows(arrays);
@@ -1560,7 +1584,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
       } else if (!skyH && wrap.dataset.hour) { delete wrap.dataset.hour; }
       const wantsSat = (s.lens === 'satellite' || s.lens === 'hazard') && s.satReady;
       if (wantsSat && camAlt - ground < 2500 && (!s.det || Math.hypot(s.x - s.det.cx, s.z - s.det.cz) > 1300)) void loadPatch(1, s.x, s.z);
-      if (wantsSat && camAlt - ground < 700 && (!s.det2 || Math.hypot(s.x - s.det2.cx, s.z - s.det2.cz) > 300)) void loadPatch(2, s.x, s.z);
+      if (wantsSat && camAlt - ground < 1200 && (!s.det2 || Math.hypot(s.x - s.det2.cx, s.z - s.det2.cz) > 300)) void loadPatch(2, s.x, s.z);
       if (wantsSat && camAlt - ground < 1500 && (!s.det3 || Math.hypot(s.x - s.det3.cx, s.z - s.det3.cz) > 600)) void loadPatch(3, s.x, s.z);
       if (camAlt - ground < 4000 && (!s.hiAt || Math.hypot(s.x - s.hiAt[0], s.z - s.hiAt[1]) > 2500)) void loadHi(s.x, s.z);
       gl.clearColor(0, 0, 0, 0);

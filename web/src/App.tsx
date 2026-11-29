@@ -2,19 +2,36 @@ import { HashRouter, Navigate, Route, Routes, useSearchParams } from 'react-rout
 import Layout from './components/Layout';
 import { useI18n } from './i18n';
 import { useDataState } from './lib/data';
-import Explorer from './pages/Explorer';
+import { lazy, Suspense, type ReactNode } from 'react';
 import Home from './pages/Home';
-import Methodology from './pages/Methodology';
-import Minerals from './pages/Minerals';
-import Mission from './pages/Mission';
-import About from './pages/About';
-import Atlas from './pages/Atlas';
-import Present from './pages/Present';
-import SiteDetail from './pages/SiteDetail';
-import Scout from './pages/Scout';
-import Log from './pages/Log';
-import Land from './pages/Land';
-import Sources from './pages/Sources';
+import PageMeta from './components/common/PageMeta';
+
+// heavy pages load on first visit, so the home page stays light
+const Explorer = lazy(() => import('./pages/Explorer'));
+const Methodology = lazy(() => import('./pages/Methodology'));
+const Minerals = lazy(() => import('./pages/Minerals'));
+const Mission = lazy(() => import('./pages/Mission'));
+const About = lazy(() => import('./pages/About'));
+const Atlas = lazy(() => import('./pages/Atlas'));
+const Present = lazy(() => import('./pages/Present'));
+const SiteDetail = lazy(() => import('./pages/SiteDetail'));
+const Scout = lazy(() => import('./pages/Scout'));
+const Log = lazy(() => import('./pages/Log'));
+const Sources = lazy(() => import('./pages/Sources'));
+const Companies = lazy(() => import('./pages/Companies'));
+
+function Lazy({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  return <Suspense fallback={<div className="center-msg">{t('common.loading')}</div>}>{children}</Suspense>;
+}
+
+/** The old VEX Land page now lives in Scout's "Check my land" tab; old links keep working. */
+function LandRedirect() {
+  const [params] = useSearchParams();
+  const next = new URLSearchParams({ tab: 'land' });
+  for (const k of ['lat', 'lon']) { const v = params.get(k); if (v) next.set(k, v); }
+  return <Navigate to={`/scout?${next}`} replace />;
+}
 
 /** Old /compare?earth=..&target=.. links open the Compare tab of the Explorer. */
 function CompareRedirect() {
@@ -37,22 +54,24 @@ export default function App() {
   // HashRouter: static hosting (GitHub Pages / Firebase) needs no rewrite rules.
   return (
     <HashRouter>
+      <PageMeta />
       <Routes>
-        <Route path="present" element={<Present />} />
+        <Route path="present" element={<Lazy><Present /></Lazy>} />
         <Route element={<Layout />}>
           <Route index element={<Home />} />
-          <Route path="explorer" element={<Explorer />} />
-          <Route path="site/:id" element={<SiteDetail />} />
+          <Route path="explorer" element={<Lazy><Explorer /></Lazy>} />
+          <Route path="site/:id" element={<Lazy><SiteDetail /></Lazy>} />
           <Route path="compare" element={<CompareRedirect />} />
-          <Route path="minerals" element={<Minerals />} />
-          <Route path="methodology" element={<Methodology />} />
-          <Route path="sources" element={<Sources />} />
-          <Route path="mission" element={<Mission />} />
-          <Route path="about" element={<About />} />
-          <Route path="atlas" element={<Atlas />} />
-          <Route path="scout" element={<Scout />} />
-          <Route path="log" element={<Log />} />
-          <Route path="land" element={<Land />} />
+          <Route path="minerals" element={<Lazy><Minerals /></Lazy>} />
+          <Route path="methodology" element={<Lazy><Methodology /></Lazy>} />
+          <Route path="sources" element={<Lazy><Sources /></Lazy>} />
+          <Route path="mission" element={<Lazy><Mission /></Lazy>} />
+          <Route path="about" element={<Lazy><About /></Lazy>} />
+          <Route path="atlas" element={<Lazy><Atlas /></Lazy>} />
+          <Route path="scout" element={<Lazy><Scout /></Lazy>} />
+          <Route path="log" element={<Lazy><Log /></Lazy>} />
+          <Route path="companies" element={<Lazy><Companies /></Lazy>} />
+          <Route path="land" element={<LandRedirect />} />
           <Route path="*" element={<Home />} />
         </Route>
       </Routes>
