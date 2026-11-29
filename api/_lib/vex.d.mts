@@ -1,0 +1,10 @@
+export const MOODS: string[];
+export const MAX_Q: number;
+export const MAX_CONTEXT: number;
+export const RATE: { limit: number; windowMs: number };
+export function rateLimit(hits: Map<string, number[]>, key: string, now?: number, opts?: { limit: number; windowMs: number }): { ok: boolean; retryAfter?: number; remaining?: number };
+export function parseReply(raw: unknown, allowedTargets?: string[]): { answer: string; mood: string; point_to: string | null } | null;
+export function cleanRequest(body: unknown): { error: string } | { question: string; lang: 'ar' | 'en'; page: string; context: string; targets: string[]; history: { role: string; content: string }[]; error?: undefined };
+export const SYSTEM: string;
+export const REPLY_TOOL: { name: string };
+export function allowedShort(url: string): boolean;

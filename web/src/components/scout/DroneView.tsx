@@ -2,6 +2,8 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type Poin
 import { useI18n } from '../../i18n';
 import { SAFE_DEG, HAZARD_DEG, safeShare, slopeClass, slopeField, toLatLon, type Body, type Marker, type ScoutCell, type Waypoint } from '../../lib/scout';
 import type { Photo } from '../../lib/missionLog';
+import { rgbCss, skyAt } from '../../lib/skyHour';
+import SkyFx from './SkyFx';
 
 /**
  * The virtual drone: a WebGL flight over the real NASADEM heightmap of one VEX Scout cell.
@@ -124,12 +126,24 @@ interface Props {
   start?: { x: number; z: number } | null;
   /** A planned house to draw on a plot, in cell metres, rotated by `angle` (rad). */
   house?: { x: number; z: number; angle: number } | null;
+  /** Local hour (0-24): sky, fog and light colour follow it (Earth sky only), with dust, stars and fireflies. */
+  hour?: number;
+  /** A new value bursts four-point sparkles over the view (an excellent land verdict). */
+  celebrate?: string | null;
+  /** A 0/1 mask over the cell (row 0 = north), drawn in cyan on the ground: the tower's coverage. */
+  mask?: { data: Uint8Array; n: number } | null;
+  /** A telecom tower to draw (cell metres, height in metres). */
+  tower?: { x: number; z: number; h: number } | null;
   onTelemetry: (t: Telemetry) => void;
   onEvent?: (e: DroneEvent) => void;
   onSatelliteFail?: () => void;
 }
 
 const EX = 1.6; // vertical exaggeration, drawing only
+/** Buildings are drawn at true height on the (exaggerated) ground: a 30 m tower is 30 m tall, so cities keep their real proportions. */
+const BEX = 1;
+/** Footprint sample points (unit square): centre is added separately. */
+const FOOT: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 /** Land-cover lens colours per ESA WorldCover class (close to the official legend, tuned for a dark screen). */
 export const COVER_RGB: Record<number, [number, number, number]> = {
   10: [0.10, 0.45, 0.15], 20: [0.85, 0.65, 0.20], 30: [0.85, 0.85, 0.35], 40: [0.85, 0.50, 0.90], 50: [0.92, 0.15, 0.15],
@@ -194,6 +208,7 @@ uniform sampler2D uTex; uniform vec3 uScan; uniform float uScanT;
 uniform sampler2D uDetail; uniform vec4 uDet; uniform float uDetOn;
 uniform sampler2D uDetail2; uniform vec4 uDet2; uniform float uDet2On;
 uniform vec3 uTexel; uniform float uHalf; uniform float uContour; uniform float uSatOk; uniform float uEx;
+uniform sampler2D uMask; uniform float uMaskOn;
 vec3 ramp(float t, vec3 a, vec3 b, vec3 c, vec3 d){
   return t < 0.33 ? mix(a, b, t / 0.33) : t < 0.66 ? mix(b, c, (t - 0.33) / 0.33) : mix(c, d, (t - 0.66) / 0.34);
 }
@@ -278,6 +293,11 @@ void main(){
     if (vWater >= 75.0) col = vec3(0.12, 0.33, 0.58) * (0.8 + 0.2 * diff);
   }
   if (uLens == 0 || uLens == 4) col = mix(col, uLens == 0 ? vec3(0.25, 0.17, 0.10) : vec3(0.1), contour() * 0.55);
+  if (uMaskOn > 0.5) {
+    // an overlay over the whole cell (the tower's line-of-sight coverage): cyan where it sees
+    float m = texture2D(uMask, vXZ / (2.0 * uHalf) + 0.5).r;
+    col = mix(col, vec3(0.15, 0.85, 1.0), m * 0.5);
+  }
   if (uScanT >= 0.0) {
     float d = distance(vXZ, uScan.xz);
     float ring = smoothstep(18.0, 0.0, abs(d - uScanT * uScan.y)) * (1.0 - uScanT);
@@ -305,7 +325,7 @@ void main(){
   vec4 w = uModel * vec4(aP, 1.0);
   if (uShadow > 0.5) {
     // planar shadow: slide each point down the sun ray onto its building's ground level
-    float base = (aC.r < 0.0 ? aC.g + uEx : aT.x) + 0.2 * uEx;
+    float base = (aC.r < 0.0 ? aC.g + 1.5 * uEx : aT.x) + 0.2 * uEx;
     vec3 L = normalize(uSun);
     float k = max(w.y - base, 0.0) / max(L.y, 0.08);
     w.xyz = vec3(w.x - L.x * k, base, w.z - L.z * k);
@@ -339,15 +359,28 @@ void main(){
   if (vC.r < 0.0) {
     vec3 tc = uUseTex > 0.5 ? texture2D(uTex, vT).rgb : uFlat;
     float storeys = floor(vC.b), rnd = fract(vC.b) * 2.0;
-    float h = (vW.y - vC.g) / uEx - 1.0;
+    float h = vW.y - vC.g - 1.5 * uEx; // metres above the ground (buildings are drawn at true height)
     if (n.y > 0.5) base = clamp(tc * 1.1 + 0.05, 0.0, 1.0);
     else if (uReal > 0.5) {
       // Omani plaster: white, cream or sand, a little of the satellite colour, windows and a darker foot
       vec3 plaster = rnd < 0.5 ? mix(vec3(0.94, 0.93, 0.89), vec3(0.91, 0.86, 0.75), rnd * 2.0)
                                : mix(vec3(0.91, 0.86, 0.75), vec3(0.85, 0.77, 0.63), rnd * 2.0 - 1.0);
       base = mix(plaster, tc, 0.12);
-      if (wall) glass = win(h, u, storeys * 3.3, 3.3, 3.6);
-      ao = mix(0.68, 1.0, smoothstep(0.0, 1.8, h));
+      if (storeys > 6.0) {
+        // a tower (> 20 m): glass curtain wall in tall bands, a mirror-glass crown and pale spandrels
+        float top = storeys * 3.3;
+        base = mix(vec3(0.80, 0.82, 0.84), plaster, 0.35);
+        if (wall) {
+          float fy = fract(h / 3.3), fu = fract(u / 1.6);
+          glass = 0.82 * step(0.18, fy) * step(fy, 0.86) * step(0.12, fu) * step(fu, 0.94);
+          if (h > top - 4.5) glass = 0.95; // the crown: a continuous glass band
+          if (h < 4.0) glass = win(h, u, top, 4.0, 4.2) * 0.9; // a taller ground floor (lobby)
+        }
+        ao = mix(0.75, 1.0, smoothstep(0.0, 3.0, h));
+      } else {
+        if (wall) glass = win(h, u, storeys * 3.3, 3.3, 3.6);
+        ao = mix(0.68, 1.0, smoothstep(0.0, 1.8, h));
+      }
     } else base = mix(tc, vec3(0.86, 0.80, 0.70), 0.5);
   } else if (vC.r >= 2.0) {
     base = vC - 2.0;
@@ -523,10 +556,12 @@ type Task =
   | { k: 'lz' };
 
 const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
-  { cell, heights, slope, px, resM, lens, body, wind, draw, layers, buildings, sens = 1, start, house, onTelemetry, onEvent, onSatelliteFail }, ref,
+  { cell, heights, slope, px, resM, lens, body, wind, draw, layers, buildings, sens = 1, start, house, hour, celebrate, mask, tower, onTelemetry, onEvent, onSatelliteFail }, ref,
 ) {
   const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hourRef = useRef<number | undefined>(hour);
+  hourRef.current = hour;
   const miniRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [flash, setFlash] = useState(0);
@@ -542,6 +577,12 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
   evRef.current = onEvent;
   const houseRef = useRef(house);
   houseRef.current = house;
+  const towerRef = useRef(tower);
+  towerRef.current = tower;
+  const maskSet = useRef<((m: { data: Uint8Array; n: number } | null | undefined) => void) | null>(null);
+  const maskNow = useRef(mask);
+  maskNow.current = mask;
+  useEffect(() => { maskSet.current?.(mask); }, [mask]);
 
   const clampXZ = (v: number) => Math.min(half, Math.max(-half, v));
   const groundAt = (x: number, z: number): number => {
@@ -940,10 +981,13 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
     };
     /** Blocks for the buildings within BLD_R of (cx, cz), nearest first. */
     let houseAt: typeof house = undefined;
+    let towerAt: typeof tower = undefined;
     const buildBld = (cx: number, cz: number) => {
       const house = houseRef.current;
       houseAt = house;
-      if ((!buildings && !house) || !bOk) { freeMesh(bldMesh); bldMesh = null; bldAt = [cx, cz]; return; }
+      const tw = towerRef.current;
+      towerAt = tw;
+      if ((!buildings && !house && !tw) || !bOk) { freeMesh(bldMesh); bldMesh = null; bldAt = [cx, cz]; return; }
       const nB = buildings ? buildings.length / 6 : 0;
       const near: [number, number][] = [];
       for (let i = 0; i < nB; i++) {
@@ -963,13 +1007,25 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
         const hgt = hData > 0 ? hData : l * w2 > 220 ? 7 : 4.5;
         const storeys = Math.max(1, Math.round(hgt / 3.3));
         const rnd = ((Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1 + 1) % 1; // stable per building
-        const gnd = Math.min(groundAt(x, z), groundAt(x + l / 2, z), groundAt(x - l / 2, z), groundAt(x, z + w2 / 2), groundAt(x, z - w2 / 2));
-        const col = [-1, (gnd - 1) * EX, storeys + rnd * 0.49];
+        // seat it on the LOWEST ground under its footprint (centre, edge midpoints and corners), with a skirt
+        // below, so no corner floats on a slope and none sinks into the surface model (NASADEM is a surface
+        // model: in dense blocks it already holds part of the buildings' height)
+        const ca0 = Math.cos(ang), sa0 = Math.sin(ang);
+        let gnd = groundAt(x, z);
+        for (const [u, v] of FOOT) gnd = Math.min(gnd, groundAt(x + (u * l) / 2 * ca0 - (v * w2) / 2 * sa0, z + (u * l) / 2 * sa0 + (v * w2) / 2 * ca0));
+        const col = [-1, (gnd - 1.5) * EX, storeys + rnd * 0.49];
         const uv = satUv(x, z);
-        addBox(g, x, z, (gnd - 1) * EX, (gnd + hgt) * EX, l / 2, w2 / 2, ang, col, uv);
-        if (rank < 2500 && l > 5 && w2 > 5) {
+        const top = gnd * EX + hgt * BEX;
+        addBox(g, x, z, (gnd - 1.5) * EX, top, l / 2, w2 / 2, ang, col, uv);
+        if (hgt > 20 && l > 8 && w2 > 8) {
+          // tower roof: a plant room and two rooftop units, so towers read as towers from above
+          const roofCol = [0.62, 0.64, 0.66];
+          addBox(g, x, z, top, top + 3.2 * BEX, l * 0.22, w2 * 0.22, ang, roofCol, uv);
+          const off = (k: number) => [x + k * l * 0.3 * ca0, z + k * l * 0.3 * sa0];
+          for (const k of [-1, 1]) { const [ux, uz] = off(k); addBox(g, ux, uz, top, top + 1.6 * BEX, 1.4, 1.1, ang, [0.72, 0.73, 0.74], uv); }
+        } else if (rank < 2500 && l > 5 && w2 > 5) {
           // a low parapet round the flat roof, as on most Omani houses
-          const t = 0.18, top = (gnd + hgt) * EX, up = (gnd + hgt + 0.8) * EX, ca = Math.cos(ang), sa = Math.sin(ang);
+          const t = 0.18, up = top + 0.8 * BEX, ca = ca0, sa = sa0;
           const side = (u: number, v: number, hu: number, hv: number) => addBox(g, x + u * ca - v * sa, z + u * sa + v * ca, top, up, hu, hv, ang, col, uv);
           side(0, -w2 / 2 + t, l / 2, t); side(0, w2 / 2 - t, l / 2, t); side(-l / 2 + t, 0, t, w2 / 2); side(l / 2 - t, 0, t, w2 / 2);
         }
@@ -983,6 +1039,19 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
         }
         hs.sort((p, q) => p - q);
         addHouse(g, house.x, house.z, house.angle, hs[4] + 0.2, EX);
+      }
+      if (tw) {
+        // a lattice telecom tower: a tapering mast in three sections, antenna panels and a red top light
+        const g0 = groundAt(tw.x, tw.z), b0 = g0 * EX;
+        const steel = [0.78, 0.80, 0.83], red = [0.85, 0.18, 0.16];
+        const parts: [number, number, number][] = [[0, 0.4, 1.6], [0.4, 0.75, 1.1], [0.75, 1, 0.7]];
+        parts.forEach(([a, b, w]) => addBox(g, tw.x, tw.z, b0 + tw.h * a, b0 + tw.h * b, w, w, 0, steel, [0, 0]));
+        for (let k = 0; k < 3; k++) {
+          const a = (k * 2 * Math.PI) / 3;
+          addBox(g, tw.x + Math.cos(a) * 1.1, tw.z + Math.sin(a) * 1.1, b0 + tw.h - 4, b0 + tw.h - 0.5, 0.35, 0.15, a, [0.92, 0.93, 0.94], [0, 0]);
+        }
+        addBox(g, tw.x, tw.z, b0 + tw.h, b0 + tw.h + 1.2, 0.35, 0.35, 0, red, [0, 0]);
+        addBox(g, tw.x, tw.z, b0 - 0.5, b0 + 0.6, 4, 4, 0, [0.62, 0.62, 0.6], [0, 0]); // concrete pad
       }
       freeMesh(bldMesh);
       bldMesh = g.i.length ? mkMesh(g) : null;
@@ -1026,6 +1095,27 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
     gl.uniform1i(U('uDetail'), 1);
     gl.uniform1i(U('uDetail2'), 2);
     gl.uniform1i(U('uDetail3'), 3);
+    // coverage mask on texture unit 4
+    const maskTex = gl.createTexture()!;
+    gl.uniform1i(U('uMask'), 4);
+    gl.uniform1f(U('uMaskOn'), 0);
+    maskSet.current = (m) => {
+      gl.useProgram(prog);
+      if (!m) { gl.uniform1f(U('uMaskOn'), 0); return; }
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, maskTex);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      const px2 = new Uint8Array(m.data.length);
+      for (let i = 0; i < m.data.length; i++) px2[i] = m.data[i] ? 255 : 0;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, m.n, m.n, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, px2);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1f(U('uMaskOn'), 1);
+    };
+    maskSet.current(maskNow.current);
     const uDet3 = U('uDet3'), uDet3On = U('uDet3On');
     gl.uniform1f(uDet3On, 0);
     const uDet = U('uDet'), uDetOn = U('uDetOn'), uDet2 = U('uDet2'), uDet2On = U('uDet2On'), uTexel = U('uTexel'), uSatOk = U('uSatOk');
@@ -1054,6 +1144,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
         }
         await Promise.all(jobs);
         if (cancelled) return;
+        gl.useProgram(prog); // the buildings program may be current: uniforms must go to the terrain program
         gl.activeTexture(gl.TEXTURE0);
         upload(tex, c);
         texel[0] = 1 / W;
@@ -1457,7 +1548,16 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
       if (wrap.dataset.sky !== sky) wrap.dataset.sky = sky;
       if (wrap.dataset.cam !== s.cam) wrap.dataset.cam = s.cam;
       // fog = the colour of the CSS sky at the horizon, so far terrain melts into it
-      const fog = sky === 'mars' ? [0.83, 0.62, 0.47] : sky === 'moon' ? [0.03, 0.04, 0.07] : [0.79, 0.86, 0.93];
+      const hr = hourRef.current;
+      const skyH = sky === 'earth' && hr != null ? skyAt(hr) : null;
+      const fog = skyH ? skyH.hz.map((v) => v / 255) : sky === 'mars' ? [0.83, 0.62, 0.47] : sky === 'moon' ? [0.03, 0.04, 0.07] : [0.79, 0.86, 0.93];
+      if (skyH && wrap.dataset.hour !== String(hr)) {
+        wrap.dataset.hour = String(hr);
+        wrap.style.setProperty('--sky-top', rgbCss(skyH.top));
+        wrap.style.setProperty('--sky-mid', rgbCss(skyH.mid));
+        wrap.style.setProperty('--sky-hz', rgbCss(skyH.hz));
+        wrap.style.setProperty('--sky-light', rgbCss(skyH.light));
+      } else if (!skyH && wrap.dataset.hour) { delete wrap.dataset.hour; }
       const wantsSat = (s.lens === 'satellite' || s.lens === 'hazard') && s.satReady;
       if (wantsSat && camAlt - ground < 2500 && (!s.det || Math.hypot(s.x - s.det.cx, s.z - s.det.cz) > 1300)) void loadPatch(1, s.x, s.z);
       if (wantsSat && camAlt - ground < 700 && (!s.det2 || Math.hypot(s.x - s.det2.cx, s.z - s.det2.cz) > 300)) void loadPatch(2, s.x, s.z);
@@ -1517,8 +1617,8 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
         gl.uniform1f(BU('uReal'), lensNow === 'satellite' || lensNow === 'relief' ? 1 : 0);
         gl.uniform1f(BU('uEx'), EX);
         gl.uniform1f(BU('uShadow'), 0);
-        if (houseRef.current !== houseAt) bldAt = null;
-        if ((buildings || houseRef.current) && camAlt - ground < 3000 && (!bldAt || Math.hypot(s.x - bldAt[0], s.z - bldAt[1]) > 1500)) buildBld(s.x, s.z);
+        if (houseRef.current !== houseAt || towerRef.current !== towerAt) bldAt = null;
+        if ((buildings || houseRef.current || towerRef.current) && camAlt - ground < 3000 && (!bldAt || Math.hypot(s.x - bldAt[0], s.z - bldAt[1]) > 1500)) buildBld(s.x, s.z);
         if (bldMesh && camAlt - ground < 3000) {
           drawMesh(bldMesh, ID4);
           if (s.sunEl > 3) {
@@ -1664,6 +1764,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
       canvas.removeEventListener('pointerdown', pd);
       canvas.removeEventListener('pointermove', pm);
       canvas.removeEventListener('pointerup', pu);
+      maskSet.current = null;
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1673,6 +1774,8 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
   return (
     <div className="drone-view" ref={wrapRef} tabIndex={0} aria-label={t('scout.viewLabel')}>
       <canvas ref={canvasRef} className="drone-canvas" />
+      {hour != null && <div className="drone-tint" aria-hidden="true" />}
+      {hour != null && <SkyFx hour={hour} celebrate={celebrate} />}
       <div className="drone-reticle" aria-hidden="true" />
       {flash > 0 && <div key={flash} className="shutter" aria-hidden="true" />}
       <canvas ref={miniRef} className="drone-mini" width={150} height={150} aria-hidden="true" />

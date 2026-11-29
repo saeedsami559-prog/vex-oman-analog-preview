@@ -1225,5 +1225,38 @@
       "bad": "First look: serious problems below. Not recommended without specialists."
     },
     "near": "{km} km from {town}"
+  },
+  "vex": {
+    "title": "Ask VEX",
+    "open": "Open Ask VEX, the AI assistant",
+    "close": "Close the assistant",
+    "minimise": "Make VEX small",
+    "show": "Show VEX",
+    "bubble": "Ask me!",
+    "lead": "I answer from this project's own data, in English or Arabic. If I don't know, I say so.",
+    "hello": "Hi, I'm VEX! Ask me about Oman's Moon and Mars analogs, a plot of land you checked, or the NASA data we used.",
+    "placeholder": "Your question…",
+    "send": "Ask",
+    "aiTag": "AI-generated (Claude)",
+    "aiCached": "AI-generated (saved answer)",
+    "note": "AI answers can be wrong. Land checks are a first screening from satellite data, not a soil test or a permit.",
+    "off": "The assistant is off: the site owner has not added the AI key yet. Everything else on the site works.",
+    "failed": "Hmm, I could not answer right now. Please try again in a moment.",
+    "slow": "That's a lot of questions! Please wait a minute and ask again.",
+    "tooLong": "That question is too long. Please keep it under 500 characters.",
+    "hide": "Hide VEX",
+    "unhide": "Show VEX",
+    "chips": {
+      "mars": "Which place in Oman is most like Mars?",
+      "moon": "Which place in Oman is most like the Moon?",
+      "land": "Is my land good for building?",
+      "data": "What NASA data did you use?",
+      "plot": "Is this plot safe from floods?",
+      "car": "Can a normal car reach this plot?",
+      "why": "Why did this plot get this score?",
+      "cell": "Why is this cell a good or bad analog?",
+      "scan": "What does GO / NO-GO mean?",
+      "tower": "How far can this tower see?"
+    }
   }
 }

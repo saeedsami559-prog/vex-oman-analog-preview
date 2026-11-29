@@ -6,7 +6,7 @@ import { useI18n } from '../i18n';
 import { findSite, useDataset } from '../lib/data';
 import {
   decide, GRID_URL, HAZARD_DEG, loadBuildings, loadCellLayers, loadHdHeightmap, loadHeightmap, preScreen, preScreenCounts, ranksFor, SAFE_DEG, scoreOf, slopeClass, slopeField, toKml,
-  useCellLayers, useScoutGrid, WORLDCOVER, type Body, type Decision, type ScoutCell, type Verdict,
+  useCellLayers, useScoutGrid, WORLDCOVER, loadBuildingsIndex, type BuildingsIndex, type Body, type Decision, type ScoutCell, type Verdict,
 } from '../lib/scout';
 import { AI_HIGH, AI_LOW, goCells } from '../lib/scoutAi';
 import { MAX_PHOTOS, pathKm, saveFlight, type FlightRecord, type Photo } from '../lib/missionLog';
@@ -18,6 +18,39 @@ import { describePlace, usePlaces } from '../lib/places';
 import SafeBox from '../components/common/SafeBox';
 import { photoLocal } from '../lib/photos';
 import ContinueExploring from '../components/common/ContinueExploring';
+import LandCheck from '../components/land/LandCheck';
+import TowerSite from '../components/tower/TowerSite';
+import { sunAt } from '../lib/skyHour';
+import { emitVex, useVexPage } from '../lib/vexBus';
+
+type Tab = 'explore' | 'land' | 'tower';
+const TABS: Tab[] = ['explore', 'land', 'tower'];
+
+/** VEX Scout: three views of the same data. Explore Moon/Mars analogs, check a plot of land, or site a telecom tower. */
+export default function Scout() {
+  const { t } = useI18n();
+  const [params, setParams] = useSearchParams();
+  const raw = params.get('tab');
+  const tab: Tab = TABS.includes(raw as Tab) ? (raw as Tab) : 'explore';
+  const go = (x: Tab) => {
+    if (x === tab) return;
+    setParams(x === 'explore' ? {} : { tab: x });
+    window.scrollTo({ top: 0 });
+  };
+  const tabs = (
+    <div className="scout-tabs no-print" role="tablist" aria-label={t('scout.tabs.label')}>
+      {TABS.map((x) => (
+        <button key={x} type="button" role="tab" id={`tab-${x}`} aria-selected={tab === x} className={tab === x ? 'active' : ''} onClick={() => go(x)}>
+          <span className="tab-ic" aria-hidden="true">{x === 'explore' ? '🪐' : x === 'land' ? '🏠' : '📡'}</span>
+          {t(`scout.tabs.${x}`)}
+        </button>
+      ))}
+    </div>
+  );
+  if (tab === 'land') return <LandCheck tabs={tabs} />;
+  if (tab === 'tower') return <TowerSite tabs={tabs} />;
+  return <ScoutExplore tabs={tabs} />;
+}
 
 /** Colour for a 0..1 screening score: dark blue (low) -> teal -> amber -> red (high). */
 function heat(v: number | null): string {
@@ -57,7 +90,7 @@ const thumb = (lat: number, lon: number, z = 10) => {
 
 const compass = (h: number) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(h / 45) % 8];
 
-export default function Scout() {
+function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
   const { t, loc, num } = useI18n();
   const data = useDataset();
   const { grid, failed } = useScoutGrid();
@@ -71,6 +104,8 @@ export default function Scout() {
   const [cine, setCine] = useState(false);
   const [sens, setSens] = useState<number>(() => { try { return Number(localStorage.getItem('vex-sens')) || 1; } catch { return 1; } });
   const cellLayers = useCellLayers();
+  const [bIdx, setBIdx] = useState<BuildingsIndex | null>(null);
+  useEffect(() => { void loadBuildingsIndex().then(setBIdx); }, []);
   const [hmErr, setHmErr] = useState(false);
   const [lens, setLens] = useState<Lens>('satellite');
   const [satFail, setSatFail] = useState(false);
@@ -122,6 +157,25 @@ export default function Scout() {
   const jsCell = grid?.sites.find((x) => x.id === 'jebel_shams')?.cell ?? null;
   const month = new Date().getMonth();
   const wind = sel?.env ? sel.env.wind_monthly[month] ?? sel.env.wind_ms : null;
+  // what VEX may talk about on this page: the selected cell, its rank and the last scan
+  useVexPage(grid ? {
+    page: 'scout-explore',
+    data: {
+      body,
+      cells_total: ranked.length,
+      pre_screen: { go: counts.go, conditional: counts.conditional, nogo: counts.nogo, for: body },
+      selected_cell: sel ? {
+        lat: sel.lat, lon: sel.lon, place: places ? describePlace(places, sel.lat, sel.lon, t, loc, false) : null,
+        score_pct: Math.round((scoreOf(sel, body, tgt) ?? 0) * 100), rank: ranks.get(sel.id) ?? null,
+        elevation_m: [sel.elev_min, sel.elev_max], km_from_muscat: sel.km_muscat, ai_probability_pct: sel.ai?.[body]?.p ?? null,
+        best_mars_target: sel.mars_best ?? null,
+      } : null,
+      last_scan: scan ? { verdict: scan.decision.verdict, gentle_ground_pct: Math.round(scan.result.safe * 100), mean_slope_deg: +scan.result.meanSlope.toFixed(1), criteria: scan.decision.criteria.map((c) => ({ key: c.key, level: c.level, value: c.value })) } : null,
+      rules: 'GO / CONDITIONAL / NO-GO: science = top 15 % pass, top 50 % caution; safety = at least 40 % safe ground pass, 15 % caution; any failure is NO-GO. Terrain only: minerals are not in Scout.',
+    },
+    targets: ['scout-map', 'drone', 'decision'],
+    chips: ['vex.chips.cell', 'vex.chips.scan', body === 'mars' ? 'vex.chips.mars' : 'vex.chips.moon'],
+  } : null);
 
   /** Write the current flight to the mission log (this browser only). */
   const persist = useCallback(() => {
@@ -214,8 +268,8 @@ export default function Scout() {
   const applySun = (h: number) => {
     setSunHour(h);
     // a simple sun path for Oman: rises in the east, south at noon, sets in the west
-    const el = Math.max(3, 72 * Math.sin((Math.PI * (h - 6)) / 12));
-    drone.current?.setSun(el, 90 + (h - 6) * 15);
+    const sun = sunAt(h);
+    drone.current?.setSun(Math.max(3, sun.el), sun.az);
   };
 
   useEffect(() => {
@@ -251,6 +305,8 @@ export default function Scout() {
     const result = drone.current.scan();
     const decision = decide(sel, ranks.get(sel.id), ranked.length, result.safe, result.water);
     setScan({ result, decision });
+    // VEX acts it out: a strong Mars or Moon analog makes it spin with excitement
+    emitVex({ type: 'mood', mood: decision.verdict === 'go' ? 'excited' : decision.verdict === 'nogo' ? 'worried' : 'thinking', sparkle: decision.verdict === 'go' });
     const f = ensureFlight(sel);
     f.scan = { verdict: decision.verdict, safe: Math.round(result.safe * 100), meanSlope: Math.round(result.meanSlope * 10) / 10 };
     persist();
@@ -296,6 +352,7 @@ export default function Scout() {
 
   return (
     <div className="page scout">
+      {tabs}
       <header className="scout-head">
         <p className="kicker">{t('scout.kicker')}</p>
         <h1>{t('scout.title')}</h1>
@@ -351,7 +408,7 @@ export default function Scout() {
       )}
 
       <section className="scout-grid">
-        <div className="panel scout-map">
+        <div className="panel scout-map" data-vex="scout-map">
           <h2>{verdictOn ? t('scout.mapTitleVerdict', { body: t(`scout.body_${body}`) }) : aiOn ? t('scout.mapTitleAi', { body: t(`scout.body_${body}`) }) : t('scout.mapTitle', { body: t(`scout.body_${body}`) })}</h2>
           <MapContainer center={[20.6, 56.5]} zoom={6} minZoom={5} maxZoom={13} scrollWheelZoom wheelPxPerZoomLevel={90} className="scout-leaflet">
             <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" attribution="Esri, Maxar, Earthstar Geographics" />
@@ -458,7 +515,7 @@ export default function Scout() {
           </div>
 
           <div className="scout-cockpit">
-            <div className={`scout-screen ${cine ? 'cine' : ''}`}>
+            <div className={`scout-screen ${cine ? 'cine' : ''}`} data-vex="drone">
               {hm && hm.id === sel.id ? (
                 <SafeBox key={sel.id} fallback={<p className="center-msg">{t('scout.viewFail')}</p>}>
                 <DroneView
@@ -476,6 +533,7 @@ export default function Scout() {
                   buildings={hm.buildings}
                   sens={sens}
                   layers={hm.layers}
+                  hour={sunHour}
                   onTelemetry={(x) => { setTel(x); if (!x.auto && auto) setAuto(false); }}
                   onEvent={onEvent}
                   onSatelliteFail={() => { setSatFail(true); setLens((l) => (l === 'satellite' ? 'relief' : l)); }}
@@ -575,7 +633,7 @@ export default function Scout() {
                 </label>
                 <label className="sens sun">
                   <span>☀ {t('scout.sun')}</span>
-                  <input type="range" min={6} max={18} step={0.25} value={sunHour} onChange={(e) => applySun(Number(e.target.value))} />
+                  <input type="range" min={5} max={20} step={0.25} value={sunHour} onChange={(e) => applySun(Number(e.target.value))} />
                   <b dir="ltr">{String(Math.floor(sunHour)).padStart(2, '0')}:{String(Math.round((sunHour % 1) * 60)).padStart(2, '0')}</b>
                 </label>
                 <button type="button" className={`btn small ${cine ? 'primary' : 'ghost'}`} onClick={() => setCine((c) => !c)}>🎬 {t('scout.cine')}</button>
@@ -607,7 +665,7 @@ export default function Scout() {
               )}
               {satFail && <p className="small muted">{t('scout.satFail')}</p>}
               {auto === 'dragonfly' && <p className="small note">{t('scout.dfExplain')}</p>}
-              {hm?.buildings && (lens === 'satellite' || lens === 'relief') && <p className="small muted">{t('scout.bldNote', { n: num(hm.buildings.length / 6) })}</p>}
+              {hm?.buildings && (lens === 'satellite' || lens === 'relief') && <p className="small muted">{t('scout.bldNote', { n: num(hm.buildings.length / 6) })} {bIdx?.heights && t('scout.bldHeights', { est: num(bIdx.heights.estimated), real: num(bIdx.heights.real) })}</p>}
             </div>
 
             <div className="cockpit-panels">
@@ -619,7 +677,7 @@ export default function Scout() {
                 </dl>
               )}
                 {scan && (
-                <div className={`decision ${scan.decision.verdict}`}>
+                <div className={`decision ${scan.decision.verdict}`} data-vex="decision">
                   <p className="verdict">{t(`scout.v_${scan.decision.verdict}`)}</p>
                   <ul>
                     {scan.decision.criteria.map((c) => (
