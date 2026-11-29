@@ -1586,7 +1586,7 @@
     ],
     "fun": [
       "Did you know? On Mars a day is 24 hours and 39 minutes.",
-      "Try dragging me somewhere else!",
+      "Double-click an empty spot and I'll fly there!",
       "Shake me while you carry me… if you dare.",
       "I'm a virtual drone: no battery limit, no wind… mostly.",
       "The Moon has no air, so no drone like me could fly there. On Mars, NASA's Ingenuity did!",
@@ -1641,7 +1641,13 @@
       "other": [
         "Hmm, where are we? Let's go back home."
       ]
-    }
+    },
+    "coming": [
+      "On my way!",
+      "Coming!",
+      "Right there? Okay!"
+    ],
+    "tipDbl": "Tip: double-click (or double-tap) an empty spot and I'll fly there. You can also pick me up and move me."
   },
   "dc": {
     "auto": "auto",

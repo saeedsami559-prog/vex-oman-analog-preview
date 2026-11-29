@@ -1,12 +1,11 @@
 /**
  * VEX as a little screen pet: a pure behaviour engine (tested in vexPet.test.ts), drawn by VexBuddy.
  *
- * The idea is the old desktop pet that chases your mouse, but VEX is a drone and has its own habits:
- *  - follows the pointer and hovers beside it (never on top of it), then gets bored and wanders;
- *  - wanders along the edges of the screen, looking around;
- *  - falls asleep (rotors slow, "Zzz") when nobody moves for a while, and wakes up when you do;
- *  - flies out of the screen when you change page and flies back in on the new page;
- *  - can be picked up and dropped; poked too often, it gets dizzy.
+ * Calm by design: VEX stays where it is and only flies when you ask it to.
+ *  - double-click (or double-tap) an empty spot of the page and VEX flies there, then hovers;
+ *  - it falls asleep where it is (rotors slow, "Zzz") when nobody moves for a while, and wakes up when you do;
+ *  - it can be picked up and dropped; shaken while carried, it gets dizzy.
+ * (Earlier versions chased the pointer and wandered by themselves; visitors found that distracting.)
  * Positions are the drone's top-left corner in CSS pixels of the viewport.
  */
 export type PetMode = 'hover' | 'wander' | 'chase' | 'sleep' | 'travelOut' | 'travelIn' | 'drag' | 'dizzy' | 'home';
@@ -34,7 +33,7 @@ export interface PetInput {
 }
 
 export const SLEEP_AFTER = 25; // seconds without input
-const CHASE_SPEED = 320, WANDER_SPEED = 120, TRAVEL_SPEED = 900;
+const CHASE_SPEED = 320, WANDER_SPEED = 420, TRAVEL_SPEED = 900; // WANDER_SPEED: the flight you asked for, quick and direct
 
 export function initPet(home: { x: number; y: number }, seed = 7): PetState {
   return { x: home.x, y: home.y, vx: 0, vy: 0, mode: 'home', t: 0, target: null, facing: 1, pokes: [], clock: 0, nextWander: 8, seed };
@@ -90,7 +89,8 @@ export function petStep(prev: PetState, i: PetInput): PetState {
     case 'home':
     case 'wander':
     case 'chase':
-      if (s.target && Math.hypot(s.target.x - s.x, s.target.y - s.y) < 6) s = go(s, 'hover', null);
+      // arrived: settle exactly on the spot (no coasting past it)
+      if (s.target && Math.hypot(s.target.x - s.x, s.target.y - s.y) < 6) s = { ...go(s, 'hover', null), x: s.target.x, y: s.target.y, vx: 0, vy: 0 };
       break;
     case 'sleep':
       if (idle < 0.5) s = { ...go(s, 'hover', null), nextWander: s.clock + 3 };
@@ -98,16 +98,8 @@ export function petStep(prev: PetState, i: PetInput): PetState {
     case 'hover':
       break;
   }
-  if (s.mode !== 'sleep' && s.mode !== 'travelOut' && s.mode !== 'travelIn' && s.mode !== 'dizzy') {
-    if (idle > SLEEP_AFTER) s = go(s, 'sleep', napSpot(s, i));
-    else if (!i.coarse && i.pointer && idle < 1.2 && s.mode !== 'chase') {
-      const spot = besidePointer(i.pointer, i);
-      if (Math.hypot(spot.x - s.x, spot.y - s.y) > i.size * 2.2) s = go(s, 'chase', spot);
-    } else if (s.mode === 'chase' && i.pointer && idle < 1.2) {
-      s = { ...s, target: besidePointer(i.pointer, i) };
-    } else if ((s.mode === 'hover' || s.mode === 'home') && s.clock > s.nextWander) {
-      s = { ...go(s, 'wander', wanderSpot(s, i)), nextWander: s.clock + 7 + rnd(s) * 8 };
-    }
+  if (s.mode !== 'sleep' && s.mode !== 'travelOut' && s.mode !== 'travelIn' && s.mode !== 'dizzy' && s.mode !== 'wander') {
+    if (idle > SLEEP_AFTER) s = go(s, 'sleep', null); // nap right here: no flying off on its own
   }
 
   // ---- move
@@ -127,6 +119,12 @@ export function petStep(prev: PetState, i: PetInput): PetState {
   const facing: 1 | -1 = Math.abs(vx) > 20 ? (vx > 0 ? 1 : -1) : s.facing;
   const inside = s.mode === 'travelOut' || s.mode === 'travelIn';
   return { ...s, vx, vy, x: inside ? x : clampX(x, i), y: inside ? y : clampY(y, i), facing };
+}
+
+/** Fly to a spot the visitor chose (top-left corner of the drone), kept on screen. */
+export function petGoTo(s: PetState, x: number, y: number, i: Pick<PetInput, 'w' | 'h' | 'size'>): PetState {
+  const ii = i as PetInput;
+  return go(s, 'wander', { x: clampX(x, ii), y: clampY(y, ii) });
 }
 
 /** The page changed: fly out of the screen (on the side VEX is facing), to come back on the new page. */

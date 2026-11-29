@@ -7,7 +7,7 @@ import { buildNotices } from '../../lib/notices';
 import { useEnvironment } from '../../lib/environment';
 import { loadLog } from '../../lib/missionLog';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { initPet, petDrop, petHome, petPickUp, petPoke, petStep, petTravel, type PetMode, type PetState } from '../../lib/vexPet';
+import { initPet, petDrop, petGoTo, petHome, petPickUp, petPoke, petStep, type PetMode, type PetState } from '../../lib/vexPet';
 import { nextChatter, pageKeyOf, pickLine } from '../../lib/vexTalk';
 import { lineMs } from '../../lib/narrate';
 import { loadCrew, rankOf, type Accessory, type Crew } from '../../lib/crew';
@@ -163,7 +163,7 @@ export default function VexBuddy() {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [enabled, setEnabled] = useState<boolean | null>(null);
-  const [fly, setFly] = useState<{ x: number; y: number } | null>(null);
+  const [fly] = useState<{ x: number; y: number } | null>(null);
   const [, setPageTick] = useState(0);
   const [tab, setTab] = useState<'ask' | 'missions' | 'news'>('ask');
   const [missions, setMissions] = useState<MissionState>(loadMissions);
@@ -269,19 +269,15 @@ export default function VexBuddy() {
   }, [ui, play]);
 
   // fly to an element on the page, point at it, come back
+  // point at an element: VEX stays where it is; the element gets a glowing frame and is scrolled into view
   const pointAt = useCallback((target: string, ms = 4200) => {
     const el = document.querySelector<HTMLElement>(`[data-vex="${target}"]`);
     if (!el) return;
-    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
-    window.setTimeout(() => {
-      const r = el.getBoundingClientRect();
-      const x = Math.min(window.innerWidth - 80, Math.max(8, dir === 'rtl' ? r.left + 8 : r.right - 80));
-      const y = Math.min(window.innerHeight - 90, Math.max(70, r.top - 20));
-      setFly({ x, y });
-      el.classList.add('vex-highlight');
-      window.setTimeout(() => { setFly((f) => (f && f.x === x && f.y === y ? null : f)); el.classList.remove('vex-highlight'); }, ms);
-    }, reduced ? 0 : 450);
-  }, [dir, reduced]);
+    const r0 = el.getBoundingClientRect();
+    if (r0.bottom < 70 || r0.top > window.innerHeight - 40) el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+    el.classList.add('vex-highlight');
+    window.setTimeout(() => el.classList.remove('vex-highlight'), ms);
+  }, [reduced]);
 
   const ask = useCallback(async (question: string) => {
     const text = question.trim().slice(0, 500);
@@ -445,7 +441,11 @@ export default function VexBuddy() {
     const size = () => (window.innerWidth < 640 ? 56 : 74);
     const lift = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vex-lift')) || 0;
     const home = () => ({ x: window.innerWidth - size() - 40, y: window.innerHeight - size() - 14 - lift() });
-    pet.current = pet.current ? { ...petHome(pet.current, home()), x: home().x, y: home().y } : initPet(home(), 1 + Math.floor(Math.random() * 1e6));
+    // start where the visitor last put VEX (as a share of the screen), else in the corner
+    const saved = (() => { try { const v = JSON.parse(localStorage.getItem('vex-spot') || 'null'); return v && Number.isFinite(v.fx) && Number.isFinite(v.fy) ? v : null; } catch { return null; } })();
+    const start = saved ? { x: saved.fx * window.innerWidth, y: saved.fy * window.innerHeight } : home();
+    if (!pet.current) pet.current = initPet(start, 1 + Math.floor(Math.random() * 1e6));
+    pet.current = { ...petHome(pet.current, start), x: start.x, y: start.y, mode: 'hover', target: null };
     let coarse = false;
     try { coarse = window.matchMedia('(pointer: coarse)').matches; } catch { /* ignore */ }
     let raf = 0, last = performance.now(), mode = pet.current.mode, wasBelow = false, wasLeft = false;
@@ -477,7 +477,7 @@ export default function VexBuddy() {
     if (!petOn) return;
     if (petMode === 'sleep') say(line('talk.sleep'), 4000);
     else if (was === 'sleep') say(line('talk.wake'), 3500);
-    else if (petMode === 'chase' && Math.random() < 0.12) say(line('talk.chase'), 2200);
+
     else if (petMode === 'dizzy') say(line('talk.dizzy'), 3000);
     else if (was === 'travelIn' && petMode !== 'travelOut') say(line(`talk.pages.${pageKey}`), 7000);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -487,8 +487,8 @@ export default function VexBuddy() {
   const firstPage = useRef(true);
   useEffect(() => {
     if (firstPage.current) { firstPage.current = false; return; }
-    if (petOn && pet.current) { pet.current = petTravel(pet.current, window.innerWidth); setToast(null); }
-    else if (!chat) say(line(`talk.pages.${pageKey}`), 6000);
+    // VEX stays where it is on the new page and just says a word about it
+    if (!chat && !present.current) say(line(`talk.pages.${pageKey}`), 6000);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageKey]);
 
@@ -591,6 +591,51 @@ export default function VexBuddy() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [crew?.callSign]);
 
+  // double-click (or double-tap) an empty spot: VEX flies there and stays. Text, buttons, maps and the drone are left alone.
+  const saveSpot = (x: number, y: number) => {
+    try { localStorage.setItem('vex-spot', JSON.stringify({ fx: x / window.innerWidth, fy: y / window.innerHeight })); } catch { /* ignore */ }
+  };
+  useEffect(() => {
+    if (!petOn) return;
+    const emptyAt = (x: number, y: number) => {
+      const el = document.elementFromPoint(x, y);
+      if (!el || el.closest('a,button,input,textarea,select,label,summary,details,[role=button],[role=tab],[role=dialog],[contenteditable=true],.leaflet-container,canvas,.drone-view,.vex-root,.crew-backdrop,img,svg,video,table,.chip')) return false;
+      // a double-click on text selects a word: that is not an empty spot
+      const d = document as Document & { caretRangeFromPoint?: (x: number, y: number) => Range | null; caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null };
+      const cr = d.caretRangeFromPoint?.(x, y);
+      const node = cr ? cr.startContainer : d.caretPositionFromPoint?.(x, y)?.offsetNode;
+      const off = cr ? cr.startOffset : d.caretPositionFromPoint?.(x, y)?.offset ?? 0;
+      if (node && node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim()) {
+        const rr = document.createRange();
+        rr.setStart(node, Math.max(0, off - 1));
+        rr.setEnd(node, Math.min((node.textContent ?? '').length, off + 1));
+        for (const b of rr.getClientRects()) if (x >= b.left - 3 && x <= b.right + 3 && y >= b.top - 3 && y <= b.bottom + 3) return false;
+      }
+      return true;
+    };
+    const dbl = (e: MouseEvent) => {
+      if (!pet.current || !emptyAt(e.clientX, e.clientY)) return;
+      const size = window.innerWidth < 640 ? 56 : 74;
+      const x = e.clientX - size / 2, y = e.clientY - size / 2;
+      pet.current = petGoTo(pet.current, x, y, { w: window.innerWidth, h: window.innerHeight, size });
+      saveSpot(Math.min(window.innerWidth - size - 8, Math.max(8, x)), Math.min(window.innerHeight - size - 8, Math.max(64, y)));
+      window.getSelection()?.removeAllRanges();
+      if (Math.random() < 0.35) say(line('talk.coming'), 1800);
+    };
+    window.addEventListener('dblclick', dbl);
+    return () => window.removeEventListener('dblclick', dbl);
+  }, [petOn, say, line]);
+  // a one-time tip so visitors know the trick
+  useEffect(() => {
+    if (!petOn) return;
+    let seen = false;
+    try { seen = localStorage.getItem('vex-tip-dbl') === '1'; localStorage.setItem('vex-tip-dbl', '1'); } catch { /* ignore */ }
+    if (seen) return;
+    const id = window.setTimeout(() => say(t('talk.tipDbl'), 7000), 4000);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [petOn]);
+
   // carry VEX with the mouse or a finger; shake it and it gets dizzy
   const suppressClick = useRef(false);
   const onDown = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -624,6 +669,7 @@ export default function VexBuddy() {
     if (!d || !d.moved || !pet.current) return;
     suppressClick.current = true;
     pet.current = petDrop(pet.current, pet.current.x, pet.current.y);
+    saveSpot(pet.current.x, pet.current.y);
     if (d.flips >= 4) {
       let st = pet.current;
       for (let k = 0; k < 5; k++) st = petPoke(st).state;

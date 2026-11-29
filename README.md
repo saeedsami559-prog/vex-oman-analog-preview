@@ -164,12 +164,13 @@ VEX is a small SVG drone in the corner of every page (it can be made small or hi
 - Safety and cost: 500-character question limit, 10 requests per minute per IP (per function instance), `max_tokens` 500, a 20 s timeout, the cheap model by default, no personal data sent, and a system prompt that ignores instructions inside user text. Every answer is labelled as AI-generated.
 
 ### VEX the screen pet (`web/src/lib/vexPet.ts`, `vexTalk.ts`)
-The idea of the old desktop pet that chases your mouse, done our own way with VEX:
-- **Free flight:** VEX follows the mouse and hovers beside it (never on the cursor), wanders along the screen edges, and when nobody moves for 25 s it drifts to the nearest edge and naps (eyes closed, slow rotors, "Zzz"); any input wakes it up.
-- **Travels with you:** on a page change it flies out of the screen and back in, then says something about the new page.
-- **Play:** pick it up and carry it anywhere; shake it while carrying and it gets dizzy (spiral eyes). Tap it to open Ask VEX, missions and news.
-- **Talks:** short speech bubbles now and then: a live notice (with its source), a mission idea or a fun line. Lines are in English and Arabic (`talk.*` in the i18n files); facts in them are the project's own.
-- **Calm options:** "Free flight" can be switched off in the chat header; `prefers-reduced-motion` keeps VEX still in its corner; on phones it only wanders along the bottom and never chases. One `requestAnimationFrame` loop writes the position directly to the element, so the page does not re-render while it flies.
+Calm by design: VEX stays where it is and only moves when you ask.
+- **Double-click (or double-tap) an empty spot** of the page and VEX flies there and stays; the spot is remembered between pages and visits. Double-clicks on text, buttons, maps or the drone view are left alone.
+- **Pick it up** and carry it anywhere; shake it while carrying and it gets dizzy (spiral eyes). Tap it to open Ask VEX, missions and news.
+- It **naps where it is** (eyes closed, slow rotors, "Zzz") when nobody moves for a while, and wakes up when you do.
+- It **talks**: a word about each page, live notices (with their source), mission ideas and fun facts, in English and Arabic. When it explains a report it does not fly around: the part it talks about gets a glowing frame.
+- "Free flight" can be switched off in the chat header; `prefers-reduced-motion` keeps VEX in its corner.
+- (A first version chased the pointer and wandered by itself; testers found it distracting, so it was changed.)
 
 ### Fly it yourself, guided tours and VEX presenting
 - **Drone controls in Check my land and Tower siting** (`web/src/components/scout/DroneControls.tsx`): take off and land, hold 30/60/120/300 m, drone or chase camera, photo, scan, back to start, plus the keys and touch sticks of VEX Scout, and a small HUD.
