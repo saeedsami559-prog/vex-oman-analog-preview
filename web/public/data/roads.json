@@ -1,0 +1,15 @@
+{
+ "source": "OpenStreetMap contributors, Geofabrik GCC States extract (ODbL 1.0)",
+ "url": "https://download.geofabrik.de/asia/gcc-states-latest.osm.pbf",
+ "fetched": "2026-11-29",
+ "ways": {
+  "paved": 560893,
+  "track_or_unpaved": 45928
+ },
+ "km": {
+  "paved": 166548,
+  "track_or_unpaved": 55499
+ },
+ "encoding": "roads_NN.png, same atlas positions as layers_NN.png: R = metres to nearest paved road / 100, G = metres to nearest road of any kind incl. tracks / 100, 255 = 25.5 km or more",
+ "raster_m": 150.0
+}
