@@ -1349,7 +1349,9 @@
       "ok": "Good news on:",
       "outro": "That's a first look from satellite data, not a soil test or a permit. Tap me if you want to ask more!"
     },
-    "pavedNext": "A paved road runs right next to the plot (less than 100 m)."
+    "pavedNext": "A paved road runs right next to the plot (less than 100 m).",
+    "area": "Plot area",
+    "m2": "m²"
   },
   "tw": {
     "kicker": "VEX Scout · Tower siting",
@@ -1738,5 +1740,45 @@
     "builtLegend": "Oman in ~27 km cells: little built-up land → a lot (ESA WorldCover). Click a cell to zoom in, then tap your plot.",
     "bldLabel": "Mapped buildings",
     "bldLegend": "Oman in ~27 km cells: few mapped buildings → many (Overture Maps), where coverage is needed. Click a cell to zoom in, then place the tower."
+  },
+  "ls": {
+    "s1": "Choose the plot",
+    "s1d": "Tap the map, paste coordinates or a Google Maps link, or use your location.",
+    "s2": "VEX flies there",
+    "s2d": "The drone circles the plot and scans the ground.",
+    "s3": "Read the report",
+    "s3d": "A plain verdict, floods, slope, road, heat and the AI score.",
+    "examples": "Try a real place (verdicts computed now, from the data):",
+    "note": "The examples are only places to try; nothing is staged. Add up to three plots to compare them."
+  },
+  "cmp": {
+    "title": "Compare plots",
+    "ask": "VEX, which is best?",
+    "best": "best",
+    "place": "Place",
+    "verdict": "Verdict",
+    "ai": "AI score",
+    "remove": "Remove",
+    "add": "Add to comparison",
+    "added": "In the comparison",
+    "hint": "Add another plot from its report to compare it here.",
+    "full": "Three plots: remove one to add another.",
+    "flood_ok": "dry",
+    "flood_warn": "check",
+    "flood_bad": "wadi",
+    "say": "Plot {letter}, {name}, is the best of these: {bad} serious problems and {warn} warnings, and in the top {top}% for the AI model."
+  },
+  "sun": {
+    "title": "Sun and Qibla",
+    "label": "Compass with the sun's path in summer and winter and the Qibla direction",
+    "summer": "Summer (21 June): noon sun {el}° high",
+    "winter": "Winter (21 December): noon sun {el}° high",
+    "qibla": "Qibla: {deg}° from north",
+    "tip": "General guidance for hot climates: long walls facing north and south get the least sun; west windows get the hottest afternoon sun."
+  },
+  "rain": {
+    "toggle": "Where rainwater runs",
+    "note": "Blue: channels that collect water from at least 1 km² (NASADEM drainage). Dashed line: the route rain falling on the plot would take downhill. It shows where water goes, not how much or how deep.",
+    "say": "Rain on your plot runs downhill along the dashed blue line, about {km}, and the blue channels are where water collects after storms."
   }
 }

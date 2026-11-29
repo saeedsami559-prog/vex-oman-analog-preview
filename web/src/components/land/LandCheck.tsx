@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleMarker, ImageOverlay, MapContainer, Rectangle, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { CircleMarker, ImageOverlay, MapContainer, Polyline, Rectangle, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useSearchParams } from 'react-router-dom';
 import { useI18n } from '../../i18n';
@@ -18,6 +18,9 @@ import { landTour } from '../../lib/tours';
 import { narrateLand } from '../../lib/narrate';
 import SafeBox from '../common/SafeBox';
 import OmanGrid, { gridColor, ZoomToCell } from './OmanGrid';
+import { LandStart, loadCompare, PlotCompare, saveCompare, SunCard } from './LandExtras';
+import { downstreamPath } from '../../lib/plotTools';
+import { toLatLonCell, drainAt } from '../../lib/land';
 import OmanRadar from '../scout/OmanRadar';
 import { describePlace } from '../../lib/places';
 
@@ -91,6 +94,10 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
   const places = usePlaces();
   const { loc } = useI18n();
   const [radarCell, setRadarCell] = useState<ScoutCell | null>(null);
+  const [showRain, setShowRain] = useState(false);
+  const [plotArea, setPlotArea] = useState(600); // m², the plot drawn on the map
+  const [inCompare, setInCompare] = useState(loadCompare);
+  useEffect(() => { const h = () => setInCompare(loadCompare()); window.addEventListener('vex-compare', h); return () => window.removeEventListener('vex-compare', h); }, []);
   // Oman in pixels, for this page's purpose: how much of each ~27 km cell is built up (ESA WorldCover class 50)
   const builtOf = useCallback((c: ScoutCell) => {
     const pct = cellLayers?.cells[c.id]?.landcover_pct?.['50'];
@@ -128,6 +135,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
   useEffect(() => {
     const la = Number(params.get('lat')), lo = Number(params.get('lon'));
     if (params.get('lat') && Number.isFinite(la) && Number.isFinite(lo) && (!plot || Math.abs(plot[0] - la) > 1e-6 || Math.abs(plot[1] - lo) > 1e-6)) setPlot([la, lo]);
+    else if (!params.get('lat') && plot) setPlot(null); // back to the start page
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
@@ -156,6 +164,31 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
   }, [cell, heat, data]);
 
   const drawHd = useMemo(() => (data ? { heights: data.hd, px: 256, resM: (data.cell.heightmap!.size_km * 1000) / 256 } : null), [data]);
+  const deps = useMemo(() => (grid && model && places ? { cells: grid.cells, model, places, layers: cellLayers?.cells ?? null } : null), [grid, model, places, cellLayers]);
+  // where rainwater runs: channels with at least 1 km² draining into them (from the land atlas), and the route from the plot
+  const rainUrl = useMemo(() => {
+    if (!data?.land) return null;
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const g = c.getContext('2d')!;
+    const img = g.createImageData(128, 128);
+    for (let r = 0; r < 128; r++) for (let k = 0; k < 128; k++) {
+      const a = drainAt(data.land, r, k) ?? 0;
+      if (a >= 1) img.data.set([40, 140, 255, Math.min(255, 110 + Math.log10(a) * 60)], (r * 128 + k) * 4);
+    }
+    g.putImageData(img, 0, 0);
+    return c.toDataURL();
+  }, [data]);
+  const rainPath = useMemo(() => {
+    if (!data || !plot || !cell?.heightmap || data.cell.id !== cell.id) return null;
+    const size = cell.heightmap.size_km * 1000, step = size / 256;
+    const { x, z } = locate(cell, plot[0], plot[1]);
+    const r0 = Math.min(255, Math.max(0, Math.floor((z + size / 2) / step))), c0 = Math.min(255, Math.max(0, Math.floor((x + size / 2) / step)));
+    const path = downstreamPath(data.hd, 256, r0, c0, 300);
+    const pts = path.map(([r, k]) => toLatLonCell(cell, -size / 2 + (k + 0.5) * step, -size / 2 + (r + 0.5) * step));
+    return { pts, km: ((path.length - 1) * step) / 1000 };
+  }, [data, plot, cell]);
+  const half = Math.sqrt(Math.max(100, plotArea)) / 2;
   const overlay = useMemo(() => (data?.land ? overlayUrl(data.land) : null), [data]);
 
   const report = useMemo(() => {
@@ -395,12 +428,22 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
             <Resize />
             {showAi && overlay && cell && <ImageOverlay url={overlay} bounds={cellBounds(cell)} opacity={0.75} />}
             {plot && <CircleMarker center={plot} radius={7} interactive={false} pathOptions={{ color: '#fff', weight: 2, fillColor: '#ff8a3d', fillOpacity: 1 }} />}
-            {plot && <Rectangle interactive={false} bounds={[[plot[0] - 15 / M, plot[1] - 15 / (M * Math.cos((plot[0] * Math.PI) / 180))], [plot[0] + 15 / M, plot[1] + 15 / (M * Math.cos((plot[0] * Math.PI) / 180))]]} pathOptions={{ color: '#ff8a3d', weight: 2, fill: false, dashArray: '4 3' }} />}
+            {showRain && rainUrl && cell && <ImageOverlay url={rainUrl} bounds={cellBounds(cell)} opacity={0.85} />}
+            {showRain && rainPath && rainPath.pts.length > 1 && <Polyline positions={rainPath.pts} pathOptions={{ color: '#38bdf8', weight: 4, dashArray: '8 6' }} interactive={false} />}
+            {plot && <Rectangle interactive={false} bounds={[[plot[0] - half / M, plot[1] - half / (M * Math.cos((plot[0] * Math.PI) / 180))], [plot[0] + half / M, plot[1] + half / (M * Math.cos((plot[0] * Math.PI) / 180))]]} pathOptions={{ color: '#ff8a3d', weight: 2, fill: false, dashArray: '4 3' }} />}
           </MapContainer>
           <div className="land-map-foot small muted">
             <label><input type="checkbox" checked={showAi} onChange={(e) => setShowAi(e.target.checked)} /> {t('land.map.aiLayer')}</label>
             <span className="land-legend"><i style={{ background: 'rgb(178,44,52)' }} />{t('land.map.low')}<i style={{ background: 'rgb(230,172,60)' }} /><i style={{ background: 'rgb(52,176,92)' }} />{t('land.map.high')}</span>
           </div>
+          <div className="land-map-foot small no-print">
+            <label><input type="checkbox" checked={showRain} disabled={!report} onChange={(e) => {
+              setShowRain(e.target.checked);
+              if (e.target.checked && rainPath) emitVex({ type: 'say', text: t('rain.say', { km: rainPath.km < 0.1 ? t('lc.lt100') : `${rainPath.km.toFixed(1)} ${t('land.unit.km')}` }) });
+            }} /> 🌧 {t('rain.toggle')}</label>
+            <label className="plot-area">{t('lc.area')} <input type="number" min={100} max={20000} step={50} value={plotArea} onChange={(e) => setPlotArea(Number(e.target.value) || 600)} /> {t('lc.m2')}</label>
+          </div>
+          {showRain && <p className="small note">{t('rain.note')}</p>}
           <p className="small muted grid-legend"><span className="grid-ramp" aria-hidden="true" /> {t('grid.builtLegend')}</p>
           <p className="small muted">{t('lc.mapHint')}</p>
         </section>
@@ -409,7 +452,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
           <button type="button" className="lc-handle" onClick={() => setSheet((s) => (s === 'open' ? 'peek' : 'open'))} aria-expanded={sheet === 'open'} aria-label={t(sheet === 'open' ? 'lc.sheetLess' : 'lc.sheetMore')}>
             <span aria-hidden="true" />
           </button>
-          {!plot && <p className="muted lc-empty">{t('lc.empty')}</p>}
+          {!plot && <LandStart deps={deps} onPick={pick} />}
           {outside && <p className="warn-text">{t('land.outside')}</p>}
           {plot && cell && (loading || !report) && <p className="muted">{t('common.loading')}</p>}
           {report && plot && (
@@ -463,11 +506,17 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
                 )}
               </ul>
               <p className="small muted">{t('land.checks.note')}</p>
+              <h3 className="land-sub">{t('sun.title')}</h3>
+              <SunCard lat={plot[0]} lon={plot[1]} />
 
               <div className="land-actions no-print">
                 <button type="button" className="btn primary" onClick={() => emitVex({ type: 'open', question: t('vex.chips.land') })}>{t('lc.askVex')}</button>
                 <button type="button" className="btn ghost" onClick={() => presentReport()}>{t('lc.present')}</button>
                 <button type="button" className="btn ghost" onClick={startTour} disabled={!drone3d}>{t('dc.tour')}</button>
+                <button type="button" className="btn ghost" disabled={inCompare.some((x) => x.lat === plot[0] && x.lon === plot[1]) || inCompare.length >= 3}
+                  onClick={() => { saveCompare([...inCompare, { lat: plot[0], lon: plot[1] }]); window.setTimeout(() => document.querySelector('.land-compare')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100); }}>
+                  ➕ {inCompare.some((x) => x.lat === plot[0] && x.lon === plot[1]) ? t('cmp.added') : t('cmp.add')}
+                </button>
                 <button type="button" className="btn ghost" onClick={() => window.print()}>{t('land.print')}</button>
                 <button type="button" className="btn ghost" onClick={() => void copy('link')}>{copied === 'link' ? t('lc.copied') : t('land.share')}</button>
               </div>
@@ -476,6 +525,8 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
           )}
         </aside>
       </div>
+
+      <PlotCompare deps={deps} onPick={pick} />
 
       {report && cell && plotXZ && (
         <section className="panel land-drone" ref={droneBox} data-vex="drone">

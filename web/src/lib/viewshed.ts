@@ -71,3 +71,76 @@ export function shareInSight(mask: Uint8Array, n: number, pts: [number, number][
   }
   return { seen, total };
 }
+
+// ---------------------------------------------------------------- planning helpers for towers
+/** Weight (e.g. buildings) seen by a mask. */
+export function weightSeen(mask: Uint8Array, weights: Float32Array): number {
+  let s = 0;
+  for (let i = 0; i < mask.length; i++) if (mask[i]) s += weights[i];
+  return s;
+}
+
+/**
+ * Search the grid for the best tower sites: try a candidate every `step` pixels, compute its viewshed and
+ * score it by the weights it sees that `already` does not cover (buildings not yet in sight). Returns the
+ * `top` best, at least `minSep` pixels apart.
+ */
+export function bestSites(o: {
+  heights: Float32Array; n: number; res: number; towerH: number; weights: Float32Array; step: number; top: number; minSep: number; already?: Uint8Array | null;
+}): { col: number; row: number; score: number }[] {
+  const { heights, n, res, towerH, weights, step, top, minSep, already } = o;
+  const w = already ? weights.map((v, i) => (already[i] ? 0 : v)) : weights;
+  const cands: { col: number; row: number; score: number }[] = [];
+  for (let r = Math.floor(step / 2); r < n; r += step) for (let c = Math.floor(step / 2); c < n; c += step) {
+    const m = viewshed({ heights, n, res, col: c, row: r, towerH });
+    cands.push({ col: c, row: r, score: weightSeen(m, w) });
+  }
+  cands.sort((a, b) => b.score - a.score);
+  const out: typeof cands = [];
+  for (const c of cands) {
+    if (out.length >= top) break;
+    if (c.score <= 0) break;
+    if (out.every((o2) => Math.hypot(o2.col - c.col, o2.row - c.row) >= minSep)) out.push(c);
+  }
+  return out;
+}
+
+/** Coverage at several tower heights: share of the weights in sight and the area (pixels) for each. */
+export function coverageByHeight(o: { heights: Float32Array; n: number; res: number; col: number; row: number; weights: Float32Array; heightsM: number[] }) {
+  const total = o.weights.reduce((a, b) => a + b, 0) || 1;
+  return o.heightsM.map((hm) => {
+    const m = viewshed({ heights: o.heights, n: o.n, res: o.res, col: o.col, row: o.row, towerH: hm });
+    let px = 0;
+    for (let i = 0; i < m.length; i++) px += m[i];
+    return { h: hm, share: weightSeen(m, o.weights) / total, pixels: px };
+  });
+}
+
+/**
+ * The terrain profile between the tower and a point, with Earth curvature (k = 4/3) and the straight line of
+ * sight from the antenna to a receiver `targetH` above the far point. `blockedAt` is the first distance where the
+ * ground rises above that line (null when the point is in sight).
+ */
+export function losProfile(o: { heights: Float32Array; n: number; res: number; from: [number, number]; to: [number, number]; towerH: number; targetH?: number; samples?: number }) {
+  const { heights, n, res, from, to, towerH } = o;
+  const targetH = o.targetH ?? 2, S = o.samples ?? 120;
+  const hAt = (c: number, r: number) => {
+    const x0 = Math.max(0, Math.min(n - 2, Math.floor(c))), y0 = Math.max(0, Math.min(n - 2, Math.floor(r)));
+    const fx = Math.min(1, Math.max(0, c - x0)), fy = Math.min(1, Math.max(0, r - y0));
+    return (heights[y0 * n + x0] * (1 - fx) + heights[y0 * n + x0 + 1] * fx) * (1 - fy) + (heights[(y0 + 1) * n + x0] * (1 - fx) + heights[(y0 + 1) * n + x0 + 1] * fx) * fy;
+  };
+  const L = Math.hypot(to[0] - from[0], to[1] - from[1]) * res;
+  const eye = hAt(from[0], from[1]) + towerH;
+  const twoKR = 2 * K_REFRACTION * EARTH_R;
+  const pts: { d: number; ground: number; sight: number }[] = [];
+  const endGround = hAt(to[0], to[1]) - (L * L) / twoKR;
+  let blockedAt: number | null = null;
+  for (let i = 0; i <= S; i++) {
+    const t = i / S, d = t * L;
+    const ground = hAt(from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t) - (d * d) / twoKR;
+    const sight = eye + (endGround + targetH - eye) * t;
+    if (blockedAt == null && i > 0 && i < S && ground > sight) blockedAt = d;
+    pts.push({ d, ground, sight });
+  }
+  return { pts, length: L, blockedAt };
+}
