@@ -17,7 +17,8 @@
     "atlas": "Atlas",
     "present": "Presentation",
     "scout": "VEX Scout",
-    "log": "Mission log"
+    "log": "Mission log",
+    "land": "Land"
   },
   "lang": {
     "switch": "العربية",
@@ -1111,5 +1112,118 @@
   "places": {
     "at": "{place}",
     "near": "{km} km from {place}"
+  },
+  "land": {
+    "kicker": "VEX Land · AI land screening",
+    "title": "Check a plot of land before you drive there",
+    "lead": "Pick a plot anywhere in Oman. An AI model trained on 615,453 real buildings says how much it looks like land people build on, and why. Separate safety checks look at wadis and floods, slope, road access and heat. Then a virtual drone flies over it with your planned house on it.",
+    "find": {
+      "placeholder": "Coordinates or a Google Maps link, e.g. 23.62, 57.56",
+      "go": "Check",
+      "here": "My location",
+      "bad": "Could not read a location. Paste coordinates like 23.62, 57.56 or a Google Maps link."
+    },
+    "map": {
+      "aiLayer": "AI layer: how much the land looks like built land",
+      "low": "less",
+      "high": "more",
+      "hint": "Click the map on your plot, or paste its coordinates."
+    },
+    "empty": "Choose a plot on the map to get its report.",
+    "outside": "This point is outside Oman's grid. Pick a plot inside Oman.",
+    "unnamed": "Unnamed place",
+    "ai": {
+      "title": "Looks like land people build on",
+      "meaning": "Better than {p}% of Oman's land, by an AI model of where people have actually built. It is a comparison, not a permit or a guarantee.",
+      "up": "Pushes the score up",
+      "down": "Pushes the score down",
+      "none": "Nothing strong."
+    },
+    "checks": {
+      "title": "Safety and access checks",
+      "flood": "Floods:",
+      "slope": "Slope:",
+      "access": "Road access:",
+      "heat": "Heat:",
+      "note": "These checks are fixed, open rules. They come first when they disagree with the AI: people do build in wadis, so the model alone would not warn you about floods."
+    },
+    "check": {
+      "flood": {
+        "inWadi": "The plot sits in a wadi channel draining about {km2} km². High flood risk: do not build without an engineer's flood study.",
+        "channel": "A small drainage channel crosses the plot ({km2} km² upstream). Check where water runs after rain.",
+        "water": "Satellites saw surface water here in {pct}% of the years since 1984. Check for flooding.",
+        "wadiNear": "A wadi channel passes about {m} m away. Keep clear of its banks.",
+        "dry": "No wadi channel or surface water detected on the plot."
+      },
+      "slope": {
+        "steep": "{deg}° on average: steep. Building needs terracing and an engineer.",
+        "sloping": "{deg}° on average: sloping. Expect levelling work.",
+        "flat": "{deg}° on average: flat enough to build."
+      },
+      "access": {
+        "paved": "A paved road is about {km} km away.",
+        "track": "Nearest paved road {km} km, but a track passes {tkm} km away: a 4x4 may be needed.",
+        "pavedFar": "Nearest paved road is about {km} km away.",
+        "remote": "No paved road within {km} km: remote, a 4x4 is likely needed.",
+        "noData": "No road data here."
+      },
+      "heat": {
+        "hot": "The ground reaches {c} °C in the hottest month: plan shade, insulation and cooling.",
+        "normal": "Ground temperature reaches {c} °C in the hottest month."
+      }
+    },
+    "unit": {
+      "deg": "°",
+      "m": "m",
+      "km2": "km²",
+      "%": "%",
+      "°C": "°C",
+      "km": "km"
+    },
+    "fly": "Fly the drone over it",
+    "print": "Print report",
+    "share": "Copy link",
+    "model": {
+      "title": "About the AI model",
+      "body": "An explainable model (a generalised additive model: one learned curve per feature) trained on {n} built pixels of about 217 m across Oman, from Overture Maps buildings, NASA NASADEM terrain, NASA MODIS heat, JRC surface water and OpenStreetMap roads. Tested on regions it never saw (spatial cross-validation), it ranks built land above unbuilt land with an AUC of {auc}; a black-box gradient-boosting model reaches {ref}, so explainability costs very little.",
+      "limits": "Limits: it learns where people chose to build, which mixes suitability with history and access; it knows nothing about soil strength, ownership or permits; one pixel is about 217 m, larger than most plots; OpenStreetMap roads can be incomplete in remote areas. Always visit the site and ask a surveyor and the municipality.",
+      "sources": "Data: Overture Maps buildings (ODbL), NASA NASADEM, NASA MODIS MOD11A2, JRC Global Surface Water, ESA WorldCover, OpenStreetMap (ODbL), GeoNames."
+    },
+    "ask": {
+      "title": "Ask about this plot",
+      "lead": "An AI assistant (Claude) answers in Arabic or English, only from this report.",
+      "placeholder": "Your question, e.g. can a normal car reach it?",
+      "send": "Ask",
+      "thinking": "Thinking…",
+      "failed": "The assistant could not answer right now. Please try again.",
+      "notConfigured": "The assistant is not switched on yet: the site owner needs to add an API key.",
+      "note": "AI answers can be wrong. They are a desk screening, not engineering or legal advice.",
+      "q1": "Is this plot safe from floods?",
+      "q2": "Can a normal car reach it?",
+      "q3": "Why is the score this high or low?"
+    },
+    "drone": {
+      "title": "Virtual drone over the plot",
+      "tour": "Auto tour",
+      "house": "Show planned house",
+      "turn": "Turn house",
+      "sun": "Time of day",
+      "note": "The house is an illustration of a typical Omani villa on a 30 x 30 m plot, drawn on real NASADEM terrain and satellite imagery, with shadows from the sun at the chosen hour. Heights are exaggerated 1.6x like the terrain."
+    },
+    "tour": {
+      "plot": "Over the plot",
+      "wadi": "The nearest wadi channel",
+      "road": "The nearest paved road",
+      "steep": "The steepest ground nearby",
+      "house": "The planned house",
+      "start": "Tour started: the drone visits the plot and what matters around it.",
+      "done": "Tour finished. Fly on with the keys or the joysticks."
+    },
+    "verdict": {
+      "ok": "First look: no warning signs. Worth a visit with a surveyor.",
+      "warn": "First look: possible, but read the warnings below before you go.",
+      "bad": "First look: serious problems below. Not recommended without specialists."
+    },
+    "near": "{km} km from {town}"
   }
 }

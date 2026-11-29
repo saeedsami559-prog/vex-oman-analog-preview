@@ -136,9 +136,19 @@ oman-analog-explorer/
 
 ---
 
+## VEX Land: AI land screening
+
+`/land` checks a plot of land anywhere in Oman before anyone drives there.
+
+- **AI model** (`analysis/src/analog/land_model.py`): an explainable generalised additive model of where people in Oman have actually built, trained on 615,453 Overture Maps buildings against terrain (NASADEM), wadis (D8 drainage with depression filling), surface water (JRC), heat (NASA MODIS) and access (OpenStreetMap roads, GeoNames towns) at ~217 m. Spatial cross-validation AUC 0.85; a black-box gradient-boosting reference reaches 0.87. The browser shows how much each feature pushed a plot's score up or down.
+- **Rules**: open thresholds for wadis and floods, slope, road access and heat, which can veto the model (people do build in wadis).
+- **Drone**: the VEX Scout drone flies an automatic tour of the plot, the nearest wadi, road and steep ground, over a procedural Omani villa with sun shadows; mapped buildings are drawn with plaster colours, windows and parapets.
+- **Assistant**: `api/ask.mjs` (Vercel Function) asks Claude to answer questions in Arabic or English from the plot report only. Set `ANTHROPIC_API_KEY` in the Vercel project's environment variables to switch it on; without it the page says the assistant is off.
+- Roads are built on GitHub Actions (`.github/workflows/roads.yml`, push to the `roads` branch); the model runs offline with `cd analysis && PYTHONPATH=src python -m analog.land_model`.
+
 ## Use of AI
 
-- **In the product:** the "Why this place?" panel is our own explainable k-nearest-neighbour model (k = 3, six NASA-derived features). It is not a generative model; its inputs, nearest neighbours and validation are shown on the site.
+- **In the product:** the "Why this place?" panel is our own explainable k-nearest-neighbour model (k = 3, six NASA-derived features), and VEX Land uses our own explainable additive model; neither is generative, and their inputs and validation are shown on the site. The optional VEX Land assistant sends the plot report to Claude (Anthropic) and labels its answers as AI.
 - **In development:** parts of the code (Python pipeline, React/TypeScript website, WebGL drone view), interface text and documentation were written with the help of Claude (Anthropic). Commits made with AI assistance are marked `Co-Authored-By: Claude` in the Git history. The team chose the idea, the data sources and the design, and reviewed and tested the output.
 - **Data:** no number on the site is AI-generated. Every value is computed from the cited NASA and partner datasets.
 - The website contains no AI-generated images, video or audio.

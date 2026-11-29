@@ -86,7 +86,12 @@ export interface DroneHandle {
   setCam: (c: CamMode) => void;
   setAltitude: (aglM: number) => void;
   setSun: (elevationDeg: number, azimuthDeg: number) => void;
+  /** Fly an automatic tour: the drone visits each point in turn, hovers and looks around, then stops. */
+  tour: (pts: TourPoint[]) => void;
 }
+
+/** A stop of an automatic tour, in cell metres (x east, z south). */
+export interface TourPoint { x: number; z: number; label: string; agl?: number }
 
 export type DroneEvent =
   | { type: 'takeoff' }
@@ -94,7 +99,9 @@ export type DroneEvent =
   | { type: 'rth'; reason: 'battery' | 'user' }
   | { type: 'lz'; marker: Marker }
   | { type: 'photo'; photo: Photo }
-  | { type: 'scanRequest' };
+  | { type: 'scanRequest' }
+  | { type: 'tour'; i: number; label: string }
+  | { type: 'tourDone' };
 
 interface Props {
   cell: ScoutCell;
@@ -113,6 +120,10 @@ interface Props {
   buildings?: Float32Array | null;
   /** Control sensitivity, 0.5 (gentle) .. 1.5 (sporty). */
   sens?: number;
+  /** Where the drone starts, in cell metres (x east, z south); default: a safe spot south of the centre. */
+  start?: { x: number; z: number } | null;
+  /** A planned house to draw on a plot, in cell metres, rotated by `angle` (rad). */
+  house?: { x: number; z: number; angle: number } | null;
   onTelemetry: (t: Telemetry) => void;
   onEvent?: (e: DroneEvent) => void;
   onSatelliteFail?: () => void;
@@ -282,30 +293,70 @@ void main(){
   gl_FragColor = vec4(mix(col, uFog, clamp(f * f + edge, 0.0, 1.0)), 1.0 - edge * 0.85);
 }`;
 
-// buildings and the drone model: flat-lit boxes; colour < 0 means "take the roof colour from the satellite image"
+// buildings, the planned house and the drone model: boxes lit by the sun.
+// aC.r < 0: a mapped building, roof colour from the satellite image; aC.g = base height (draw units), aC.b = storeys + variation.
+// aC.r >= 2: a house part with windows on its walls, colour aC - 2; aT = (base height in draw units, top in metres).
+// Otherwise a plain colour; aT.x = base height for the shadow.
 const VSB = `
 attribute vec3 aP; attribute vec3 aN; attribute vec3 aC; attribute vec2 aT;
-uniform mat4 uMvp; uniform mat4 uModel; uniform vec3 uEye;
-varying vec3 vN; varying vec3 vC; varying vec2 vT; varying float vD;
+uniform mat4 uMvp; uniform mat4 uModel; uniform vec3 uEye; uniform float uShadow; uniform vec3 uSun; uniform float uEx;
+varying vec3 vN; varying vec3 vC; varying vec2 vT; varying float vD; varying vec3 vW;
 void main(){
   vec4 w = uModel * vec4(aP, 1.0);
-  vN = (uModel * vec4(aN, 0.0)).xyz; vC = aC; vT = aT; vD = distance(w.xyz, uEye);
+  if (uShadow > 0.5) {
+    // planar shadow: slide each point down the sun ray onto its building's ground level
+    float base = (aC.r < 0.0 ? aC.g + uEx : aT.x) + 0.2 * uEx;
+    vec3 L = normalize(uSun);
+    float k = max(w.y - base, 0.0) / max(L.y, 0.08);
+    w.xyz = vec3(w.x - L.x * k, base, w.z - L.z * k);
+  }
+  vN = (uModel * vec4(aN, 0.0)).xyz; vC = aC; vT = aT; vD = distance(w.xyz, uEye); vW = w.xyz;
   gl_Position = uMvp * w;
 }`;
 const FSB = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
-varying vec3 vN; varying vec3 vC; varying vec2 vT; varying float vD;
+#endif
+varying vec3 vN; varying vec3 vC; varying vec2 vT; varying float vD; varying vec3 vW;
 uniform sampler2D uTex; uniform float uUseTex; uniform vec3 uFlat; uniform vec3 uSun; uniform vec3 uFog; uniform float uFogFar;
+uniform float uReal; uniform float uEx; uniform float uShadow; uniform float uShadowA;
+float win(float h, float u, float top, float storey, float pitch) {
+  if (h < 0.6 || h > top - 0.7) return 0.0;
+  float fy = fract(h / storey), fu = fract(u / pitch);
+  return step(0.28, fy) * step(fy, 0.68) * step(0.32, fu) * step(fu, 0.68);
+}
 void main(){
+  if (uShadow > 0.5) { gl_FragColor = vec4(0.05, 0.04, 0.06, uShadowA); return; }
   vec3 n = normalize(vN);
   float d = clamp(dot(n, normalize(uSun)), 0.0, 1.0);
   vec3 base = vC;
+  float glass = 0.0, ao = 1.0;
+  bool wall = abs(n.y) < 0.3;
+  vec2 tg = vec2(-n.z, n.x);
+  float u = dot(vW.xz, tg / max(length(tg), 1e-3));
   if (vC.r < 0.0) {
     vec3 tc = uUseTex > 0.5 ? texture2D(uTex, vT).rgb : uFlat;
-    // roofs keep the colour seen from orbit; walls are a lighter plaster tone of it
-    base = n.y > 0.5 ? clamp(tc * 1.1 + 0.05, 0.0, 1.0) : mix(tc, vec3(0.86, 0.80, 0.70), 0.5);
+    float storeys = floor(vC.b), rnd = fract(vC.b) * 2.0;
+    float h = (vW.y - vC.g) / uEx - 1.0;
+    if (n.y > 0.5) base = clamp(tc * 1.1 + 0.05, 0.0, 1.0);
+    else if (uReal > 0.5) {
+      // Omani plaster: white, cream or sand, a little of the satellite colour, windows and a darker foot
+      vec3 plaster = rnd < 0.5 ? mix(vec3(0.94, 0.93, 0.89), vec3(0.91, 0.86, 0.75), rnd * 2.0)
+                               : mix(vec3(0.91, 0.86, 0.75), vec3(0.85, 0.77, 0.63), rnd * 2.0 - 1.0);
+      base = mix(plaster, tc, 0.12);
+      if (wall) glass = win(h, u, storeys * 3.3, 3.3, 3.6);
+      ao = mix(0.68, 1.0, smoothstep(0.0, 1.8, h));
+    } else base = mix(tc, vec3(0.86, 0.80, 0.70), 0.5);
+  } else if (vC.r >= 2.0) {
+    base = vC - 2.0;
+    float h = (vW.y - vT.x) / uEx;
+    if (wall) glass = win(h, u, vT.y, 3.7, 3.0);
+    ao = mix(0.72, 1.0, smoothstep(0.0, 1.5, h));
   }
-  vec3 col = base * (0.42 + 0.62 * d + 0.14 * max(n.y, 0.0));
+  vec3 col = base * (0.42 + 0.62 * d + 0.14 * max(n.y, 0.0)) * ao;
+  col = mix(col, vec3(0.08, 0.11, 0.15) + 0.2 * d, glass);
   float f = clamp(vD / uFogFar, 0.0, 1.0);
   gl_FragColor = vec4(mix(col, uFog, f * f), 1.0);
 }`;
@@ -335,6 +386,64 @@ function addBox(g: Geo, cx: number, cz: number, y0: number, y1: number, hx: numb
     face([[a[0], y0, a[1]], [b2[0], y0, b2[1]], [b2[0], y1, b2[1]], [a[0], y1, a[1]]], ez / l, 0, -ex / l);
   }
 }
+/**
+ * A planned Omani villa on a 30 x 30 m plot: boundary wall and gate, a two-storey house with a roof terrace,
+ * crenellated parapets, a portico, a majlis wing, roof water tanks, palms and a car. Real size in metres;
+ * heights are multiplied by `ex` like the terrain. `y0` is the levelled plot height (m).
+ */
+function addHouse(g: Geo, cx: number, cz: number, ang: number, y0: number, ex: number) {
+  const c = Math.cos(ang), sn = Math.sin(ang);
+  const base = y0 * ex;
+  const at = (u: number, v: number): [number, number] => [cx + u * c - v * sn, cz + u * sn + v * c];
+  /** A box with centre (u, v) on the plot, half sizes hu x hv, from ya to yb metres above the plot. */
+  const box = (u: number, v: number, hu: number, hv: number, ya: number, yb: number, col: number[], windows = false, turn = 0) => {
+    const [x, z] = at(u, v);
+    addBox(g, x, z, base + ya * ex, base + yb * ex, hu, hv, ang + turn, windows ? col.map((k) => k + 2) : col, [base, windows ? yb : 0], true);
+  };
+  const WHITE = [0.95, 0.94, 0.9], CREAM = [0.93, 0.88, 0.78], SAND = [0.86, 0.79, 0.66], PAVE = [0.8, 0.76, 0.68];
+  const WOOD = [0.36, 0.24, 0.15], STEEL = [0.3, 0.27, 0.24], GREY = [0.62, 0.63, 0.65], LEAF = [0.24, 0.44, 0.17], TRUNK = [0.45, 0.35, 0.24];
+  // levelled platform and courtyard paving
+  box(0, 0, 15.2, 15.2, -6, 0.12, PAVE);
+  // boundary wall (2.4 m) with a 4 m gate gap on the front (+v) side
+  box(0, -15, 15, 0.15, 0, 2.4, SAND); box(15, 0, 0.15, 15, 0, 2.4, SAND); box(-15, 0, 0.15, 15, 0, 2.4, SAND);
+  box(-8.5, 15, 6.5, 0.15, 0, 2.4, SAND); box(8.5, 15, 6.5, 0.15, 0, 2.4, SAND);
+  for (const u of [-2.3, 2.3]) box(u, 15, 0.35, 0.35, 0, 3.0, CREAM);
+  box(0, 15.05, 1.95, 0.05, 0.1, 2.3, STEEL);
+  // main house: ground floor 16 x 12 m, first floor 11 x 12 m, roof terrace over the rest
+  box(5, -5, 8, 6, 0, 3.8, WHITE, true);
+  box(2.5, -5, 5.5, 6, 3.8, 7.4, WHITE, true);
+  const parapet = (u0: number, u1: number, v0: number, v1: number, y: number) => {
+    const t = 0.15, hgt = 0.9;
+    box((u0 + u1) / 2, v0, (u1 - u0) / 2, t, y, y + hgt, WHITE); box((u0 + u1) / 2, v1, (u1 - u0) / 2, t, y, y + hgt, WHITE);
+    box(u0, (v0 + v1) / 2, t, (v1 - v0) / 2, y, y + hgt, WHITE); box(u1, (v0 + v1) / 2, t, (v1 - v0) / 2, y, y + hgt, WHITE);
+    // crenellations (shurafat) every 1.2 m along the front and the sides
+    for (let u = u0 + 0.6; u < u1 - 0.3; u += 1.2) box(u, v1, 0.25, 0.18, y + hgt, y + hgt + 0.45, WHITE);
+    for (let v = v0 + 0.6; v < v1 - 0.3; v += 1.2) { box(u0, v, 0.18, 0.25, y + hgt, y + hgt + 0.45, WHITE); box(u1, v, 0.18, 0.25, y + hgt, y + hgt + 0.45, WHITE); }
+  };
+  parapet(-3, 8, -11, 1, 7.4);
+  parapet(8, 13, -11, 1, 3.8);
+  // portico and front door
+  for (const u of [3.2, 6.8]) box(u, 2.6, 0.25, 0.25, 0, 3.4, CREAM);
+  box(5, 2.0, 2.3, 1.4, 3.4, 3.75, CREAM);
+  box(5, 1.04, 0.9, 0.05, 0.1, 2.6, WOOD);
+  // majlis wing (guest hall), one storey
+  box(-8.5, -2.5, 3.5, 3.5, 0, 4.2, CREAM, true);
+  parapet(-12, -5, -6, 1, 4.2);
+  box(-8.5, 1.04, 0.8, 0.05, 0.1, 2.5, WOOD);
+  // roof: water tanks and air-conditioning units
+  for (const u of [-1.5, 0.2]) box(u, -9.5, 0.6, 0.6, 7.4, 8.8, [0.92, 0.93, 0.95]);
+  box(6, -9.8, 0.45, 0.35, 7.4, 8.0, GREY); box(11, -9.8, 0.45, 0.35, 3.8, 4.4, GREY);
+  // palms in the courtyard
+  for (const [u, v] of [[-10, 9], [10.5, 9.5], [-12.5, -11.5]]) {
+    box(u, v, 0.22, 0.22, 0, 7.2, TRUNK);
+    for (let k = 0; k < 6; k++) box(u, v, 2.0, 0.28, 6.9 + (k % 2) * 0.25, 7.05 + (k % 2) * 0.25, LEAF, false, (k * Math.PI) / 6);
+    for (let k = 0; k < 4; k++) box(u, v, 1.2, 0.25, 7.3, 7.45, LEAF, false, (k * Math.PI) / 4 + 0.3);
+  }
+  // a car in the courtyard
+  box(-3, 9.5, 2.3, 0.95, 0.35, 1.15, [0.88, 0.89, 0.9]);
+  box(-3.3, 9.5, 1.3, 0.85, 1.15, 1.65, [0.16, 0.2, 0.24]);
+}
+
 /** A small quadcopter in local units (forward = -z), drawn enlarged so it reads on screen in chase view. */
 function droneModel(): Geo {
   const g = geo();
@@ -414,7 +523,7 @@ type Task =
   | { k: 'lz' };
 
 const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
-  { cell, heights, slope, px, resM, lens, body, wind, draw, layers, buildings, sens = 1, onTelemetry, onEvent, onSatelliteFail }, ref,
+  { cell, heights, slope, px, resM, lens, body, wind, draw, layers, buildings, sens = 1, start, house, onTelemetry, onEvent, onSatelliteFail }, ref,
 ) {
   const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -431,6 +540,8 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
   for (const h of G.heights) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; }
   const evRef = useRef(onEvent);
   evRef.current = onEvent;
+  const houseRef = useRef(house);
+  houseRef.current = house;
 
   const clampXZ = (v: number) => Math.min(half, Math.max(-half, v));
   const groundAt = (x: number, z: number): number => {
@@ -495,6 +606,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
     sunEl: 38, sunAz: 120, sunDirty: 0, hiAt: null as null | [number, number], hiLoading: false,
     cam: 'fpv' as CamMode, holdAgl: null as number | null, goto: null as null | [number, number], sens: 1,
     padPrev: [] as boolean[], pad: false, bld: 0,
+    tour: [] as TourPoint[], tourI: 0, tourHold: 0,
     ray: { eye: [0, 0, 0], dir: [0, 0, -1], tH: 1, aspect: 1 } as { eye: number[]; dir: number[]; tH: number; aspect: number },
   });
   st.current.lens = lens;
@@ -604,6 +716,16 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
     },
     photo: () => { st.current.shoot = true; },
     setCam: (c: CamMode) => { st.current.cam = c; },
+    tour: (pts: TourPoint[]) => {
+      const s = st.current;
+      if (!pts.length) return;
+      s.tour = pts.map((p) => ({ ...p, x: clampXZ(p.x), z: clampXZ(p.z) }));
+      s.tourI = 0; s.tourHold = 0;
+      s.tasks = []; s.dfStep = null;
+      s.goto = [s.tour[0].x, s.tour[0].z];
+      s.auto = 'goto';
+      if (s.phase === 'landed') takeOff();
+    },
     setSun: (elDeg: number, azDeg: number) => { const s = st.current; s.sunEl = elDeg; s.sunAz = azDeg; s.sunDirty = performance.now(); },
     setAltitude: (aglM: number) => {
       const s = st.current;
@@ -619,11 +741,11 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
 
   useEffect(() => {
     const canvas = canvasRef.current!;
-    const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false });
+    const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false, stencil: true });
     if (!gl || gl.isContextLost()) return;
     const s = st.current;
     // start on the ground, on the safest spot near the south of the cell
-    const [sx, sz] = findLz(0, half * 0.55, 3000);
+    const [sx, sz] = start ? [clampXZ(start.x), clampXZ(start.z)] : findLz(0, half * 0.55, 3000);
     Object.assign(s, {
       x: sx, z: sz, yaw: 0, gimbal: -0.12, speed: 0, side: 0, vs: 0, yawRate: 0, alt: groundAt(sx, sz),
       phase: 'landed', home: [sx, sz], path: [], markers: [], battery: 100, batteryStart: 100, auto: false, tasks: [],
@@ -817,24 +939,50 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
       return [(tileX(lo, SAT_Z) - tx0) / tw, (tileY(la, SAT_Z) - ty0) / th];
     };
     /** Blocks for the buildings within BLD_R of (cx, cz), nearest first. */
+    let houseAt: typeof house = undefined;
     const buildBld = (cx: number, cz: number) => {
-      if (!buildings || !bOk) return;
-      const nB = buildings.length / 6;
+      const house = houseRef.current;
+      houseAt = house;
+      if ((!buildings && !house) || !bOk) { freeMesh(bldMesh); bldMesh = null; bldAt = [cx, cz]; return; }
+      const nB = buildings ? buildings.length / 6 : 0;
       const near: [number, number][] = [];
       for (let i = 0; i < nB; i++) {
-        const d = Math.hypot(buildings[i * 6] - cx, buildings[i * 6 + 1] - cz);
+        const d = Math.hypot(buildings![i * 6] - cx, buildings![i * 6 + 1] - cz);
+        // mapped buildings standing where the planned house goes give way to it
+        if (house && Math.hypot(buildings![i * 6] - house.x, buildings![i * 6 + 1] - house.z) < 24) continue;
         if (d < BLD_R) near.push([d, i]);
       }
       near.sort((a, b) => a[0] - b[0]);
       const g = geo();
-      for (const [, i] of near.slice(0, BLD_MAX)) {
-        const x = buildings[i * 6], z = buildings[i * 6 + 1], l = buildings[i * 6 + 2], w2 = buildings[i * 6 + 3];
-        const ang = (buildings[i * 6 + 4] * Math.PI) / 180, hData = buildings[i * 6 + 5];
-        if (l < 2 || w2 < 2) continue;
+      near.slice(0, BLD_MAX).forEach(([, i], rank) => {
+        const B = buildings!;
+        const x = B[i * 6], z = B[i * 6 + 1], l = B[i * 6 + 2], w2 = B[i * 6 + 3];
+        const ang = (B[i * 6 + 4] * Math.PI) / 180, hData = B[i * 6 + 5];
+        if (l < 2 || w2 < 2) return;
         // height from the dataset when it has one; otherwise a typical Omani house: one storey, two for big footprints
         const hgt = hData > 0 ? hData : l * w2 > 220 ? 7 : 4.5;
+        const storeys = Math.max(1, Math.round(hgt / 3.3));
+        const rnd = ((Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1 + 1) % 1; // stable per building
         const gnd = Math.min(groundAt(x, z), groundAt(x + l / 2, z), groundAt(x - l / 2, z), groundAt(x, z + w2 / 2), groundAt(x, z - w2 / 2));
-        addBox(g, x, z, (gnd - 1) * EX, (gnd + hgt) * EX, l / 2, w2 / 2, ang, [-1, -1, -1], satUv(x, z));
+        const col = [-1, (gnd - 1) * EX, storeys + rnd * 0.49];
+        const uv = satUv(x, z);
+        addBox(g, x, z, (gnd - 1) * EX, (gnd + hgt) * EX, l / 2, w2 / 2, ang, col, uv);
+        if (rank < 2500 && l > 5 && w2 > 5) {
+          // a low parapet round the flat roof, as on most Omani houses
+          const t = 0.18, top = (gnd + hgt) * EX, up = (gnd + hgt + 0.8) * EX, ca = Math.cos(ang), sa = Math.sin(ang);
+          const side = (u: number, v: number, hu: number, hv: number) => addBox(g, x + u * ca - v * sa, z + u * sa + v * ca, top, up, hu, hv, ang, col, uv);
+          side(0, -w2 / 2 + t, l / 2, t); side(0, w2 / 2 - t, l / 2, t); side(-l / 2 + t, 0, t, w2 / 2); side(l / 2 - t, 0, t, w2 / 2);
+        }
+      });
+      if (house) {
+        // level the plot at the middle of its ground heights (cut on the high side, fill on the low side)
+        const hs: number[] = [];
+        for (const u of [-15, 0, 15]) for (const v of [-15, 0, 15]) {
+          const ca = Math.cos(house.angle), sa = Math.sin(house.angle);
+          hs.push(groundAt(house.x + u * ca - v * sa, house.z + u * sa + v * ca));
+        }
+        hs.sort((p, q) => p - q);
+        addHouse(g, house.x, house.z, house.angle, hs[4] + 0.2, EX);
       }
       freeMesh(bldMesh);
       bldMesh = g.i.length ? mkMesh(g) : null;
@@ -1135,7 +1283,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
         const dz = (v: number) => (Math.abs(v) < 0.12 ? 0 : v);
         const ax = (i: number) => dz(pad.axes[i] ?? 0);
         const any = ax(0) || ax(1) || ax(2) || ax(3);
-        if (any && s.auto) { s.auto = false; s.tasks = []; s.dfStep = null; s.goto = null; }
+        if (any && s.auto) { s.auto = false; s.tasks = []; s.dfStep = null; s.goto = null; s.tour = []; }
         turn -= ax(0); climb -= ax(1); side += ax(2); fwd -= ax(3);
         const btn = (i: number) => !!pad.buttons[i]?.pressed;
         const edge = (i: number) => btn(i) && !s.padPrev[i];
@@ -1173,9 +1321,21 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
         if (g.dist < 40) s.phase = 'landing';
       } else if (s.auto === 'goto' && s.goto && s.phase === 'flying') {
         // click-to-fly: go to the double-clicked point and hover there
-        const g = steer(s.goto[0], s.goto[1], Math.max(80, s.holdAgl ?? s.alt - ground0));
+        const stop = s.tour.length ? s.tour[s.tourI] : null;
+        const g = steer(s.goto[0], s.goto[1], stop ? stop.agl ?? 140 : Math.max(80, s.holdAgl ?? s.alt - ground0));
         fwd = g.fwd; turn = g.turn; climb = g.climb; side = 0;
-        if (g.dist < 40) { s.auto = false; s.goto = null; }
+        if (stop && s.tourHold > 0) {
+          // hover over the stop and turn slowly to look around
+          fwd = 0; turn = 0.35; s.tourHold -= dt;
+          if (s.tourHold <= 0) {
+            s.tourI++;
+            if (s.tourI < s.tour.length) s.goto = [s.tour[s.tourI].x, s.tour[s.tourI].z];
+            else { s.tour = []; s.auto = false; s.goto = null; evRef.current?.({ type: 'tourDone' }); }
+          }
+        } else if (g.dist < 40) {
+          if (stop) { s.tourHold = 3.5; evRef.current?.({ type: 'tour', i: s.tourI, label: stop.label }); }
+          else { s.auto = false; s.goto = null; }
+        }
       } else if (s.auto === 'survey' && s.wp.length && s.phase === 'flying') {
         const [gx, gz] = s.wp[s.wpi];
         const g = steer(gx, gz, CRUISE);
@@ -1304,7 +1464,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
       if (wantsSat && camAlt - ground < 1500 && (!s.det3 || Math.hypot(s.x - s.det3.cx, s.z - s.det3.cz) > 600)) void loadPatch(3, s.x, s.z);
       if (camAlt - ground < 4000 && (!s.hiAt || Math.hypot(s.x - s.hiAt[0], s.z - s.hiAt[1]) > 2500)) void loadHi(s.x, s.z);
       gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
       bindMesh(baseMesh);
       if (s.sunDirty && now - s.sunDirty > 200) {
         // the sun moved: recompute the cast shadows (cell and patch) and the light direction
@@ -1354,8 +1514,30 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
         gl.uniform1f(BU('uUseTex'), (lensNow === 'satellite' || lensNow === 'hazard') && s.satReady ? 1 : 0);
         const flat = lensNow === 'cover' ? [0.92, 0.18, 0.18] : lensNow === 'mars' ? [0.7, 0.42, 0.3] : lensNow === 'hazard' || lensNow === 'slope' ? [0.62, 0.62, 0.66] : [0.88, 0.84, 0.76];
         gl.uniform3f(BU('uFlat'), flat[0], flat[1], flat[2]);
-        if (buildings && camAlt - ground < 3000 && (!bldAt || Math.hypot(s.x - bldAt[0], s.z - bldAt[1]) > 1500)) buildBld(s.x, s.z);
-        if (bldMesh && camAlt - ground < 3000) drawMesh(bldMesh, ID4);
+        gl.uniform1f(BU('uReal'), lensNow === 'satellite' || lensNow === 'relief' ? 1 : 0);
+        gl.uniform1f(BU('uEx'), EX);
+        gl.uniform1f(BU('uShadow'), 0);
+        if (houseRef.current !== houseAt) bldAt = null;
+        if ((buildings || houseRef.current) && camAlt - ground < 3000 && (!bldAt || Math.hypot(s.x - bldAt[0], s.z - bldAt[1]) > 1500)) buildBld(s.x, s.z);
+        if (bldMesh && camAlt - ground < 3000) {
+          drawMesh(bldMesh, ID4);
+          if (s.sunEl > 3) {
+            // sun shadows of the buildings and the house: each ground pixel darkened once (stencil)
+            gl.enable(gl.STENCIL_TEST);
+            gl.stencilFunc(gl.EQUAL, 0, 0xff);
+            gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+            gl.depthMask(false);
+            gl.enable(gl.POLYGON_OFFSET_FILL);
+            gl.polygonOffset(-2, -8);
+            gl.uniform1f(BU('uShadow'), 1);
+            gl.uniform1f(BU('uShadowA'), 0.18 + 0.22 * Math.min(1, s.sunEl / 30));
+            drawMesh(bldMesh, ID4);
+            gl.uniform1f(BU('uShadow'), 0);
+            gl.disable(gl.POLYGON_OFFSET_FILL);
+            gl.depthMask(true);
+            gl.disable(gl.STENCIL_TEST);
+          }
+        }
         if (droneMesh && s.cam === 'chase') {
           const k = 5; // drawn ~5x its real size so it reads on screen
           const c = Math.cos(s.yaw), sn = Math.sin(s.yaw);

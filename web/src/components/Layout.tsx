@@ -19,6 +19,7 @@ const NAV = [
   { to: '/explorer', key: 'explorer' },
   { to: '/scout', key: 'scout' },
   { to: '/log', key: 'log' },
+  { to: '/land', key: 'land' },
   { to: '/atlas', key: 'atlas' },
   { to: '/minerals', key: 'minerals' },
   { to: '/methodology', key: 'methodology' },
