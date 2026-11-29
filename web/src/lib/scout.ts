@@ -385,7 +385,12 @@ export function toKml(name: string, path: Waypoint[], markers: Marker[]): string
   );
 }
 
-interface BuildingsIndex { source: string; total: number; with_height: number; cells: Record<string, { file: string; offset: number; count: number }> }
+export interface BuildingsIndex { source: string; total: number; with_height: number; height_encoding?: 'v2'; heights?: { real: number; estimated: number; default: number }; cells: Record<string, { file: string; offset: number; count: number }> }
+/** The buildings index (sources and height counts), loaded once. */
+export function loadBuildingsIndex(): Promise<BuildingsIndex | null> {
+  if (!bIndex) bIndex = fetch(`${import.meta.env.BASE_URL}data/buildings.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  return bIndex;
+}
 let bIndex: Promise<BuildingsIndex | null> | null = null;
 const bFiles = new Map<string, Promise<ArrayBuffer>>();
 
@@ -394,6 +399,12 @@ const bFiles = new Map<string, Promise<ArrayBuffer>>();
  * Microsoft Global ML Building Footprints): 6 numbers per building - x, z (m from the cell centre, x east,
  * z south), length, width (m), angle (deg), height (m, 0 = not estimated). Null if not published.
  */
+/** Height byte -> metres. Encoding v2 (grid_heights.py): 1..200 = v * 0.5 m, 201..255 = 100 + (v - 200) * 2.75 m; v1 was v * 0.5 m. */
+export function decodeHeight(v: number, v2 = true): number {
+  if (v <= 0) return 0;
+  return !v2 || v <= 200 ? v * 0.5 : 100 + (v - 200) * 2.75;
+}
+
 export async function loadBuildings(cell: ScoutCell): Promise<Float32Array | null> {
   if (!bIndex) bIndex = fetch(`${import.meta.env.BASE_URL}data/buildings.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const idx = await bIndex;
@@ -403,6 +414,7 @@ export async function loadBuildings(cell: ScoutCell): Promise<Float32Array | nul
   const buf = await bFiles.get(e.file)!;
   const v = new DataView(buf, e.offset, e.count * 10);
   const out = new Float32Array(e.count * 6);
+  const v2 = idx?.height_encoding === 'v2';
   for (let i = 0; i < e.count; i++) {
     const o = i * 10;
     out[i * 6] = v.getInt16(o, true);
@@ -410,7 +422,7 @@ export async function loadBuildings(cell: ScoutCell): Promise<Float32Array | nul
     out[i * 6 + 2] = v.getUint16(o + 4, true) / 10;
     out[i * 6 + 3] = v.getUint16(o + 6, true) / 10;
     out[i * 6 + 4] = v.getUint8(o + 8);
-    out[i * 6 + 5] = v.getUint8(o + 9) / 2;
+    out[i * 6 + 5] = decodeHeight(v.getUint8(o + 9), v2);
   }
   return out;
 }

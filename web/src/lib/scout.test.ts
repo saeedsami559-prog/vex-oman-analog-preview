@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decide, decodeTerrarium, preScreen, preScreenCounts, ranksFor, safeShare, scoreOf, slopeClass, slopeField, toKml, toLatLon, type ScoutCell } from './scout';
+import { decide, decodeHeight, decodeTerrarium, preScreen, preScreenCounts, ranksFor, safeShare, scoreOf, slopeClass, slopeField, toKml, toLatLon, type ScoutCell } from './scout';
 
 const cell = (over: Partial<ScoutCell> = {}): ScoutCell => ({
   id: 'c', lat: 23, lon: 58, land_frac: 1, slope_deg: 5, roughness_m: 10, relief_m: 200,
@@ -80,5 +80,15 @@ describe('country-wide pre-screen', () => {
   it('skips cells without a safe share and counts the rest', () => {
     expect(preScreen(cell({ safe_pct: null }), 3, 100)).toBeNull();
     expect(preScreenCounts(['go', 'go', 'nogo', null, 'conditional'])).toEqual({ go: 2, conditional: 1, nogo: 1 });
+  });
+});
+
+describe('decodeHeight', () => {
+  it('reads both height encodings', () => {
+    expect(decodeHeight(0)).toBe(0);
+    expect(decodeHeight(20)).toBe(10);
+    expect(decodeHeight(200)).toBe(100);
+    expect(decodeHeight(255)).toBeCloseTo(251.25);
+    expect(decodeHeight(255, false)).toBe(127.5);
   });
 });
