@@ -525,7 +525,13 @@ export default function VexBuddy() {
     if (!toast) return;
     if (reduced) { setTyped(toast.length); return; }
     setTyped(0);
-    const id = window.setInterval(() => setTyped((n) => { if (n >= toast.length) { window.clearInterval(id); return n; } return n + 2; }), 28);
+    // by the clock, not by frames: about 45 characters a second even on a slow phone, and never longer than 2.5 s
+    const t0 = performance.now(), rate = Math.max(45, toast.length / 2.5);
+    const id = window.setInterval(() => {
+      const n = Math.min(toast.length, Math.ceil(((performance.now() - t0) / 1000) * rate));
+      setTyped(n);
+      if (n >= toast.length) window.clearInterval(id);
+    }, 30);
     return () => window.clearInterval(id);
   }, [toast, reduced]);
 
