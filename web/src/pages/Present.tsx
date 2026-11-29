@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
+import QrCode from '../components/common/QrCode';
+import { LIVE_URL } from '../lib/demo';
 
 const BASE = `${import.meta.env.BASE_URL}pitch/`;
 /** Slide alt texts stay in English: the deck itself is in English, as the Space Apps rules require. */
@@ -32,6 +34,7 @@ export default function Present() {
 
   return (
     <div className="present">
+      <h1 className="sr-only">{t('meta.present.title')}</h1>
       <div className="present-bar no-print">
         <Link to="/about" className="btn ghost small">
           {t('present.exit')}
@@ -58,6 +61,10 @@ export default function Present() {
             <img src={`${BASE}slide-${k + 1}.jpg`} alt={alt} loading={k === 0 ? 'eager' : 'lazy'} onClick={() => setI(Math.min(n - 1, k + 1))} />
           </section>
         ))}
+      </div>
+      <div className="present-qr">
+        <QrCode text={LIVE_URL} size={110} label={t('demo.qr')} />
+        <p className="small">{t('demo.qr')}<br /><span dir="ltr">{LIVE_URL.replace('https://', '')}</span></p>
       </div>
       <div className="present-dots no-print">
         {SLIDES.map((_, k) => (

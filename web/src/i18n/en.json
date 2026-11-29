@@ -376,7 +376,21 @@
     "siteSources": "Sources for this site",
     "siteTable": "Sources for every site",
     "siteTableText": "Each site with the peer-reviewed papers and programme pages behind it. Click a site to open its page.",
-    "dataOnly": "Measured from the NASA datasets above; no site-specific paper yet."
+    "dataOnly": "Measured from the NASA datasets above; no site-specific paper yet.",
+    "scoutTitle": "Data behind VEX Scout, Check my land and Tower siting",
+    "scoutText": "These layers drive the drone, the land checks and the tower tool. They are not part of the Mars and Moon similarity scores.",
+    "scoutData": "Dataset",
+    "scoutUse": "Used for",
+    "scoutLicence": "Licence",
+    "scout_ghsl": "Building heights in the drone view: 100 m average net building height, spread over each footprint by its size. Estimated, not measured per building.",
+    "scout_overture": "Building footprints (615,453 in Oman) and the land model's training data.",
+    "scout_osm": "Roads: distance to paved roads and tracks.",
+    "scout_worldcover": "Land cover in the drone's cover lens.",
+    "scout_gsw": "Surface water since 1984: flood and wadi checks.",
+    "scout_modis": "Ground temperature in the hottest month: the heat check.",
+    "scout_geonames": "Town and village names, and distances to them.",
+    "scout_esri": "Satellite imagery on the maps and under the drone, for academic demonstration, with the attribution shown on every map.",
+    "ghslCite": "Pesaresi M., Politis P. (2023): GHS-BUILT-H R2023A - GHS building height, derived from AW3D30, SRTM30, and Sentinel2 composite (2018). European Commission, Joint Research Centre (JRC). doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE"
   },
   "metric": {
     "notAvailable": "Not available",
@@ -814,7 +828,8 @@
     "skip": "Skip to content",
     "meetTeam": "Meet Team VEX",
     "breadcrumb": "You are here",
-    "back": "Back"
+    "back": "Back",
+    "loading": "Loading…"
   },
   "theme": {
     "toLight": "Switch to light theme",
@@ -1434,5 +1449,14 @@
       "title": "Site",
       "desc": "An Omani field site compared with Mars and Moon targets."
     }
+  },
+  "demo": {
+    "label": "Demo mode",
+    "title": "Demo",
+    "kiosk": "Demo · auto tour",
+    "plots": "Showcase plots",
+    "analogs": "Moon and Mars highlights",
+    "qr": "Scan to open the live site",
+    "exit": "Leave demo mode"
   }
 }

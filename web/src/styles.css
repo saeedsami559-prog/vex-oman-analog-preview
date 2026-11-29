@@ -1830,3 +1830,17 @@ html[data-theme='light'] { --vex-body: #ffffff; --vex-body-2: #8592a6; }
   .more-menu { order: 4; }
 }
 @media (max-width: 640px) { .topbar nav { flex: 1 1 calc(100% - 110px); } }
+
+/* ---------- demo mode panel ---------- */
+.demo-bar { position: fixed; inset-inline-start: 12px; bottom: 12px; z-index: 1190; max-width: min(340px, calc(100vw - 110px)); }
+.demo-toggle { border: 1px solid var(--accent); background: var(--surface, #141a26); color: var(--text); border-radius: 999px; padding: 6px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.demo-body { margin-top: 8px; padding: 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface, #141a26); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4); max-height: 70vh; overflow-y: auto; }
+.demo-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.demo-qr { display: flex; gap: 10px; align-items: center; margin: 8px 0; }
+.qr { border-radius: 8px; flex: 0 0 auto; }
+.present-qr { display: flex; align-items: center; gap: 12px; justify-content: center; margin: 12px auto; color: var(--muted); }
+/* tables never push the page sideways on phones: they scroll inside themselves */
+@media (max-width: 760px) {
+  table.table:not(.table-wrap table) { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}
+.table-wrap { position: relative; }

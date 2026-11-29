@@ -136,22 +136,63 @@ oman-analog-explorer/
 
 ---
 
-## VEX Land: AI land screening
+## VEX Scout: three views
 
-`/land` checks a plot of land anywhere in Oman before anyone drives there.
+`#/scout` has three tabs.
 
-- **AI model** (`analysis/src/analog/land_model.py`): an explainable generalised additive model of where people in Oman have actually built, trained on 615,453 Overture Maps buildings against terrain (NASADEM), wadis (D8 drainage with depression filling), surface water (JRC), heat (NASA MODIS) and access (OpenStreetMap roads, GeoNames towns) at ~217 m. Spatial cross-validation AUC 0.85; a black-box gradient-boosting reference reaches 0.87. The browser shows how much each feature pushed a plot's score up or down.
-- **Rules**: open thresholds for wadis and floods, slope, road access and heat, which can veto the model (people do build in wadis).
-- **Drone**: the VEX Scout drone flies an automatic tour of the plot, the nearest wadi, road and steep ground, over a procedural Omani villa with sun shadows; mapped buildings are drawn with plaster colours, windows and parapets.
-- **Assistant**: `api/ask.mjs` (Vercel Function) asks Claude to answer questions in Arabic or English from the plot report only. Set `ANTHROPIC_API_KEY` in the Vercel project's environment variables to switch it on; without it the page says the assistant is off.
-- Roads are built on GitHub Actions (`.github/workflows/roads.yml`, push to the `roads` branch); the model runs offline with `cd analysis && PYTHONPATH=src python -m analog.land_model`.
+### Explore (Moon/Mars analogs)
+All of Oman in 449 cells of ~27 km, scored against Mars and Moon terrain, with a WebGL drone over NASADEM terrain, Esri imagery and Overture buildings, a scan and a GO / CONDITIONAL / NO-GO decision.
+
+### Check my land (`#/scout?tab=land&lat=..&lon=..`; the old `#/land` links redirect here)
+- **Choose the plot:** tap the map (mouse or touch), paste coordinates (decimal or degrees-minutes-seconds), paste a Google Maps link (`@lat,lon`, `!3d..!4d..`, `?q=`, `/search/`, `/dir/`), or use your location. Short `maps.app.goo.gl` links are resolved by `api/resolve.mjs` (Google hosts only); if that fails, the page asks for coordinates.
+- **The drone flies there** and scans the plot.
+- **Report** (side panel; a bottom sheet on phones): a one-line verdict in plain words, the place (named only within 2.5 km, otherwise "23 km from Rustaq"), coordinates with a copy button, the AI score as "top X %", the factors pushing it up and down, flood/wadi, slope, road and heat checks, and the drone scan. Print and share links.
+- **AI model** (`analysis/src/analog/land_model.py`): an explainable generalised additive model of where people in Oman have built, trained on 615,453 Overture buildings with terrain (NASADEM), wadis, surface water (JRC), heat (NASA MODIS) and access (OpenStreetMap, GeoNames) at ~217 m. Spatial 5-fold CV AUC 0.851 (gradient-boosting reference 0.868). Browser/Python feature parity is tested (`web/src/lib/land.test.ts`).
+- A first screening from satellite data, **not a soil test or a permit**.
+
+### Tower siting (`#/scout?tab=tower&lat=..&lon=..&h=45`)
+Place a telecom tower (30 / 45 / 60 m). A Web Worker sweeps radial lines of sight over the NASADEM heightmap with Earth curvature and refraction (k = 4/3), paints the coverage on the map and under the drone, and reports the area, the share of the cell's buildings and GeoNames towns in sight, and road access and flood checks at the site. **Line of sight only, not a radio propagation model.**
+
+### Building heights (JRC GHSL)
+Only 974 of 615,453 Overture buildings have a mapped height. `analysis/src/analog/grid_heights.py` (GitHub Actions: push to `heights`, results on `heights-results`) reads the JRC GHS-BUILT-H R2023A average net building height (100 m, 2018) for Oman from the cloud-optimised GeoTIFF on AWS Open Data with HTTP range requests, and gives each footprint without a height `ANBH x clamp((area / median area in its pixel)^0.25, 0.7, 1.5)`, clamped to 3-250 m and rounded to 3.3 m storeys. Result: 974 real, 543,996 estimated, 70,483 default. The height byte uses encoding v2 (up to 251 m). The drone seats each building on the lowest ground under its footprint, removes the roof lumps the surface model puts into dense city ground, and draws buildings at their true height (terrain stays 1.6x exaggerated); towers above 20 m get glass facades and rooftop plant.
+
+## Ask VEX: the AI assistant
+
+VEX is a small SVG drone in the corner of every page (it can be made small or hidden; the choice is remembered). It blinks, follows the pointer, listens while you type and spins its rotors while it thinks. Tap it to chat in English or Arabic.
+
+- `api/ask.mjs` (Vercel Function) sends the question, the page context (the project's own data, the current Scout cell, land report or tower report) and recent history to Claude, and asks for a structured reply `{ answer, mood, point_to }` through a forced tool call; the reply is validated (`api/_lib/vex.mjs`). VEX acts out the mood (an excellent plot: sparkles; a wadi: a worried head-shake; a GO scan: an excited spin) and can fly to the element it talks about.
+- Safety and cost: 500-character question limit, 10 requests per minute per IP (per function instance), `max_tokens` 500, a 20 s timeout, the cheap model by default, no personal data sent, and a system prompt that ignores instructions inside user text. Every answer is labelled as AI-generated.
+
+### Switch the assistant on
+1. In Vercel: **Project → Settings → Environment Variables**, add `ANTHROPIC_API_KEY` (your Anthropic API key) for Production (and Preview if you want).
+2. Optional: `VEX_ASSISTANT_MODEL` (default `claude-haiku-5-5`).
+3. Redeploy. Without the key, VEX says the assistant is off and everything else works.
+
+## For companies, demo mode and offline use
+- `#/companies`: use cases for landowners, telecom, oil and gas and space, business-model ideas and a WhatsApp contact. Presented as a prototype looking for partners.
+- Demo mode for events: add `?demo=1` (e.g. `#/?demo=1`) or hold the logo for 1.5 s. It preloads six showcase plots and the analog highlights, answers suggested questions from saved answers on weak Wi-Fi, starts a kiosk tour after 60 s without input, and shows a QR code (made in the browser) to the live site. The Present page shows the same QR code.
+- `public/sw.js`: a service worker keeps the site working offline after the first visit (page network-first, hashed assets cache-first, data and atlases stale-while-revalidate; the API and map tiles are never cached).
+
+## Data sources and licences
+
+| Data | Use | Licence |
+|---|---|---|
+| NASA NASADEM, MODIS, EMIT, ASTER, MOLA, HiRISE, CRISM, TES, THEMIS, LOLA, Diviner | Similarity scores, terrain, heat | NASA open data |
+| ESA WorldCover, Copernicus DEM | Land cover, backup elevation | CC BY 4.0 |
+| JRC Global Surface Water | Floods and wadis | CC BY 4.0 |
+| JRC GHS-BUILT-H R2023A (Pesaresi & Politis 2023, doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE) | Building heights (estimated) | CC BY 4.0 |
+| Overture Maps buildings | Footprints, land model | ODbL 1.0 |
+| OpenStreetMap | Roads | ODbL 1.0 |
+| GeoNames | Place names | CC BY 4.0 |
+| Natural Earth | Border, governorates | Public domain |
+| Esri World Imagery (Maxar, Earthstar Geographics) | Imagery on maps and under the drone | Academic demonstration with attribution (shown on every map) |
 
 ## Use of AI
 
-- **In the product:** the "Why this place?" panel is our own explainable k-nearest-neighbour model (k = 3, six NASA-derived features), and VEX Land uses our own explainable additive model; neither is generative, and their inputs and validation are shown on the site. The optional VEX Land assistant sends the plot report to Claude (Anthropic) and labels its answers as AI.
+- **In the product:** the "Why this place?" panel is our own explainable k-nearest-neighbour model (k = 3, six NASA-derived features), and Check my land uses our own explainable additive model; neither is generative, and their inputs and validation are shown on the site. "Ask VEX" sends the question and the page's own data to Claude (Anthropic) and labels every answer as AI-generated; it is told to answer only from that data and to say when it does not know.
 - **In development:** parts of the code (Python pipeline, React/TypeScript website, WebGL drone view), interface text and documentation were written with the help of Claude (Anthropic). Commits made with AI assistance are marked `Co-Authored-By: Claude` in the Git history. The team chose the idea, the data sources and the design, and reviewed and tested the output.
-- **Data:** no number on the site is AI-generated. Every value is computed from the cited NASA and partner datasets.
-- The website contains no AI-generated images, video or audio.
+- **Data:** no number on the site is AI-generated. Every value is computed from the cited datasets; building heights are estimates from JRC GHSL and are labelled as such.
+- The website contains no AI-generated images, video or audio. The VEX character is drawn in SVG by hand-written code.
 
 ---
 

@@ -6,6 +6,18 @@ import { DATA_SOURCES } from '../lib/sources';
 import { ENV_URL } from '../lib/environment';
 import ContinueExploring from '../components/common/ContinueExploring';
 import PageToc from '../components/common/PageToc';
+
+/** Data behind VEX Scout's drone, Check my land and Tower siting (not used in the similarity scores). */
+const SCOUT_DATA = [
+  { id: 'ghsl', name: 'JRC GHS-BUILT-H R2023A (ANBH, 2018)', licence: 'CC BY 4.0', url: 'https://human-settlement.emergency.copernicus.eu/ghs_buH2023.php' },
+  { id: 'overture', name: 'Overture Maps buildings', licence: 'ODbL 1.0', url: 'https://overturemaps.org/' },
+  { id: 'osm', name: 'OpenStreetMap', licence: 'ODbL 1.0', url: 'https://www.openstreetmap.org/copyright' },
+  { id: 'worldcover', name: 'ESA WorldCover 10 m', licence: 'CC BY 4.0', url: 'https://esa-worldcover.org/' },
+  { id: 'gsw', name: 'JRC Global Surface Water', licence: 'CC BY 4.0', url: 'https://global-surface-water.appspot.com/' },
+  { id: 'modis', name: 'NASA MODIS MOD11A2 (land surface temperature)', licence: 'NASA open data', url: 'https://lpdaac.usgs.gov/products/mod11a2v061/' },
+  { id: 'geonames', name: 'GeoNames', licence: 'CC BY 4.0', url: 'https://www.geonames.org/' },
+  { id: 'esri', name: 'Esri World Imagery (Maxar, Earthstar Geographics)', licence: 'Esri terms; academic demonstration with attribution', url: 'https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9' },
+];
 import { BENCHMARKS, OMAN_CANDIDATES, ARTEMIS_SOURCES } from '../lib/atlas';
 import { sourcesForSite } from '../lib/references';
 import type { Provenance } from '../types';
@@ -208,6 +220,24 @@ export default function Sources() {
       </div>
       <h2>{t('sources.mapsTitle')}</h2>
       <p>{t('sources.mapsText')}</p>
+
+      <h2>{t('sources.scoutTitle')}</h2>
+      <p className="muted">{t('sources.scoutText')}</p>
+      <div className="table-wrap">
+        <table className="table">
+          <thead><tr><th>{t('sources.scoutData')}</th><th>{t('sources.scoutUse')}</th><th>{t('sources.scoutLicence')}</th></tr></thead>
+          <tbody>
+            {SCOUT_DATA.map((d) => (
+              <tr key={d.id}>
+                <td>{d.url ? <a href={d.url} target="_blank" rel="noreferrer">{d.name}</a> : d.name}</td>
+                <td>{t(`sources.scout_${d.id}`)}</td>
+                <td className="nowrap">{d.licence}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="small muted">{t('sources.ghslCite')}</p>
 
       <h2>{t('sources.siteTable')}</h2>
       <p className="muted">{t('sources.siteTableText')}</p>

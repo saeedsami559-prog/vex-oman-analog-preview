@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import VexBuddy from './vex/VexBuddy';
+import DemoBar from './common/DemoBar';
+import { isDemo, setDemo } from '../lib/demo';
 import { emitVex } from '../lib/vexBus';
 import { useI18n } from '../i18n';
 import StarField from './common/StarField';
@@ -74,6 +76,7 @@ export default function Layout() {
       /* storage unavailable: the theme just won't persist */
     }
   }, [theme]);
+  const pressTimer = useRef(0);
   const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark';
   return (
     <div className="app">
@@ -82,7 +85,14 @@ export default function Layout() {
         {t('common.skip')}
       </a>
       <header className="topbar">
-        <NavLink to="/" className="brand">
+        <NavLink
+          to="/"
+          className="brand"
+          // hidden demo toggle for the event: hold the logo for 1.5 s
+          onPointerDown={() => { pressTimer.current = window.setTimeout(() => { setDemo(!isDemo()); pressTimer.current = 0; }, 1500); }}
+          onPointerUp={() => window.clearTimeout(pressTimer.current)}
+          onPointerLeave={() => window.clearTimeout(pressTimer.current)}
+        >
           <img className="brand-mark" src={`${import.meta.env.BASE_URL}brand/vex-mark.png`} width="34" height="34" alt="" />
           <span>{t('app.title')}</span>
         </NavLink>
@@ -152,6 +162,7 @@ export default function Layout() {
           </p>
         </div>
       </footer>
+      <DemoBar />
       <VexBuddy />
     </div>
   );
