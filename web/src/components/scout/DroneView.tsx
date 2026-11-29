@@ -94,7 +94,13 @@ export interface DroneHandle {
 }
 
 /** A stop of an automatic tour, in cell metres (x east, z south). */
-export interface TourPoint { x: number; z: number; label: string; agl?: number }
+export interface TourPoint {
+  x: number; z: number; label: string; agl?: number;
+  /** Circle the point at this radius (m), camera turned toward it, instead of hovering over it. */
+  orbit?: number;
+  /** Seconds to stay at this stop (default 3.5 s, 14 s for an orbit). */
+  hold?: number;
+}
 
 export type DroneEvent =
   | { type: 'takeoff' }
@@ -1149,6 +1155,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
     const texel = [1 / 1024, 1 / 2048, 1 / 1024];
     gl.uniform3f(uTexel, texel[0], texel[1], texel[2]);
     let cancelled = false;
+    let satC: HTMLCanvasElement | null = null; // the satellite mosaic, also drawn on the navigation map
     s.satReady = false;
     s.det = null;
     s.det2 = null;
@@ -1171,6 +1178,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
         gl.useProgram(prog); // the buildings program may be current: uniforms must go to the terrain program
         gl.activeTexture(gl.TEXTURE0);
         upload(tex, c);
+        satC = c;
         texel[0] = 1 / W;
         gl.uniform3f(uTexel, texel[0], texel[1], texel[2]);
         gl.uniform1f(uSatOk, 1);
@@ -1340,6 +1348,72 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
     let raf = 0, last = performance.now(), lastTel = 0;
     const mg = mini.getContext('2d')!;
     mini.addEventListener('dblclick', miniDbl);
+    // a click on the map switches between the close-up navigation map and the whole cell
+    let miniLocal = true;
+    const miniClick = () => { miniLocal = !miniLocal; };
+    mini.addEventListener('click', miniClick);
+    // building footprints in 250 m buckets, so the navigation map only draws what is near the drone
+    const BUCKET = 250;
+    const buckets = new Map<number, number[]>();
+    if (buildings) {
+      for (let i = 0; i < buildings.length / 6; i++) {
+        const k = Math.floor((buildings[i * 6] + half) / BUCKET) * 1000 + Math.floor((buildings[i * 6 + 1] + half) / BUCKET);
+        let b = buckets.get(k);
+        if (!b) { b = []; buckets.set(k, b); }
+        b.push(i);
+      }
+    }
+    let miniFrame = 0;
+    /** Close-up navigation map, north up, centred on the drone: satellite imagery, buildings coloured by height, the plan. */
+    const drawNav = (M: number, agl: number) => {
+      const R = Math.max(250, Math.min(2500, agl * 4 + 200)); // half-width in metres, zooms out as the drone climbs
+      const toN = (x: number, z: number): [number, number] => [((x - s.x + R) / (2 * R)) * M, ((z - s.z + R) / (2 * R)) * M];
+      mg.fillStyle = '#26303d';
+      mg.fillRect(0, 0, M, M);
+      if (satC) {
+        const [u0, v0] = satUv(s.x - R, s.z - R), [u1, v1] = satUv(s.x + R, s.z + R);
+        const sw = satC.width, sh = satC.height;
+        try { mg.drawImage(satC, u0 * sw, v0 * sh, (u1 - u0) * sw, (v1 - v0) * sh, 0, 0, M, M); } catch { /* outside the mosaic */ }
+      }
+      if (buildings) {
+        const b0x = Math.floor((s.x - R + half) / BUCKET), b1x = Math.floor((s.x + R + half) / BUCKET);
+        const b0z = Math.floor((s.z - R + half) / BUCKET), b1z = Math.floor((s.z + R + half) / BUCKET);
+        mg.lineWidth = 0.6;
+        mg.strokeStyle = 'rgba(11,15,23,0.8)';
+        for (let bx = b0x; bx <= b1x; bx++) for (let bz = b0z; bz <= b1z; bz++) {
+          for (const i of buckets.get(bx * 1000 + bz) ?? []) {
+            const x = buildings[i * 6], z = buildings[i * 6 + 1], l = buildings[i * 6 + 2] / 2, w2 = buildings[i * 6 + 3] / 2;
+            const a = (buildings[i * 6 + 4] * Math.PI) / 180, hh = buildings[i * 6 + 5];
+            const ca = Math.cos(a), sa = Math.sin(a);
+            mg.fillStyle = hh > 20 ? 'rgba(255,138,61,0.95)' : hh > 10 ? 'rgba(255,211,77,0.9)' : 'rgba(240,236,226,0.85)';
+            mg.beginPath();
+            ([[-l, -w2], [l, -w2], [l, w2], [-l, w2]] as [number, number][]).forEach(([u, v], k) => {
+              const [px2, py2] = toN(x + u * ca - v * sa, z + u * sa + v * ca);
+              if (k) mg.lineTo(px2, py2); else mg.moveTo(px2, py2);
+            });
+            mg.closePath(); mg.fill(); mg.stroke();
+          }
+        }
+      }
+      const hs = houseRef.current, tw0 = towerRef.current;
+      if (hs) { const [a, b] = toN(hs.x, hs.z); mg.strokeStyle = '#ff8a3d'; mg.lineWidth = 2; mg.setLineDash([3, 2]); const r = (15 / (2 * R)) * M; mg.strokeRect(a - r, b - r, 2 * r, 2 * r); mg.setLineDash([]); }
+      if (tw0) { const [a, b] = toN(tw0.x, tw0.z); mg.fillStyle = '#e5484d'; mg.beginPath(); mg.moveTo(a, b - 7); mg.lineTo(a + 5, b + 5); mg.lineTo(a - 5, b + 5); mg.closePath(); mg.fill(); }
+      const [hx3, hz3] = toN(s.home[0], s.home[1]);
+      if (hx3 > 0 && hx3 < M && hz3 > 0 && hz3 < M) { mg.fillStyle = '#ffd34d'; mg.font = 'bold 11px sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText('H', hx3, hz3); }
+      // scale bar
+      const bar = R > 1200 ? 1000 : R > 500 ? 500 : 200;
+      const bw = (bar / (2 * R)) * M;
+      mg.fillStyle = 'rgba(11,15,23,0.65)'; mg.fillRect(4, M - 16, bw + 34, 13);
+      mg.strokeStyle = '#fff'; mg.lineWidth = 1.5; mg.beginPath(); mg.moveTo(7, M - 6); mg.lineTo(7 + bw, M - 6); mg.stroke();
+      mg.fillStyle = '#fff'; mg.font = '9px sans-serif'; mg.textAlign = 'left'; mg.textBaseline = 'alphabetic'; mg.fillText(bar >= 1000 ? '1 km' : `${bar} m`, 10 + bw, M - 5);
+      mg.save();
+      mg.translate(M / 2, M / 2);
+      mg.rotate(-s.yaw);
+      mg.fillStyle = '#ffffff'; mg.strokeStyle = '#0b0f17';
+      mg.beginPath(); mg.moveTo(0, -9); mg.lineTo(6, 7); mg.lineTo(0, 3); mg.lineTo(-6, 7); mg.closePath();
+      mg.fill(); mg.stroke();
+      mg.restore();
+    };
     const base = document.createElement('canvas');
     base.width = base.height = px;
     const bg = base.getContext('2d')!;
@@ -1439,16 +1513,31 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
         const stop = s.tour.length ? s.tour[s.tourI] : null;
         const g = steer(s.goto[0], s.goto[1], stop ? stop.agl ?? 140 : Math.max(80, s.holdAgl ?? s.alt - ground0));
         fwd = g.fwd; turn = g.turn; climb = g.climb; side = 0;
-        if (stop && s.tourHold > 0) {
-          // hover over the stop and turn slowly to look around
-          fwd = 0; turn = 0.35; s.tourHold -= dt;
+        if (stop && s.tourHold > 0 && stop.orbit) {
+          // circle the stop, nose and camera turned toward it, like a filming drone
+          const c = steer(stop.x, stop.z, stop.agl ?? 60);
+          turn = c.turn; climb = c.climb;
+          fwd = Math.max(-0.6, Math.min(0.6, (c.dist - stop.orbit) / 80));
+          side = 0.55;
+          const wantG = -Math.atan2(Math.max(5, s.alt - groundAt(stop.x, stop.z)), Math.max(20, c.dist));
+          s.gimbal += (wantG - s.gimbal) * Math.min(1, dt * 2);
+          s.tourHold -= dt;
           if (s.tourHold <= 0) {
             s.tourI++;
             if (s.tourI < s.tour.length) s.goto = [s.tour[s.tourI].x, s.tour[s.tourI].z];
             else { s.tour = []; s.auto = false; s.goto = null; evRef.current?.({ type: 'tourDone' }); }
           }
-        } else if (g.dist < 40) {
-          if (stop) { s.tourHold = 3.5; evRef.current?.({ type: 'tour', i: s.tourI, label: stop.label }); }
+        } else if (stop && s.tourHold > 0) {
+          // hover over the stop, camera down, and turn slowly to look around
+          fwd = 0; turn = 0.3; s.tourHold -= dt;
+          s.gimbal += (-0.75 - s.gimbal) * Math.min(1, dt * 2);
+          if (s.tourHold <= 0) {
+            s.tourI++;
+            if (s.tourI < s.tour.length) s.goto = [s.tour[s.tourI].x, s.tour[s.tourI].z];
+            else { s.tour = []; s.auto = false; s.goto = null; evRef.current?.({ type: 'tourDone' }); }
+          }
+        } else if (g.dist < (stop?.orbit ? stop.orbit + 30 : 40)) {
+          if (stop) { s.tourHold = stop.hold ?? (stop.orbit ? 14 : 3.5); evRef.current?.({ type: 'tour', i: s.tourI, label: stop.label }); }
           else { s.auto = false; s.goto = null; }
         }
       } else if (s.auto === 'survey' && s.wp.length && s.phase === 'flying') {
@@ -1717,6 +1806,9 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
 
       // ---- minimap: slope classes, footprint, path, markers, home, drone ----
       const M = mini.width;
+      if (miniLocal) {
+        if (miniFrame++ % 2 === 0) drawNav(M, camAlt - ground);
+      } else {
       mg.drawImage(base, 0, 0, M, M);
       const toM = (x: number, z: number) => [((x + half) / size) * M, ((z + half) / size) * M];
       mg.fillStyle = 'rgba(127,216,255,0.22)';
@@ -1757,6 +1849,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
       mg.beginPath(); mg.moveTo(0, -8); mg.lineTo(5, 6); mg.lineTo(0, 3); mg.lineTo(-5, 6); mg.closePath();
       mg.fill(); mg.stroke();
       mg.restore();
+      }
 
       if (now - lastTel > 150) {
         lastTel = now;
@@ -1781,6 +1874,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
       canvas.removeEventListener('wheel', wheel);
       canvas.removeEventListener('dblclick', dbl);
       mini.removeEventListener('dblclick', miniDbl);
+      mini.removeEventListener('click', miniClick);
       freeMesh(bldMesh);
       freeTerrain(hiMesh);
       freeTerrain(baseMesh);

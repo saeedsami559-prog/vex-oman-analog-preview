@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import VexBuddy from './vex/VexBuddy';
 import DemoBar from './common/DemoBar';
+import CrewModal, { openCrew } from './crew/CrewModal';
+import { loadCrew, type Crew } from '../lib/crew';
 import { isDemo, setDemo } from '../lib/demo';
 import { emitVex } from '../lib/vexBus';
 import { useI18n } from '../i18n';
@@ -77,6 +79,12 @@ export default function Layout() {
     }
   }, [theme]);
   const pressTimer = useRef(0);
+  const [crew, setCrew] = useState<Crew | null>(loadCrew);
+  useEffect(() => {
+    const h = () => setCrew(loadCrew());
+    window.addEventListener('vex-crew', h);
+    return () => window.removeEventListener('vex-crew', h);
+  }, []);
   const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark';
   return (
     <div className="app">
@@ -105,6 +113,9 @@ export default function Layout() {
         </nav>
         <MoreMenu />
         <div className="top-actions">
+          <button type="button" className={`btn small crew-btn ${crew ? 'joined' : 'primary'}`} onClick={openCrew} aria-haspopup="dialog">
+            <span aria-hidden="true">🧑‍🚀</span> <span className="crew-btn-text" dir="auto">{crew ? crew.callSign : t('crew.join')}</span>
+          </button>
           <button
             type="button"
             className="btn ghost small theme-toggle"
@@ -162,6 +173,7 @@ export default function Layout() {
           </p>
         </div>
       </footer>
+      <CrewModal />
       <DemoBar />
       <VexBuddy />
     </div>

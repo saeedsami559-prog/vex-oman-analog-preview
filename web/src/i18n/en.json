@@ -1289,7 +1289,8 @@
     "roamOn": "Let VEX fly around the page",
     "roamOff": "Keep VEX in its corner",
     "roamIsOn": "🕹️ Free flight: on",
-    "roamIsOff": "🕹️ Free flight: off"
+    "roamIsOff": "🕹️ Free flight: off",
+    "skip": "Skip"
   },
   "lc": {
     "kicker": "VEX Scout · Check my land",
@@ -1333,7 +1334,17 @@
       "butAccess": "Looks suitable for building, but check the road access.",
       "butHeat": "Looks suitable for building, but plan for strong heat.",
       "several": "Possible, but several points need checking first."
-    }
+    },
+    "present": "🎙 VEX, present the report",
+    "say": {
+      "at": "The plot is in {place}.",
+      "from": "The plot is {km} km from {town}.",
+      "score": "The AI model puts this plot in the top {top}% of Oman's land for looking like places where people have built.",
+      "scan": "My drone scan: {pct}% of the ground within {r} m is gentle.",
+      "ok": "Good news on:",
+      "outro": "That's a first look from satellite data, not a soil test or a permit. Tap me if you want to ask more!"
+    },
+    "pavedNext": "A paved road runs right next to the plot (less than 100 m)."
   },
   "tw": {
     "kicker": "VEX Scout · Tower siting",
@@ -1356,7 +1367,15 @@
     "label": "Line of sight only, not a radio propagation model: buildings, trees, Fresnel zones, frequency and power are not modelled.",
     "method": "Method: radial line-of-sight sweep over NASADEM terrain inside one cell, Earth curvature with refraction k = {k}, receiver {rh} m above the ground.",
     "droneTitle": "The tower and its coverage from the drone",
-    "droneNote": "Cyan ground is in sight of the antenna. The tower is drawn at its chosen height; the terrain is drawn 1.6 times higher than it is."
+    "droneNote": "Cyan ground is in sight of the antenna. The tower is drawn at its chosen height; the terrain is drawn 1.6 times higher than it is.",
+    "say": {
+      "area": "A {h} m tower here sees {km2} km², {pct}% of this cell.",
+      "bld": "{pct}% of the buildings in the cell are in sight: {seen} of {total}.",
+      "noBld": "There are no mapped buildings in this cell.",
+      "towns": "{n} towns and villages are in sight, such as {list}.",
+      "noTowns": "No town or village in this cell is in sight.",
+      "outro": "Line of sight only, not a radio model. Try another height or site, or take the guided tour!"
+    }
   },
   "co": {
     "kicker": "For companies and partners",
@@ -1623,5 +1642,82 @@
         "Hmm, where are we? Let's go back home."
       ]
     }
+  },
+  "dc": {
+    "auto": "auto",
+    "tour": "Guided tour",
+    "stopTour": "Stop the tour",
+    "back": "Back to start",
+    "mapHelp": "The map in the corner shows the satellite image and the real buildings around the drone (white: low, yellow: over 10 m, orange: over 20 m). Click it to switch to the whole cell; double-click there to fly to a point."
+  },
+  "tour": {
+    "land": {
+      "arrive": "Here's your plot! Let me circle it once so you can see the ground and the neighbours.",
+      "plot": "First, a slow circle round your plot: look at the slope, the ground and what is next to it.",
+      "neighbours": "These are your nearest neighbours: {n} buildings about {m} m away.",
+      "wadi": "This is the nearest wadi channel, about {m} m from your plot. After rain, water runs here.",
+      "road": "Here is the nearest paved road, about {m} m away.",
+      "steep": "This is the steepest ground near you, about {m} m away.",
+      "house": "And back to your plot, low and close, with the planned house on it."
+    },
+    "tower": {
+      "antenna": "This is your {h} m tower. Let me fly round the antenna.",
+      "seen": "{town}, {km} km away, is in sight of the antenna.",
+      "hidden": "{town}, {km} km away, is hidden behind the terrain: no line of sight.",
+      "back": "Back to the tower. Try another site or another height!"
+    }
+  },
+  "crew": {
+    "join": "Join the crew",
+    "joinTitle": "Join the VEX crew",
+    "joinLead": "Pick a call sign and a destination. Your crew card tracks your missions, raises your rank and unlocks gear for VEX.",
+    "new": "New crew member",
+    "haveCode": "I have a crew code",
+    "callSign": "Call sign",
+    "callSignHint": "e.g. Falcon 7",
+    "callSignHelp": "A nickname, 2-20 characters. Please don't use your full real name.",
+    "role": "Your role",
+    "roles": {
+      "explorer": "Explorer",
+      "engineer": "Engineer",
+      "scientist": "Scientist",
+      "landowner": "Landowner"
+    },
+    "destTitle": "Dream destination",
+    "dest": {
+      "moon": "The Moon",
+      "mars": "Mars"
+    },
+    "code": "Crew code",
+    "start": "Start my mission 🚀",
+    "restore": "Restore my card",
+    "badName": "Choose a call sign of 2-20 letters or numbers.",
+    "badCode": "That crew code doesn't look right. Copy it again from your other device.",
+    "privacy": "No password and no account: your crew card stays in this browser only and is never sent anywhere. A crew code carries it to another device.",
+    "cardTitle": "Your crew card",
+    "rank": {
+      "cadet": "Cadet",
+      "pilot": "Drone pilot",
+      "commander": "Commander",
+      "director": "Mission director"
+    },
+    "progress": "{done} of {total} missions done",
+    "nextRank": "{rank} in {n} more",
+    "accTitle": "VEX's gear (unlocks with missions)",
+    "acc": {
+      "none": "None",
+      "helmet": "Space helmet",
+      "flag": "Oman flag",
+      "star": "Gold star",
+      "gold": "Gold rotors"
+    },
+    "locked": "after mission {n}",
+    "missions": "See my missions",
+    "copyCode": "Copy my crew code",
+    "leave": "Leave the crew",
+    "leaveConfirm": "Delete your crew card from this browser? Your missions stay.",
+    "welcome": "Welcome aboard, {name}! Next stop: {dest}. Let's start with a mission!",
+    "welcomeBack": "Welcome back, {name}! Your card is restored.",
+    "hello": "Welcome back, {rank} {name}!"
   }
 }

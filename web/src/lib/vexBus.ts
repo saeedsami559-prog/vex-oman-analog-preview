@@ -27,7 +27,10 @@ export type VexEvent =
   | { type: 'point'; target: string }
   | { type: 'page' }
   | { type: 'hide' }
-  | { type: 'progress'; ev: ProgressEvent };
+  | { type: 'progress'; ev: ProgressEvent }
+  | { type: 'say'; text: string; ms?: number }
+  | { type: 'present'; lines: { text: string; target?: string }[] }
+  | { type: 'stopPresent' };
 
 const bus = new EventTarget();
 let current: VexPage | null = null;

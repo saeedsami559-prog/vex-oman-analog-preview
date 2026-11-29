@@ -12,7 +12,10 @@ import {
 import { distanceParts, placeLine, plainVerdict, topPercent, verdictMood } from '../../lib/landReport';
 import { parseLocation } from '../../lib/geoParse';
 import { emitVex, useVexPage } from '../../lib/vexBus';
-import DroneView, { type DroneEvent, type DroneHandle, type ScanResult, type TourPoint } from '../scout/DroneView';
+import DroneView, { type DroneEvent, type DroneHandle, type ScanResult, type Telemetry } from '../scout/DroneView';
+import DroneControls, { DroneHud } from '../scout/DroneControls';
+import { landTour } from '../../lib/tours';
+import { narrateLand } from '../../lib/narrate';
 import SafeBox from '../common/SafeBox';
 
 const M = 111320;
@@ -96,6 +99,9 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
   const [hour, setHour] = useState(15);
   const [drone3d, setDrone3d] = useState<Drone3d | null>(null);
   const [tourMsg, setTourMsg] = useState<string | null>(null);
+  const [tel, setTel] = useState<Telemetry | null>(null);
+  const [touring, setTouring] = useState(false);
+  const presented = useRef<string | null>(null);
   const [scan, setScan] = useState<{ plot: string; r: ScanResult } | null>(null);
   const [sheet, setSheet] = useState<'peek' | 'open'>('peek');
   const [copied, setCopied] = useState<'coords' | 'link' | null>(null);
@@ -191,7 +197,8 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
     if (!drone3d || !cell || drone3d.id !== cell.id || !plotXZ || autoScan.current === plotKey) return;
     const id = window.setTimeout(() => {
       autoScan.current = plotKey;
-      drone.current?.tour([{ x: plotXZ.x, z: plotXZ.z, label: t('land.tour.plot'), agl: 110 }]);
+      drone.current?.tour([{ x: plotXZ.x, z: plotXZ.z, label: t('tour.land.arrive'), agl: 70, orbit: 90, hold: 9 }]);
+      setTouring(true);
       setTourMsg(t('lc.flying'));
     }, 900);
     return () => window.clearTimeout(id);
@@ -204,26 +211,25 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
   const checkText = (c: Check) => {
     const vars = { ...c.vars };
     // "<0.1 km" reads "less than 100 m"
+    if (c.key === 'access' && c.code === 'paved' && vars.km === '<0.1') return t('lc.pavedNext');
     for (const k of ['km', 'tkm']) if (vars[k] === '<0.1') vars[k] = t('lc.lt100km');
     return t(`land.check.${c.key}.${c.code}`, vars);
   };
 
   const startTour = () => {
     if (!report || !cell || !plotXZ) return;
-    const pts: TourPoint[] = [{ x: plotXZ.x, z: plotXZ.z, label: t('land.tour.plot'), agl: 110 }];
-    for (const p of report.pois) {
-      const c = pixelCentre(cell, p.row, p.col);
-      pts.push({ x: c.x, z: c.z, label: t(`land.tour.${p.kind}`), agl: 160 });
-    }
-    pts.push({ x: plotXZ.x, z: plotXZ.z + 70, label: t('land.tour.house'), agl: 45 });
+    const pois = report.pois.map((p) => ({ kind: p.kind, m: p.m, ...pixelCentre(cell, p.row, p.col) }));
+    const pts = landTour(plotXZ, pois, drone3d?.buildings ?? null, (k, v) => t(k, v));
     autoScan.current = plotKey;
     drone.current?.tour(pts);
+    setTouring(true);
     setTourMsg(t('land.tour.start'));
     droneBox.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
   const onEvent = (e: DroneEvent) => {
-    if (e.type === 'tour') setTourMsg(e.label);
+    if (e.type === 'tour') { setTourMsg(e.label); emitVex({ type: 'say', text: e.label }); }
     if (e.type === 'tourDone') {
+      setTouring(false);
       const r = drone.current?.scan();
       if (r) setScan({ plot: plotKey, r });
       setTourMsg(t('land.tour.done'));
@@ -261,6 +267,35 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
       window.setTimeout(() => setCopied(null), 1800);
     } catch { /* clipboard blocked: the text is visible on the page */ }
   };
+
+  // VEX presents the report: verdict, place, score, the checks (problems first) and the drone scan
+  const presentReport = () => {
+    if (!report || !plot) return;
+    const where = report.where.at
+      ? t('lc.say.at', { place: [lang === 'ar' ? report.where.at[1] ?? report.where.at[0] : report.where.at[0], report.where.gov ? (lang === 'ar' ? report.where.gov.ar : report.where.gov.en) : null].filter(Boolean).join(lang === 'ar' ? '، ' : ', ') })
+      : report.where.from ? t('lc.say.from', { km: fmt(report.where.from.km, report.where.from.km < 10 ? 1 : 0), town: lang === 'ar' ? report.where.from.town[1] ?? report.where.from.town[0] : report.where.from.town[0] }) : '';
+    const s0 = scan && scan.plot === plotKey ? scan.r : null;
+    emitVex({
+      type: 'present',
+      lines: narrateLand({
+        verdict: t(`lc.verdict.${report.verdict.key}`),
+        where,
+        scoreLine: t('lc.say.score', { top: num(report.top) }),
+        checks: report.checks.map((c) => ({ key: c.key, level: c.level, label: t(`land.checks.${c.key}`), text: checkText(c) })),
+        scan: s0 ? t('lc.say.scan', { pct: num(Math.round(s0.safe * 100)), r: num(Math.round(s0.radiusM)) }) : null,
+        okIntro: t('lc.say.ok'),
+        outro: t('lc.say.outro'),
+      }),
+    });
+  };
+  // present it once per plot, when the report is ready
+  useEffect(() => {
+    if (!report || !plot || presented.current === plotKey) return;
+    presented.current = plotKey;
+    const id = window.setTimeout(presentReport, 1200);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [report, plotKey]);
 
   // the assistant's view of this plot (numbers only, no personal data)
   const vexData = report && plot ? {
@@ -404,7 +439,8 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
 
               <div className="land-actions no-print">
                 <button type="button" className="btn primary" onClick={() => emitVex({ type: 'open', question: t('vex.chips.land') })}>{t('lc.askVex')}</button>
-                <button type="button" className="btn ghost" onClick={startTour} disabled={!drone3d}>{t('land.drone.tour')}</button>
+                <button type="button" className="btn ghost" onClick={() => presentReport()}>{t('lc.present')}</button>
+                <button type="button" className="btn ghost" onClick={startTour} disabled={!drone3d}>{t('dc.tour')}</button>
                 <button type="button" className="btn ghost" onClick={() => window.print()}>{t('land.print')}</button>
                 <button type="button" className="btn ghost" onClick={() => void copy('link')}>{copied === 'link' ? t('lc.copied') : t('land.share')}</button>
               </div>
@@ -426,6 +462,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
           </div>
           {tourMsg && <p className="land-tour-msg" role="status">{tourMsg}</p>}
           <div className="land-drone-view">
+            <DroneHud tel={tel} />
             {drone3d && drone3d.id === cell.id && data ? (
               <SafeBox key={cell.id} fallback={<p className="center-msg">{t('scout.viewFail')}</p>}>
                 <DroneView
@@ -446,12 +483,15 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
                   house={house}
                   hour={hour}
                   celebrate={report.verdict.key === 'great' ? plotKey : null}
-                  onTelemetry={() => undefined}
+                  onTelemetry={(x) => { setTel(x); if (!x.auto && touring) setTouring(false); }}
                   onEvent={onEvent}
                 />
               </SafeBox>
             ) : <p className="center-msg">{t('common.loading')}</p>}
           </div>
+          <DroneControls drone={drone} tel={tel} onTour={startTour} touring={touring} extra={
+            <button type="button" className="btn ghost" onClick={() => { const r = drone.current?.scan(); if (r) { setScan({ plot: plotKey, r }); emitVex({ type: 'say', text: t('lc.scanText', { pct: num(Math.round(r.safe * 100)), r: num(Math.round(r.radiusM)), deg: SAFE_DEG, mean: num(r.meanSlope, 1) }) }); } }}>{t('scout.scan')}</button>
+          } />
           <p className="small muted">{t('lc.droneNote')}</p>
         </section>
       )}

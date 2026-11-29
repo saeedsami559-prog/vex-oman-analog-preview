@@ -9,6 +9,8 @@ import { loadLog } from '../../lib/missionLog';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { initPet, petDrop, petHome, petPickUp, petPoke, petStep, petTravel, type PetMode, type PetState } from '../../lib/vexPet';
 import { nextChatter, pageKeyOf, pickLine } from '../../lib/vexTalk';
+import { lineMs } from '../../lib/narrate';
+import { loadCrew, rankOf, type Accessory, type Crew } from '../../lib/crew';
 
 /**
  * VEX, the drone guide: a small SVG drone with a screen face that lives in a corner of every page.
@@ -104,15 +106,34 @@ function FaceSvg({ face, blink, eye }: { face: Face; blink: boolean; eye: [numbe
   return <g className="vex-face">{eyes}{mouth}</g>;
 }
 
-function DroneSvg({ face, blink, eye }: { face: Face; blink: boolean; eye: [number, number] }) {
+/** Accessories VEX wears once the visitor's crew has finished enough missions (lib/crew.ts). */
+function AccessorySvg({ acc }: { acc: Accessory }) {
+  if (acc === 'helmet') return <path d="M11 44 a25 25 0 0 1 50 0" fill="rgba(180,220,255,0.16)" stroke="rgba(210,235,255,0.8)" strokeWidth="1.4" />;
+  if (acc === 'flag') {
+    // Oman's flag on the antenna: red band at the hoist, white, red and green stripes
+    return (
+      <g>
+        <path d="M36 15 V3" stroke="var(--vex-body-2)" strokeWidth="1.2" />
+        <rect x="36" y="3" width="3" height="8" fill="#db161b" />
+        <rect x="39" y="3" width="9" height="2.7" fill="#ffffff" />
+        <rect x="39" y="5.7" width="9" height="2.6" fill="#db161b" />
+        <rect x="39" y="8.3" width="9" height="2.7" fill="#008000" />
+      </g>
+    );
+  }
+  if (acc === 'star') return <path d="M36 8 l2 4.2 4.6 .6 -3.4 3.2 .9 4.6 -4.1 -2.3 -4.1 2.3 .9 -4.6 -3.4 -3.2 4.6 -.6z" fill="#fde047" stroke="#ca8a04" strokeWidth=".6" />;
+  return null;
+}
+
+export function DroneSvg({ face, blink, eye, acc = 'none' }: { face: Face; blink: boolean; eye: [number, number]; acc?: Accessory }) {
   return (
     <svg className="vex-svg" viewBox="0 0 72 72" aria-hidden="true">
       {/* arms and rotors */}
       <g className="vex-arms" stroke="var(--vex-body-2)" strokeWidth="3" strokeLinecap="round">
         <path d="M14 22 L22 26 M58 22 L50 26" />
       </g>
-      <g className="vex-rotor l"><ellipse cx="12" cy="18" rx="10" ry="2.4" /></g>
-      <g className="vex-rotor r"><ellipse cx="60" cy="18" rx="10" ry="2.4" /></g>
+      <g className={`vex-rotor l ${acc === 'gold' ? 'gold' : ''}`}><ellipse cx="12" cy="18" rx="10" ry="2.4" /></g>
+      <g className={`vex-rotor r ${acc === 'gold' ? 'gold' : ''}`}><ellipse cx="60" cy="18" rx="10" ry="2.4" /></g>
       <circle cx="12" cy="19.5" r="2" fill="var(--vex-body-2)" />
       <circle cx="60" cy="19.5" r="2" fill="var(--vex-body-2)" />
       {/* body and screen */}
@@ -123,6 +144,7 @@ function DroneSvg({ face, blink, eye }: { face: Face; blink: boolean; eye: [numb
       <path d="M36 22 v-5" stroke="var(--vex-body-2)" strokeWidth="2" />
       <circle className="vex-led" cx="36" cy="15" r="2.6" />
       <path d="M24 58 l-3 6 M48 58 l3 6" stroke="var(--vex-body-2)" strokeWidth="2.4" strokeLinecap="round" />
+      <AccessorySvg acc={acc} />
     </svg>
   );
 }
@@ -162,6 +184,13 @@ export default function VexBuddy() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const sayTimer = useRef(0);
+  const [crew, setCrew] = useState<Crew | null>(loadCrew);
+  useEffect(() => {
+    const h = () => setCrew(loadCrew());
+    window.addEventListener('vex-crew', h);
+    window.addEventListener('storage', h);
+    return () => { window.removeEventListener('vex-crew', h); window.removeEventListener('storage', h); };
+  }, []);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -240,7 +269,7 @@ export default function VexBuddy() {
   }, [ui, play]);
 
   // fly to an element on the page, point at it, come back
-  const pointAt = useCallback((target: string) => {
+  const pointAt = useCallback((target: string, ms = 4200) => {
     const el = document.querySelector<HTMLElement>(`[data-vex="${target}"]`);
     if (!el) return;
     el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
@@ -250,7 +279,7 @@ export default function VexBuddy() {
       const y = Math.min(window.innerHeight - 90, Math.max(70, r.top - 20));
       setFly({ x, y });
       el.classList.add('vex-highlight');
-      window.setTimeout(() => { setFly(null); el.classList.remove('vex-highlight'); }, 4200);
+      window.setTimeout(() => { setFly((f) => (f && f.x === x && f.y === y ? null : f)); el.classList.remove('vex-highlight'); }, ms);
     }, reduced ? 0 : 450);
   }, [dir, reduced]);
 
@@ -490,6 +519,72 @@ export default function VexBuddy() {
     return () => window.clearTimeout(id);
   }, [ui, chat, say, line, t]);
 
+  // speech is typed out letter by letter, like a little terminal on VEX's screen
+  const [typed, setTyped] = useState(0);
+  useEffect(() => {
+    if (!toast) return;
+    if (reduced) { setTyped(toast.length); return; }
+    setTyped(0);
+    const id = window.setInterval(() => setTyped((n) => { if (n >= toast.length) { window.clearInterval(id); return n; } return n + 2; }), 28);
+    return () => window.clearInterval(id);
+  }, [toast, reduced]);
+
+  // VEX presents a report: one line after another, flying to the part of the page each line is about
+  const present = useRef<{ lines: { text: string; target?: string }[]; i: number; timer: number; still?: boolean } | null>(null);
+  // if the visitor scrolls or touches the page during a presentation, VEX keeps talking but stops moving the page
+  useEffect(() => {
+    const mine = () => { if (present.current) present.current.still = true; };
+    for (const ev of ['wheel', 'touchmove', 'keydown']) window.addEventListener(ev, mine, { passive: true });
+    return () => { for (const ev of ['wheel', 'touchmove', 'keydown']) window.removeEventListener(ev, mine); };
+  }, []);
+  const [presenting, setPresenting] = useState(false);
+  const stopPresent = useCallback(() => {
+    if (present.current) window.clearTimeout(present.current.timer);
+    present.current = null;
+    setPresenting(false);
+  }, []);
+  const nextLine = useCallback(() => {
+    const p = present.current;
+    if (!p) return;
+    if (p.i >= p.lines.length) { stopPresent(); return; }
+    const l = p.lines[p.i++];
+    const ms = lineMs(l.text);
+    if (l.target && !p.still) pointAt(l.target, ms - 300);
+    say(l.text, ms);
+    p.timer = window.setTimeout(nextLine, ms + 250);
+  }, [say, pointAt, stopPresent]);
+  useEffect(() => onVex((e) => {
+    if (e.type === 'say') { if (!present.current) say(e.text, e.ms ?? lineMs(e.text)); }
+    else if (e.type === 'stopPresent') stopPresent();
+    else if (e.type === 'present') {
+      stopPresent();
+      if (ui !== 'open') saveUi('open');
+      setChat(false);
+      present.current = { lines: e.lines, i: 0, timer: 0 };
+      setPresenting(true);
+      nextLine();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [say, stopPresent, nextLine, ui]);
+  useEffect(() => { if (chat) stopPresent(); }, [chat, stopPresent]);
+
+  // greet the crew member by call sign: once per visit, and when they join
+  const greeted = useRef(false);
+  useEffect(() => {
+    if (!crew || ui !== 'open') return;
+    let first = false;
+    try { first = sessionStorage.getItem('vex-greeted') !== '1'; sessionStorage.setItem('vex-greeted', '1'); } catch { first = !greeted.current; }
+    if (!first && greeted.current) return;
+    greeted.current = true;
+    if (!first) return;
+    const id = window.setTimeout(() => {
+      say(t('crew.hello', { rank: t(`crew.rank.${rankOf(doneCount(missionsNow.current))}`), name: crew.callSign }), 5000);
+      actOut('happy', true);
+    }, 1500);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [crew?.callSign]);
+
   // carry VEX with the mouse or a finger; shake it and it gets dizzy
   const suppressClick = useRef(false);
   const onDown = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -543,7 +638,7 @@ export default function VexBuddy() {
   if (ui === 'min') {
     return (
       <button type="button" className="vex-min no-print" onClick={() => saveUi('open')} aria-label={t('vex.show')}>
-        <DroneSvg face="idle" blink={blink} eye={[0, 0]} />
+        <DroneSvg face="idle" blink={blink} eye={[0, 0]} acc={crew?.accessory ?? 'none'} />
       </button>
     );
   }
@@ -626,11 +721,14 @@ export default function VexBuddy() {
         </section>
       )}
       <div className={`vex-dock ${petOn ? 'roaming' : ''}`}>
-        <div className={`vex-body pet-${petOn ? petMode : 'dock'} ${petOn && below ? 'below' : ''} ${petOn && leftSide ? 'left' : ''}`} ref={bodyRef}>
+        <div
+          className={`vex-body pet-${petOn ? petMode : fly ? 'point' : 'dock'} ${(petOn && below) || (fly && fly.y < 140) ? 'below' : ''} ${(petOn && leftSide) || (fly && fly.x < 260) ? 'left' : ''} ${presenting ? 'presenting' : ''}`}
+          ref={bodyRef}
+          style={fly ? { position: 'fixed', left: fly.x, top: fly.y, zIndex: 1200, transition: reduced ? 'none' : 'left 0.6s ease, top 0.6s ease' } : undefined}
+        >
         <button
           type="button"
           className={`vex-bot face-${shownFace} ${act} ${busy ? 'busy' : ''} ${fly ? 'flying' : ''}`}
-          style={fly ? { position: 'fixed', left: fly.x, top: fly.y } : undefined}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
@@ -643,7 +741,7 @@ export default function VexBuddy() {
           aria-expanded={chat}
           aria-label={chat ? t('vex.close') : t('vex.open')}
         >
-          <DroneSvg face={shownFace} blink={blink} eye={eye} />
+          <DroneSvg face={shownFace} blink={blink} eye={eye} acc={crew?.accessory ?? 'none'} />
           {sparkle > 0 && !reduced && (
             <span className="vex-sparkles" key={sparkle} aria-hidden="true">
               {[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ ['--i' as string]: i }} />)}
@@ -653,7 +751,7 @@ export default function VexBuddy() {
           {petOn && petMode === 'sleep' && <span className="vex-zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>}
         </button>
         {!chat && unread > 0 && <span className="vex-badge" aria-hidden="true">{unread}</span>}
-        {!chat && <span className={`vex-bubble ${toast ? 'show' : ''}`} aria-hidden={!toast} role={toast ? 'status' : undefined}>{toast ?? t('vex.bubble')}</span>}
+        {!chat && <span className={`vex-bubble ${toast ? 'show' : ''}`} aria-hidden={!toast} role={toast ? 'status' : undefined}>{toast ? toast.slice(0, typed) : t('vex.bubble')}{toast && typed < toast.length && <i className="vex-caret" aria-hidden="true" />}{presenting && toast && <button type="button" className="vex-skip" onClick={(e) => { e.stopPropagation(); stopPresent(); setToast(null); }}>{t('vex.skip')}</button>}</span>}
         </div>
         <button type="button" className="vex-hide" onClick={() => { setChat(false); saveUi('min'); }} aria-label={t('vex.minimise')} title={t('vex.minimise')}>–</button>
       </div>

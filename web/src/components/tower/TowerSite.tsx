@@ -9,7 +9,9 @@ import { cellAt, landChecks, loadLandCell, locate, plotFeatures, pointsOfInteres
 import { parseLocation } from '../../lib/geoParse';
 import { horizonKm, shareInSight, type ViewshedInput } from '../../lib/viewshed';
 import { emitVex, useVexPage } from '../../lib/vexBus';
-import DroneView, { type DroneHandle } from '../scout/DroneView';
+import DroneView, { type DroneEvent, type DroneHandle, type Telemetry } from '../scout/DroneView';
+import DroneControls, { DroneHud } from '../scout/DroneControls';
+import { towerTour } from '../../lib/tours';
 import SafeBox from '../common/SafeBox';
 import { cellBounds } from '../land/LandCheck';
 
@@ -57,6 +59,9 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
   const worker = useRef<Worker | null>(null);
   const job = useRef(0);
   const drone = useRef<DroneHandle>(null);
+  const [tel, setTel] = useState<Telemetry | null>(null);
+  const [touring, setTouring] = useState(false);
+  const presented = useRef('');
 
   useEffect(() => {
     const la = Number(params.get('lat')), lo = Number(params.get('lon')), hh = Number(params.get('h'));
@@ -135,8 +140,10 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
       bld = shareInSight(mask.data, n, pts);
     }
     const towns = (places?.towns ?? []).map((tw) => ({ tw, p: locate(cell, tw[2], tw[3]) })).filter(({ p }) => Math.abs(p.x) < size / 2 && Math.abs(p.z) < size / 2);
-    const townSeen = towns.filter(({ p }) => { const [c, r] = toPx(p.x, p.z); return mask.data[Math.round(r) * n + Math.round(c)] === 1; });
-    return { areaKm2, cellKm2: (size * size) / 1e6, bld, towns: towns.length, townSeen: townSeen.map(({ tw }) => (lang === 'ar' ? tw[1] ?? tw[0] : tw[0])) };
+    const vis = ({ p }: { p: { x: number; z: number } }) => { const [c, r] = toPx(p.x, p.z); return mask.data[Math.round(r) * n + Math.round(c)] === 1; };
+    const named = (l: typeof towns) => l.map(({ tw, p }) => ({ name: lang === 'ar' ? tw[1] ?? tw[0] : tw[0], x: p.x, z: p.z }));
+    const seenL = named(towns.filter(vis)), hiddenL = named(towns.filter((x) => !vis(x)));
+    return { areaKm2, cellKm2: (size * size) / 1e6, bld, towns: towns.length, townSeen: seenL.map((x) => x.name), seenL, hiddenL };
   }, [mask, key, cell, hm, places, lang]);
 
   const reported = useRef('');
@@ -153,6 +160,34 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
     const id = window.setTimeout(() => drone.current?.setAltitude(250), 1200);
     return () => window.clearTimeout(id);
   }, [hm, tower]);
+  const startTour = () => {
+    if (!stats || !tower) return;
+    drone.current?.tour(towerTour(tower, stats.seenL, stats.hiddenL, (k, v) => t(k, v)));
+    setTouring(true);
+  };
+  const onEvent = (e: DroneEvent) => {
+    if (e.type === 'tour') emitVex({ type: 'say', text: e.label });
+    if (e.type === 'tourDone') setTouring(false);
+  };
+  // VEX presents the coverage: what the tower sees, what it misses, and the site checks
+  const presentTower = () => {
+    if (!stats || !site) return;
+    const lines = [
+      { text: t('tw.say.area', { h: num(h), km2: num(stats.areaKm2, 1), pct: num(Math.round((stats.areaKm2 / stats.cellKm2) * 100)) }), target: 'tower-map' },
+      { text: stats.bld.total ? t('tw.say.bld', { pct: num(Math.round((stats.bld.seen / stats.bld.total) * 100)), seen: num(stats.bld.seen), total: num(stats.bld.total) }) : t('tw.say.noBld'), target: 'tower-report' },
+      { text: stats.townSeen.length ? t('tw.say.towns', { n: num(stats.townSeen.length), list: stats.townSeen.slice(0, 4).join(lang === 'ar' ? '، ' : ', ') }) : t('tw.say.noTowns'), target: 'tower-report' },
+      ...(checks ?? []).filter((c) => c.level !== 'ok').map((c) => ({ text: `${t(`land.checks.${c.key}`)} ${checkText(c)}`, target: 'tower-report' })),
+      { text: t('tw.say.outro') },
+    ];
+    emitVex({ type: 'present', lines });
+  };
+  useEffect(() => {
+    if (!stats || !checks || presented.current === key) return;
+    presented.current = key;
+    const id = window.setTimeout(presentTower, 900);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stats, checks, key]);
   const droneMask = useMemo(() => (mask && mask.key === key ? { data: mask.data, n: mask.n } : null), [mask, key]);
 
   const submit = () => {
@@ -162,6 +197,7 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
   };
   const checkText = (c: Check) => {
     const vars = { ...c.vars };
+    if (c.key === 'access' && c.code === 'paved' && vars.km === '<0.1') return t('lc.pavedNext');
     for (const k of ['km', 'tkm']) if (vars[k] === '<0.1') vars[k] = t('lc.lt100km');
     return t(`land.check.${c.key}.${c.code}`, vars);
   };
@@ -234,6 +270,11 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
                 </ul>
               )}
               <p className="small note">{t('tw.label')}</p>
+              <div className="land-actions no-print">
+                <button type="button" className="btn ghost" onClick={presentTower}>{t('lc.present')}</button>
+                <button type="button" className="btn ghost" onClick={() => { startTour(); document.querySelector('.land-drone')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>{t('dc.tour')}</button>
+                <button type="button" className="btn ghost" onClick={() => emitVex({ type: 'open', question: t('vex.chips.tower') })}>{t('lc.askVex')}</button>
+              </div>
               <p className="small muted">{t('tw.method', { k: '4/3', rh: TARGET_H })}</p>
             </>
           )}
@@ -244,6 +285,7 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
         <section className="panel land-drone" data-vex="drone">
           <div className="land-drone-bar"><h2>{t('tw.droneTitle')}</h2></div>
           <div className="land-drone-view">
+            <DroneHud tel={tel} />
             <SafeBox key={cell.id} fallback={<p className="center-msg">{t('scout.viewFail')}</p>}>
               <DroneView
                 key={cell.id}
@@ -261,10 +303,12 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
                 tower={tower}
                 mask={droneMask}
                 hour={16}
-                onTelemetry={() => undefined}
+                onTelemetry={(x) => { setTel(x); if (!x.auto && touring) setTouring(false); }}
+                onEvent={onEvent}
               />
             </SafeBox>
           </div>
+          <DroneControls drone={drone} tel={tel} onTour={startTour} touring={touring} />
           <p className="small muted">{t('tw.droneNote')}</p>
         </section>
       )}
