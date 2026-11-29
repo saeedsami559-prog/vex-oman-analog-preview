@@ -1994,3 +1994,13 @@ html[data-theme='light'] { --vex-body: #ffffff; --vex-body-2: #8592a6; }
 .sun-card .sw { display: inline-block; width: 12px; height: 4px; border-radius: 2px; vertical-align: middle; margin-inline-end: 4px; }
 .plot-area input { width: 80px; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; }
 @media (max-width: 640px) { .ls-steps { grid-template-columns: 1fr; } .ls-steps li { flex-direction: row; text-align: start; gap: 8px; } .ls-cards { grid-template-columns: 1fr; } }
+
+/* ---------- Tower siting: best sites, network, height curve, profile ---------- */
+.tb-list, .tb-blind { list-style: none; margin: 6px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tb-list li, .tb-blind li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: 0.88rem; }
+.tb-list li > span:nth-child(2), .tb-blind li > span:first-child { flex: 1 1 140px; }
+.tb-n { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fde047; font-weight: 800; flex: 0 0 auto; }
+.best-label { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fde047 !important; font-weight: 800; font-size: 13px; }
+.best-label::before { display: none; }
+.tw-curve, .tw-profile { margin: 6px 0 12px; }
+.tw-curve svg, .tw-profile svg { width: 100%; max-width: 360px; height: auto; display: block; }

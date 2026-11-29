@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleMarker, ImageOverlay, MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { CircleMarker, ImageOverlay, MapContainer, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useSearchParams } from 'react-router-dom';
 import { useI18n } from '../../i18n';
 import { loadBuildings, loadHeightmap, slopeField, useCellLayers, useScoutGrid, type ScoutCell } from '../../lib/scout';
 import { usePlaces } from '../../lib/places';
-import { cellAt, landChecks, loadLandCell, locate, plotFeatures, pointsOfInterest, wadiDistance, type Check } from '../../lib/land';
+import { cellAt, landChecks, loadLandCell, locate, plotFeatures, pointsOfInterest, toLatLonCell, wadiDistance, type Check } from '../../lib/land';
 import { parseLocation } from '../../lib/geoParse';
-import { horizonKm, shareInSight, type ViewshedInput } from '../../lib/viewshed';
+import { horizonKm, shareInSight } from '../../lib/viewshed';
 import { emitVex, useVexPage } from '../../lib/vexBus';
 import DroneView, { type DroneEvent, type DroneHandle, type Telemetry } from '../scout/DroneView';
 import DroneControls, { DroneHud } from '../scout/DroneControls';
 import { towerTour } from '../../lib/tours';
+import { HeightCurve, ProfileChart, TowerStart } from './TowerExtras';
+import { losProfile } from '../../lib/viewshed';
 import SafeBox from '../common/SafeBox';
 import { cellBounds } from '../land/LandCheck';
 import OmanGrid, { gridColor, ZoomToCell } from '../land/OmanGrid';
@@ -72,6 +74,21 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
   const [checks, setChecks] = useState<Check[] | null>(null);
   const worker = useRef<Worker | null>(null);
   const job = useRef(0);
+  const pending = useRef(new Map<number, (d: unknown) => void>());
+  /** Send a job to the worker and wait for its answer (viewshed, best sites or the height curve). */
+  const runJob = useCallback(<T,>(msg: Record<string, unknown>): Promise<T> => {
+    if (!worker.current) {
+      worker.current = new Worker(new URL('./towerWorker.ts', import.meta.url), { type: 'module' });
+      worker.current.onmessage = (e: MessageEvent<{ id: number }>) => { const f = pending.current.get(e.data.id); pending.current.delete(e.data.id); f?.(e.data); };
+    }
+    const id = ++job.current;
+    return new Promise<T>((res) => { pending.current.set(id, res as (d: unknown) => void); worker.current!.postMessage({ ...msg, id }); });
+  }, []);
+  const [extra, setExtra] = useState<{ lat: number; lon: number; mask: Uint8Array | null } | null>(null);
+  const [best, setBest] = useState<{ lat: number; lon: number; pct: number }[] | null>(null);
+  const [bestBusy, setBestBusy] = useState(false);
+  const [curve, setCurve] = useState<{ key: string; pts: { h: number; share: number }[] } | null>(null);
+  const [profileOf, setProfileOf] = useState<string | null>(null);
   const drone = useRef<DroneHandle>(null);
   const [tel, setTel] = useState<Telemetry | null>(null);
   const [touring, setTouring] = useState(false);
@@ -106,25 +123,67 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
   const xz = useMemo(() => (cell && site ? locate(cell, site[0], site[1]) : null), [cell, site]);
   const key = site && cell ? `${cell.id}|${site.join(',')}|${h}` : '';
 
+  const size = cell?.heightmap ? cell.heightmap.size_km * 1000 : 0;
+  const toPx = useCallback((x: number, z: number): [number, number] => (hm ? [(x + size / 2) / (size / hm.px) - 0.5, (z + size / 2) / (size / hm.px) - 0.5] : [0, 0]), [hm, size]);
+  const pxToLatLon = useCallback((col: number, row: number): [number, number] => {
+    const res = size / (hm?.px ?? 1);
+    return toLatLonCell(cell!, -size / 2 + (col + 0.5) * res, -size / 2 + (row + 0.5) * res);
+  }, [cell, hm, size]);
+  // buildings per pixel: what the tower should see
+  const weights = useMemo(() => {
+    if (!hm || !hm.buildings || hm.id !== cell?.id) return null;
+    const w = new Float32Array(hm.px * hm.px);
+    for (let i = 0; i < hm.buildings.length / 6; i++) {
+      const [c, r] = toPx(hm.buildings[i * 6], hm.buildings[i * 6 + 1]);
+      const ci = Math.round(c), ri = Math.round(r);
+      if (ci >= 0 && ri >= 0 && ci < hm.px && ri < hm.px) w[ri * hm.px + ci] += 1;
+    }
+    return w;
+  }, [hm, cell, toPx]);
+
   // the viewshed, in a Web Worker so the page stays smooth
   useEffect(() => {
     if (!hm || !cell || !xz || hm.id !== cell.id || mask?.key === key) return;
-    const size = cell.heightmap!.size_km * 1000;
     const res = size / hm.px;
-    const input: ViewshedInput & { id: number } = {
-      id: ++job.current, heights: hm.heights, n: hm.px, res,
-      col: (xz.x + size / 2) / res - 0.5, row: (xz.z + size / 2) / res - 0.5, towerH: h, targetH: TARGET_H,
-    };
-    if (!worker.current) worker.current = new Worker(new URL('./towerWorker.ts', import.meta.url), { type: 'module' });
-    const w = worker.current;
+    const [col, row] = toPx(xz.x, xz.z);
+    let alive = true;
     setBusy(true);
-    w.onmessage = (e: MessageEvent<{ id: number; mask: Uint8Array }>) => {
-      if (e.data.id !== job.current) return;
-      setMask({ data: e.data.mask, n: hm.px, key });
+    void runJob<{ mask: Uint8Array }>({ kind: 'view', heights: hm.heights, n: hm.px, res, col, row, towerH: h, targetH: TARGET_H }).then((d) => {
+      if (!alive) return;
+      setMask({ data: d.mask, n: hm.px, key });
       setBusy(false);
-    };
-    w.postMessage(input);
-  }, [hm, cell, xz, h, key, mask]);
+    });
+    return () => { alive = false; };
+  }, [hm, cell, xz, h, key, mask, runJob, size, toPx]);
+
+  // the second tower of a small network (same cell, same height)
+  useEffect(() => {
+    if (!extra || extra.mask || !hm || !cell) return;
+    const p = locate(cell, extra.lat, extra.lon);
+    const [col, row] = toPx(p.x, p.z);
+    void runJob<{ mask: Uint8Array }>({ kind: 'view', heights: hm.heights, n: hm.px, res: size / hm.px, col, row, towerH: h, targetH: TARGET_H }).then((d) => setExtra((e) => (e && !e.mask ? { ...e, mask: d.mask } : e)));
+  }, [extra, hm, cell, h, runJob, size, toPx]);
+  useEffect(() => { setExtra(null); setBest(null); setProfileOf(null); }, [key]);
+
+  // coverage at several heights, for the chart
+  useEffect(() => {
+    if (!hm || !weights || !xz || !mask || mask.key !== key || curve?.key === key) return;
+    const [col, row] = toPx(xz.x, xz.z);
+    void runJob<{ curve: { h: number; share: number }[] }>({ kind: 'curve', heights: hm.heights, n: hm.px, res: size / hm.px, col, row, weights, heightsM: [15, 30, 45, 60, 80, 100] })
+      .then((d) => setCurve({ key, pts: d.curve }));
+  }, [hm, weights, xz, mask, key, curve, runJob, size, toPx]);
+
+  /** Search the cell for the best sites; with `second`, look for the site that adds the most buildings to the first tower. */
+  const findBest = async (second: boolean) => {
+    if (!hm || !weights || !cell) return;
+    setBestBusy(true);
+    const already = second && mask ? mask.data : null;
+    const d = await runJob<{ sites: { col: number; row: number; score: number }[] }>({ kind: 'best', heights: hm.heights, n: hm.px, res: size / hm.px, towerH: h, weights, already });
+    const total = weights.reduce((a, b) => a + b, 0) || 1;
+    setBest(d.sites.map((x) => { const [la, lo] = pxToLatLon(x.col, x.row); return { lat: la, lon: lo, pct: Math.round((x.score / total) * 100) }; }));
+    setBestBusy(false);
+    emitVex({ type: 'say', text: d.sites.length ? t(second ? 'tb.saySecond' : 'tb.say', { n: num(d.sites.length), pct: num(Math.round((d.sites[0].score / total) * 100)) }) : t('tb.none') });
+  };
 
   // road access and flood check at the tower site (same rules as "Check my land")
   useEffect(() => {
@@ -140,8 +199,17 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
     return () => { alive = false; };
   }, [cell, site, places, cellLayers]);
 
+  // the network's coverage: the first tower, plus the second one when there is one
+  const union = useMemo(() => {
+    if (!mask || mask.key !== key) return null;
+    if (!extra?.mask) return mask;
+    const u = new Uint8Array(mask.data.length);
+    for (let i = 0; i < u.length; i++) u[i] = mask.data[i] | extra.mask[i];
+    return { ...mask, data: u };
+  }, [mask, key, extra]);
   const stats = useMemo(() => {
-    if (!mask || mask.key !== key || !cell || !hm) return null;
+    if (!union || !cell || !hm) return null;
+    const mask = union;
     const n = mask.n, size = cell.heightmap!.size_km * 1000, res = size / n;
     let seen = 0;
     for (let i = 0; i < mask.data.length; i++) seen += mask.data[i];
@@ -158,7 +226,7 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
     const named = (l: typeof towns) => l.map(({ tw, p }) => ({ name: lang === 'ar' ? tw[1] ?? tw[0] : tw[0], x: p.x, z: p.z }));
     const seenL = named(towns.filter(vis)), hiddenL = named(towns.filter((x) => !vis(x)));
     return { areaKm2, cellKm2: (size * size) / 1e6, bld, towns: towns.length, townSeen: seenL.map((x) => x.name), seenL, hiddenL };
-  }, [mask, key, cell, hm, places, lang]);
+  }, [union, cell, hm, places, lang]);
 
   const reported = useRef('');
   useEffect(() => {
@@ -166,7 +234,7 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
     reported.current = key;
     emitVex({ type: 'progress', ev: { type: 'tower', bldPct: Math.round((stats.bld.seen / stats.bld.total) * 100) } });
   }, [stats, key]);
-  const overlay = useMemo(() => (mask && mask.key === key ? maskUrl(mask.data, mask.n) : null), [mask, key]);
+  const overlay = useMemo(() => (union ? maskUrl(union.data, union.n) : null), [union]);
   const tower = useMemo(() => (xz ? { x: xz.x, z: xz.z, h } : null), [xz, h]);
   // lift the drone above the tower so the coverage reads at a glance
   useEffect(() => {
@@ -202,7 +270,14 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stats, checks, key]);
-  const droneMask = useMemo(() => (mask && mask.key === key ? { data: mask.data, n: mask.n } : null), [mask, key]);
+  const droneMask = useMemo(() => (union ? { data: union.data, n: union.n } : null), [union]);
+  // the cross-section from the tower to a chosen town
+  const profile = useMemo(() => {
+    if (!profileOf || !stats || !hm || !xz) return null;
+    const town = [...stats.seenL, ...stats.hiddenL].find((x) => x.name === profileOf);
+    if (!town) return null;
+    return { name: town.name, p: losProfile({ heights: hm.heights, n: hm.px, res: size / hm.px, from: toPx(xz.x, xz.z), to: toPx(town.x, town.z), towerH: h, targetH: TARGET_H }) };
+  }, [profileOf, stats, hm, xz, size, toPx, h]);
 
   const submit = () => {
     const p = parseLocation(text);
@@ -259,13 +334,19 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
             <FlyTo to={site} />
             {overlay && cell && <ImageOverlay url={overlay} bounds={cellBounds(cell)} opacity={0.8} />}
             {site && <CircleMarker center={site} radius={8} interactive={false} pathOptions={{ color: '#fff', weight: 2, fillColor: '#e5484d', fillOpacity: 1 }} />}
+            {extra && <CircleMarker center={[extra.lat, extra.lon]} radius={8} interactive={false} pathOptions={{ color: '#fff', weight: 2, fillColor: '#a855f7', fillOpacity: 1 }} />}
+            {best?.map((b, i) => (
+              <CircleMarker key={`${b.lat},${b.lon}`} center={[b.lat, b.lon]} radius={11} pathOptions={{ color: '#fde047', weight: 3, fillColor: '#0b0f17', fillOpacity: 0.8 }} eventHandlers={{ click: (e) => { e.originalEvent.stopPropagation(); } }} bubblingMouseEvents={false}>
+                <Tooltip permanent direction="center" className="best-label">{i + 1}</Tooltip>
+              </CircleMarker>
+            ))}
           </MapContainer>
           <p className="small muted grid-legend"><span className="grid-ramp" aria-hidden="true" /> {t('grid.bldLegend')}</p>
           <p className="small muted">{t('tw.mapHint')}</p>
         </section>
 
         <aside className="panel lc-report tw-report" data-vex="tower-report" aria-live="polite">
-          {!site && <p className="muted">{t('tw.empty')}</p>}
+          {!site && <TowerStart onPick={pick} />}
           {site && grid && !cell && <p className="warn-text">{t('land.outside')}</p>}
           {site && cell && (busy || !stats) && <p className="muted">{t('tw.computing')}</p>}
           {stats && site && (
@@ -286,6 +367,47 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
                   ))}
                 </ul>
               )}
+              {extra && <p className="small note">🟣 {t('tb.network')} <button type="button" className="linkish" onClick={() => setExtra(null)}>{t('tb.removeSecond')}</button></p>}
+
+              <h3 className="land-sub">{t('tb.title')}</h3>
+              <div className="land-actions no-print">
+                <button type="button" className="btn small primary" disabled={bestBusy || !weights} onClick={() => void findBest(false)}>🔍 {bestBusy ? t('tb.searching') : t('tb.find')}</button>
+                {stats.hiddenL.length > 0 && !extra && <button type="button" className="btn small ghost" disabled={bestBusy || !weights} onClick={() => void findBest(true)}>➕ {t('tb.second')}</button>}
+              </div>
+              {best && (
+                <ol className="tb-list" data-vex="tower-best">
+                  {best.map((b, i) => (
+                    <li key={`${b.lat},${b.lon}`}>
+                      <span className="tb-n">{i + 1}</span>
+                      <span>{t('tb.site', { pct: num(b.pct) })}<small className="muted" dir="ltr"> {b.lat.toFixed(4)}, {b.lon.toFixed(4)}</small></span>
+                      <button type="button" className="btn tiny" onClick={() => pick(b.lat, b.lon)}>{t('tb.place')}</button>
+                      {site && !extra && <button type="button" className="btn tiny ghost" onClick={() => { setExtra({ lat: b.lat, lon: b.lon, mask: null }); setBest(null); }}>{t('tb.addSecond')}</button>}
+                    </li>
+                  ))}
+                </ol>
+              )}
+
+              {curve && curve.key === key && (
+                <>
+                  <h3 className="land-sub">{t('tc.title')}</h3>
+                  <HeightCurve curve={curve.pts} current={h} onPick={(hh) => { setH(hh); if (site) setParams({ tab: 'tower', lat: site[0].toFixed(5), lon: site[1].toFixed(5), h: String(hh) }, { replace: true }); }} />
+                </>
+              )}
+
+              {stats.hiddenL.length > 0 && (
+                <>
+                  <h3 className="land-sub">{t('tbs.title', { n: num(stats.hiddenL.length) })}</h3>
+                  <ul className="tb-blind">
+                    {[...stats.hiddenL].sort((a, b) => Math.hypot(a.x - (xz?.x ?? 0), a.z - (xz?.z ?? 0)) - Math.hypot(b.x - (xz?.x ?? 0), b.z - (xz?.z ?? 0))).slice(0, 6).map((x) => (
+                      <li key={x.name}><span>{x.name}</span> <small className="muted">{num(Math.hypot(x.x - (xz?.x ?? 0), x.z - (xz?.z ?? 0)) / 1000, 1)} {t('land.unit.km')}</small>
+                        <button type="button" className="btn tiny ghost" onClick={() => setProfileOf(x.name)}>{t('tbs.profile')}</button></li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {stats.seenL.length > 0 && !profile && <p className="small"><button type="button" className="linkish" onClick={() => setProfileOf(stats.seenL[0].name)}>{t('tbs.profileSeen', { name: stats.seenL[0].name })}</button></p>}
+              {profile && <ProfileChart p={profile.p} name={profile.name} />}
+
               <p className="small note">{t('tw.label')}</p>
               <div className="land-actions no-print">
                 <button type="button" className="btn ghost" onClick={presentTower}>{t('lc.present')}</button>

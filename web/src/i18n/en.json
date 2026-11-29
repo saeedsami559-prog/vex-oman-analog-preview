@@ -1780,5 +1780,45 @@
     "toggle": "Where rainwater runs",
     "note": "Blue: channels that collect water from at least 1 km² (NASADEM drainage). Dashed line: the route rain falling on the plot would take downhill. It shows where water goes, not how much or how deep.",
     "say": "Rain on your plot runs downhill along the dashed blue line, about {km}, and the blue channels are where water collects after storms."
+  },
+  "ts": {
+    "s1": "Place a tower",
+    "s1d": "Tap the map, or try one of the places below.",
+    "s2": "Find the best site",
+    "s2d": "VEX searches the cell for the spot that sees the most buildings.",
+    "s3": "Plan the network",
+    "s3d": "Add a second tower for what the first one misses.",
+    "examples": "Try a place:",
+    "tryHere": "Place a tower here"
+  },
+  "tb": {
+    "title": "Best sites in this cell",
+    "find": "Find the best sites",
+    "searching": "Searching the cell…",
+    "second": "Find a second tower for what is hidden",
+    "site": "Sees {pct}% of the cell's buildings",
+    "place": "Place the tower here",
+    "addSecond": "Add as second tower",
+    "network": "Two-tower network: the coverage, buildings and towns above count both towers.",
+    "removeSecond": "Remove the second tower",
+    "say": "I tried sites all over this cell. The best of {n} sees {pct}% of its buildings: look for the numbered circles on the map!",
+    "saySecond": "A second tower at the best of these {n} sites would add {pct}% of the cell's buildings to your network.",
+    "none": "I could not find a better site in this cell."
+  },
+  "tc": {
+    "title": "Height and coverage",
+    "label": "Share of the cell's buildings in sight at each tower height",
+    "caption": "Share of the cell's buildings in sight for each height at this site. Tap a point to use that height."
+  },
+  "tbs": {
+    "title": "Not in sight ({n} towns and villages)",
+    "profile": "Profile",
+    "profileSeen": "See the ground profile to {name}"
+  },
+  "tp": {
+    "label": "Ground profile from the tower to {name}",
+    "clear": "{name} ({km} km) is in sight: the line from the antenna clears the ground.",
+    "blocked": "{name} ({km} km) is hidden: the ground blocks the line {at} km from the tower.",
+    "note": "Earth curve included; line of sight only."
   }
 }
