@@ -206,7 +206,7 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
     page: 'scout-tower',
     data: stats && site ? {
       tower: { lat: +site[0].toFixed(5), lon: +site[1].toFixed(5), height_m: h, receiver_height_m: TARGET_H },
-      coverage_km2: +stats.areaKm2.toFixed(1), cell_km2: +stats.cellKm2.toFixed(0),
+      area_in_sight_km2: +stats.areaKm2.toFixed(1), whole_cell_area_km2_for_comparison: +stats.cellKm2.toFixed(0), share_of_cell_in_sight_pct: Math.round((stats.areaKm2 / stats.cellKm2) * 100),
       buildings_in_sight: stats.bld, towns_in_sight: stats.townSeen, towns_in_cell: stats.towns,
       smooth_earth_horizon_km: +horizonKm(h, TARGET_H).toFixed(1),
       site_checks: (checks ?? []).map((c) => ({ topic: c.key, level: c.level, finding: checkText(c) })),

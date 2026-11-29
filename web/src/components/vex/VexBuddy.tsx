@@ -342,9 +342,11 @@ export default function VexBuddy() {
     saveMissions(state);
     if (!completed.length) return;
     const name = t(`missions.${completed[0]}.title`);
-    actOut('excited', true);
-    setToast(t('missions.done', { name }));
-    window.setTimeout(() => setToast(null), 6000);
+    // celebrate a moment later, so the mood of an answer (say, worried about a wadi) shows first
+    window.setTimeout(() => {
+      actOut('excited', true);
+      if (!present.current) { setToast(t('missions.done', { name })); window.setTimeout(() => setToast(null), 6000); }
+    }, 2600);
     // a local browser notification, only if the visitor allowed it and the tab is in the background
     try {
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.hidden) {
