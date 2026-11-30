@@ -19,6 +19,7 @@ import SafeBox from '../common/SafeBox';
 import { cellBounds } from '../land/LandCheck';
 import OmanGrid, { gridColor, ZoomToCell } from '../land/OmanGrid';
 import OmanRadar from '../scout/OmanRadar';
+import { NasaBar, NasaMapLayers, nasaInitial, type NasaState } from '../scout/NasaLayers';
 import { InspectToggle, LayerBar, MapClick, ProbeCard, useLayerUrl } from '../scout/LayerBar';
 import { probeAt, type MapLayer } from '../../lib/mapLayers';
 import ShareButton, { type ShareSpec } from '../common/ShareCard';
@@ -95,6 +96,8 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
   const [tel, setTel] = useState<Telemetry | null>(null);
   const [touring, setTouring] = useState(false);
   const [layer, setLayer] = useState<MapLayer>('satellite');
+  const [nasa, setNasa] = useState<NasaState>(nasaInitial);
+  const onSwipe = useCallback((v: number) => setNasa((n) => ({ ...n, swipe: v })), []);
   const [showSight, setShowSight] = useState(true);
   const [inspect, setInspect] = useState(false);
   const [probe, setProbe] = useState<[number, number] | null>(null);
@@ -399,13 +402,14 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
           </div>
           {msg && <p className="small warn-text" role="status">{msg}</p>}
           <MapContainer center={site ?? [23.3, 57.6]} zoom={site ? 11 : 7} minZoom={5} maxZoom={17} scrollWheelZoom className="land-leaflet">
+            <NasaMapLayers s={nasa} onSwipe={onSwipe} />
             <TileLayer url={ESRI} attribution="Imagery © Esri, Maxar, Earthstar Geographics" maxZoom={18} />
-            {grid && <OmanGrid cells={grid.cells} cellDeg={grid.method.cell_deg} valueOf={bldOf} label={t('grid.bldLabel')} places={places} />}
+            {grid && nasa.mode === 'off' && <OmanGrid cells={grid.cells} cellDeg={grid.method.cell_deg} valueOf={bldOf} label={t('grid.bldLabel')} places={places} />}
             {grid && <ZoomToCell cell={radarCell} cellDeg={grid.method.cell_deg} />}
             <MapClick inspect={inspect} onPick={pick} onProbe={(la, lo) => setProbe([la, lo])} />
             <FlyTo to={site} />
-            {layerUrl && cell && <ImageOverlay url={layerUrl} bounds={cellBounds(cell)} opacity={1} zIndex={1} />}
-            {showSight && overlay && cell && <ImageOverlay url={overlay} bounds={cellBounds(cell)} opacity={0.85} zIndex={3} />}
+            {nasa.mode === 'off' && layerUrl && cell && <ImageOverlay url={layerUrl} bounds={cellBounds(cell)} opacity={1} zIndex={1} />}
+            {showSight && (nasa.mode === 'off' || nasa.mode === 'lights') && overlay && cell && <ImageOverlay url={overlay} bounds={cellBounds(cell)} opacity={0.85} zIndex={3} />}
             {cell && site && <Rectangle bounds={cellBounds(cell)} interactive={false} pathOptions={{ color: '#7fd8ff', weight: 2, fill: false, dashArray: '6 6' }} />}
             {site && <Marker position={site} icon={TOWER_ICON} draggable eventHandlers={{ dragend: (e) => { const ll = (e.target as L.Marker).getLatLng(); pick(ll.lat, ll.lng); } }} />}
             {probe && <CircleMarker center={probe} radius={7} interactive={false} pathOptions={{ color: '#0b0f17', weight: 2, fillColor: '#fff', fillOpacity: 1 }} />}
@@ -431,6 +435,7 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
               </div>
             } />
           )}
+          <NasaBar s={nasa} set={setNasa} at={site} />
           {site && cell && (
             <div className="probe-row">
               <InspectToggle on={inspect} onChange={(v) => { setInspect(v); if (!v) setProbe(null); }} />

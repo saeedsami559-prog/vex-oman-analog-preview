@@ -1914,5 +1914,27 @@
     "drop": "Over {km} km the Earth's curve lowers the ground by {m} m (dashed line).",
     "horizon": "A {h} m tower sees a 2 m person on flat ground up to {km} km.",
     "how": "The tower page repeats this along about 1,200 lines from the antenna over the real NASADEM terrain (refraction k = 4/3)."
+  },
+  "nasa": {
+    "title": "NASA live layers",
+    "off": "Off",
+    "today": "Today (MODIS)",
+    "rain": "Rain (IMERG)",
+    "lights": "Night lights",
+    "past": "⏳ Time machine",
+    "prev": "Previous day",
+    "next": "Next day",
+    "year": "Landsat year:",
+    "swipe": "Move the divider",
+    "nowTag": "Today",
+    "mmh": "mm/h",
+    "rainFind": "When did it last rain here?",
+    "rainBusy": "Searching NASA IMERG…",
+    "rainFound": "NASA's GPM IMERG saw rain here on {day} ({n} days ago), up to {mmh} mm/h on that day's average. Try the flood simulation to see where such water goes.",
+    "rainNone": "NASA's GPM IMERG saw no rain at this spot in the last {n} days.",
+    "todayNote": "The whole region as MODIS saw it on this day; clouds are real, try another day if they hide the ground.",
+    "rainNote": "Daily average rain rate from GPM IMERG; no colour = no significant rain.",
+    "lightsNote": "Lights at night show where people live and work: where a tower or services are needed.",
+    "pastNote": "Drag the divider on the map: left is the Landsat mosaic of {year}, right is today's imagery. See how the town and its farms have grown."
   }
 }

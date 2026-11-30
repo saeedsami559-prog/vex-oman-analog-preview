@@ -24,6 +24,7 @@ import { LandStart, loadCompare, PlotCompare, saveCompare, SunCard } from './Lan
 import { downstreamPath } from '../../lib/plotTools';
 import { toLatLonCell, drainAt } from '../../lib/land';
 import OmanRadar from '../scout/OmanRadar';
+import { NasaBar, NasaMapLayers, nasaInitial, type NasaState } from '../scout/NasaLayers';
 import { InspectToggle, LayerBar, MapClick, ProbeCard, useLayerUrl } from '../scout/LayerBar';
 import { probeAt, type MapLayer } from '../../lib/mapLayers';
 import { describePlace } from '../../lib/places';
@@ -116,6 +117,8 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
   const [hour, setHour] = useState(15);
   const [drone3d, setDrone3d] = useState<Drone3d | null>(null);
   const [layer, setLayer] = useState<MapLayer>('satellite');
+  const [nasa, setNasa] = useState<NasaState>(nasaInitial);
+  const onSwipe = useCallback((v: number) => setNasa((n) => ({ ...n, swipe: v })), []);
   const [inspect, setInspect] = useState(false);
   const [probe, setProbe] = useState<[number, number] | null>(null);
   const [tourMsg, setTourMsg] = useState<string | null>(null);
@@ -443,15 +446,16 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
           </form>
           {findMsg && <p className="small warn-text" role="status">{findMsg}</p>}
           <MapContainer center={plot ?? [23.3, 57.6]} zoom={plot ? 15 : 7} minZoom={5} maxZoom={18} scrollWheelZoom className="land-leaflet">
+            <NasaMapLayers s={nasa} onSwipe={onSwipe} />
             <TileLayer url={ESRI} attribution="Imagery © Esri, Maxar, Earthstar Geographics" maxZoom={18} />
-            {grid && <OmanGrid cells={grid.cells} cellDeg={grid.method.cell_deg} valueOf={builtOf} label={t('grid.builtLabel')} places={places} />}
+            {grid && nasa.mode === 'off' && <OmanGrid cells={grid.cells} cellDeg={grid.method.cell_deg} valueOf={builtOf} label={t('grid.builtLabel')} places={places} />}
             {grid && <ZoomToCell cell={radarCell} cellDeg={grid.method.cell_deg} />}
             <MapClick inspect={inspect} onPick={pick} onProbe={(la, lo) => setProbe([la, lo])} />
             {probe && <CircleMarker center={probe} radius={7} interactive={false} pathOptions={{ color: '#0b0f17', weight: 2, fillColor: '#fff', fillOpacity: 1 }} />}
             <FlyTo to={plot} />
             <Resize />
-            {layerUrl && cell && <ImageOverlay url={layerUrl} bounds={cellBounds(cell)} opacity={1} zIndex={1} />}
-            {showAi && overlay && cell && <ImageOverlay url={overlay} bounds={cellBounds(cell)} opacity={0.75} zIndex={2} />}
+            {nasa.mode === 'off' && layerUrl && cell && <ImageOverlay url={layerUrl} bounds={cellBounds(cell)} opacity={1} zIndex={1} />}
+            {nasa.mode === 'off' && showAi && overlay && cell && <ImageOverlay url={overlay} bounds={cellBounds(cell)} opacity={0.75} zIndex={2} />}
             {plot && <CircleMarker center={plot} radius={7} interactive={false} pathOptions={{ color: '#fff', weight: 2, fillColor: '#ff8a3d', fillOpacity: 1 }} />}
             {showRain && rainUrl && cell && <ImageOverlay url={rainUrl} bounds={cellBounds(cell)} opacity={0.85} zIndex={3} />}
             {flood?.url && cell && <ImageOverlay url={flood.url} bounds={cellBounds(cell)} opacity={1} zIndex={4} />}
@@ -471,6 +475,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
           </div>
           {showRain && <p className="small note">{t('rain.note')}</p>}
           {floodIn && <FloodSim key={plotKey} heights={floodIn.heights} n={floodIn.n} res={floodIn.res} water={floodIn.water} plotPx={floodIn.plotPx} onChange={setFlood} />}
+          <NasaBar s={nasa} set={setNasa} at={plot} />
           {layerInput && <LayerBar value={layer} onChange={setLayer} hasCover={!!drone3d?.layers} />}
           {layerInput && (
             <div className="probe-row">
