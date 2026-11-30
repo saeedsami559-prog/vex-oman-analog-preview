@@ -138,7 +138,7 @@ interface Props {
   /** A new value bursts four-point sparkles over the view (an excellent land verdict). */
   celebrate?: string | null;
   /** A 0/1 mask over the cell (row 0 = north), drawn in cyan on the ground: the tower's coverage. */
-  mask?: { data: Uint8Array; n: number } | null;
+  mask?: { data: Uint8Array; n: number; color?: [number, number, number]; alpha?: number } | null;
   /** A telecom tower to draw (cell metres, height in metres). */
   tower?: { x: number; z: number; h: number } | null;
   onTelemetry: (t: Telemetry) => void;
@@ -215,7 +215,7 @@ uniform sampler2D uTex; uniform vec3 uScan; uniform float uScanT;
 uniform sampler2D uDetail; uniform vec4 uDet; uniform float uDetOn;
 uniform sampler2D uDetail2; uniform vec4 uDet2; uniform float uDet2On;
 uniform vec3 uTexel; uniform float uHalf; uniform float uContour; uniform float uSatOk; uniform float uEx;
-uniform sampler2D uMask; uniform float uMaskOn;
+uniform sampler2D uMask; uniform float uMaskOn; uniform vec3 uMaskCol; uniform float uMaskA;
 // value noise for fine ground detail near the camera (gravel, scrub, small stones) where imagery is too coarse
 float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p){
@@ -321,7 +321,7 @@ void main(){
   if (uMaskOn > 0.5) {
     // an overlay over the whole cell (the tower's line-of-sight coverage): cyan where it sees
     float m = texture2D(uMask, vXZ / (2.0 * uHalf) + 0.5).r;
-    col = mix(col, vec3(0.15, 0.85, 1.0), m * 0.38);
+    col = mix(col, uMaskCol, m * uMaskA);
   }
   if (uScanT >= 0.0) {
     float d = distance(vXZ, uScan.xz);
@@ -609,7 +609,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
   houseRef.current = house;
   const towerRef = useRef(tower);
   towerRef.current = tower;
-  const maskSet = useRef<((m: { data: Uint8Array; n: number } | null | undefined) => void) | null>(null);
+  const maskSet = useRef<((m: Props['mask']) => void) | null>(null);
   const maskNow = useRef(mask);
   maskNow.current = mask;
   useEffect(() => { maskSet.current?.(mask); }, [mask]);
@@ -1136,7 +1136,10 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
       gl.bindTexture(gl.TEXTURE_2D, maskTex);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       const px2 = new Uint8Array(m.data.length);
-      for (let i = 0; i < m.data.length; i++) px2[i] = m.data[i] ? 255 : 0;
+      for (let i = 0; i < m.data.length; i++) px2[i] = m.data[i] === 1 ? 255 : m.data[i];
+      const mc = m.color ?? [0.15, 0.85, 1.0];
+      gl.uniform3f(U('uMaskCol'), mc[0], mc[1], mc[2]);
+      gl.uniform1f(U('uMaskA'), m.alpha ?? 0.38);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, m.n, m.n, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, px2);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);

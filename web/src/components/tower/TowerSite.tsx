@@ -21,6 +21,8 @@ import OmanGrid, { gridColor, ZoomToCell } from '../land/OmanGrid';
 import OmanRadar from '../scout/OmanRadar';
 import { InspectToggle, LayerBar, MapClick, ProbeCard, useLayerUrl } from '../scout/LayerBar';
 import { probeAt, type MapLayer } from '../../lib/mapLayers';
+import ShareButton, { type ShareSpec } from '../common/ShareCard';
+import LosExplainer from './LosExplainer';
 import { describePlace } from '../../lib/places';
 import { loadBuildingsIndex, type BuildingsIndex } from '../../lib/scout';
 
@@ -97,6 +99,11 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
   const [inspect, setInspect] = useState(false);
   const [probe, setProbe] = useState<[number, number] | null>(null);
   const [hDraft, setHDraft] = useState<number | null>(null);
+  // "Beat VEX": VEX finds its best site in secret; the visitor tries to match it
+  type Pt = { lat: number; lon: number; pct: number };
+  const [chal, setChal] = useState<{ h: number; vex: Pt; mine: Pt | null; tries: number; revealed: boolean; won: boolean } | null>(null);
+  const [chalBusy, setChalBusy] = useState(false);
+  const counted = useRef<string>('');
   const presented = useRef('');
 
   useEffect(() => {
@@ -202,6 +209,26 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
     emitVex({ type: 'say', text: d.sites.length ? t(second ? 'tb.saySecond' : 'tb.say', { n: num(d.sites.length), pct: num(Math.round((d.sites[0].score / total) * 100)) }) : t('tb.none') });
   };
 
+  const startChallenge = async () => {
+    if (!hm || !weights || !cell) return;
+    setChalBusy(true);
+    const d = await runJob<{ sites: { col: number; row: number; score: number }[] }>({ kind: 'best', heights: hm.heights, n: hm.px, res: size / hm.px, towerH: h, weights, already: null });
+    setChalBusy(false);
+    if (!d.sites.length) return;
+    const total = weights.reduce((a, b) => a + b, 0) || 1;
+    const [la, lo] = pxToLatLon(d.sites[0].col, d.sites[0].row);
+    counted.current = key;
+    setBest(null);
+    setExtra(null);
+    setChal({ h, vex: { lat: la, lon: lo, pct: Math.round((d.sites[0].score / total) * 100) }, mine: null, tries: 0, revealed: false, won: false });
+    emitVex({ type: 'say', text: t('ch.sayStart', { h: num(h) }) });
+  };
+  const finishChallenge = useCallback((won: boolean) => {
+    setChal((c) => (c ? { ...c, revealed: true, won } : c));
+    emitVex({ type: 'progress', ev: { type: 'challenge', won } });
+    if (won) emitVex({ type: 'mood', mood: 'excited', sparkle: true });
+  }, []);
+
   // road access and flood check at the tower site (same rules as "Check my land")
   useEffect(() => {
     if (!cell || !site || !places) { setChecks(null); return; }
@@ -244,6 +271,19 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
     const seenL = named(towns.filter(vis)), hiddenL = named(towns.filter((x) => !vis(x)));
     return { areaKm2, cellKm2: (size * size) / 1e6, bld, towns: towns.length, townSeen: seenL.map((x) => x.name), seenL, hiddenL };
   }, [union, cell, hm, places, lang]);
+
+  // count each new placement during the challenge (same height only, so it stays fair)
+  useEffect(() => {
+    if (!chal || chal.revealed || !stats || !site || counted.current === key || h !== chal.h || !stats.bld.total || extra) return;
+    counted.current = key;
+    const pct = Math.round((stats.bld.seen / stats.bld.total) * 100);
+    const mine = !chal.mine || pct > chal.mine.pct ? { lat: site[0], lon: site[1], pct } : chal.mine;
+    setChal({ ...chal, tries: chal.tries + 1, mine });
+    if (pct >= chal.vex.pct) {
+      emitVex({ type: 'say', text: t('ch.sayWin', { pct: num(pct), vex: num(chal.vex.pct) }) });
+      finishChallenge(true);
+    }
+  }, [chal, stats, site, key, h, extra, finishChallenge, t, num]);
 
   const reported = useRef('');
   useEffect(() => {
@@ -371,6 +411,11 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
             {probe && <CircleMarker center={probe} radius={7} interactive={false} pathOptions={{ color: '#0b0f17', weight: 2, fillColor: '#fff', fillOpacity: 1 }} />}
             {probe && site && <Polyline positions={[site, probe]} interactive={false} pathOptions={{ color: probeInfo?.seen ? '#22c55e' : '#ef4444', weight: 2, dashArray: '5 5' }} />}
             {extra && <CircleMarker center={[extra.lat, extra.lon]} radius={8} interactive={false} pathOptions={{ color: '#fff', weight: 2, fillColor: '#a855f7', fillOpacity: 1 }} />}
+            {chal?.revealed && (
+              <CircleMarker center={[chal.vex.lat, chal.vex.lon]} radius={12} pathOptions={{ color: '#fde047', weight: 3, fillColor: '#a855f7', fillOpacity: 0.9 }} bubblingMouseEvents={false}>
+                <Tooltip permanent direction="top" className="best-label">VEX {num(chal.vex.pct)}%</Tooltip>
+              </CircleMarker>
+            )}
             {best?.map((b, i) => (
               <CircleMarker key={`${b.lat},${b.lon}`} center={[b.lat, b.lon]} radius={11} pathOptions={{ color: '#fde047', weight: 3, fillColor: '#0b0f17', fillOpacity: 0.8 }} eventHandlers={{ click: (e) => { e.originalEvent.stopPropagation(); } }} bubblingMouseEvents={false}>
                 <Tooltip permanent direction="center" className="best-label">{i + 1}</Tooltip>
@@ -429,9 +474,29 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
 
               <h3 className="land-sub">{t('tb.title')}</h3>
               <div className="land-actions no-print">
-                <button type="button" className="btn small primary" disabled={bestBusy || !weights} onClick={() => void findBest(false)}>🔍 {bestBusy ? t('tb.searching') : t('tb.find')}</button>
-                {stats.hiddenL.length > 0 && !extra && <button type="button" className="btn small ghost" disabled={bestBusy || !weights} onClick={() => void findBest(true)}>➕ {t('tb.second')}</button>}
+                <button type="button" className="btn small primary" disabled={bestBusy || !weights || (!!chal && !chal.revealed)} onClick={() => void findBest(false)}>🔍 {bestBusy ? t('tb.searching') : t('tb.find')}</button>
+                {stats.hiddenL.length > 0 && !extra && <button type="button" className="btn small ghost" disabled={bestBusy || !weights || (!!chal && !chal.revealed)} onClick={() => void findBest(true)}>➕ {t('tb.second')}</button>}
               </div>
+              {!chal && <button type="button" className="btn small ghost chal-btn" disabled={chalBusy || !weights} onClick={() => void startChallenge()}>🏆 {chalBusy ? t('tb.searching') : t('ch.start')}</button>}
+              {chal && (
+                <div className={`chal-card ${chal.revealed ? (chal.won ? 'won' : 'lost') : ''}`} data-vex="challenge" role="status">
+                  <b>🏆 {t('ch.title')}</b>
+                  <p className="small">{chal.revealed ? (chal.won ? t('ch.won', { pct: num(chal.mine?.pct ?? 0), vex: num(chal.vex.pct) }) : t('ch.lost', { pct: num(chal.mine?.pct ?? 0), vex: num(chal.vex.pct) })) : t('ch.how', { h: num(chal.h) })}</p>
+                  <div className="chal-score">
+                    <span>{t('ch.you')}: <b>{chal.mine ? `${num(chal.mine.pct)}%` : '–'}</b></span>
+                    <span>VEX: <b>{chal.revealed ? `${num(chal.vex.pct)}%` : '??'}</b></span>
+                    <span>{t('ch.tries')}: <b>{num(chal.tries)}</b></span>
+                  </div>
+                  {h !== chal.h && !chal.revealed && <p className="small warn-text">{t('ch.height', { h: num(chal.h) })}</p>}
+                  <div className="land-actions">
+                    {!chal.revealed && <button type="button" className="btn tiny" onClick={() => finishChallenge(!!chal.mine && chal.mine.pct >= chal.vex.pct)}>{t('ch.reveal')}</button>}
+                    {chal.revealed && <button type="button" className="btn tiny" onClick={() => pick(chal.vex.lat, chal.vex.lon)}>{t('tb.place')}</button>}
+                    {chal.mine && <button type="button" className="btn tiny ghost" onClick={() => pick(chal.mine!.lat, chal.mine!.lon)}>{t('ch.backMine')}</button>}
+                    <button type="button" className="btn tiny ghost" onClick={() => setChal(null)}>{t('ch.end')}</button>
+                  </div>
+                  <p className="small muted">{t('ch.note')}</p>
+                </div>
+              )}
               {best && (
                 <ol className="tb-list" data-vex="tower-best">
                   {best.map((b, i) => (
@@ -469,6 +534,21 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
               <p className="small note">{t('tw.label')}</p>
               <div className="land-actions no-print">
                 <button type="button" className="btn ghost" onClick={presentTower}>{t('lc.present')}</button>
+                <ShareButton spec={(): ShareSpec | null => (hm && union && xz && site ? {
+                  title: t('sh.towerTitle', { h: num(h) }),
+                  subtitle: `${site[0].toFixed(4)}, ${site[1].toFixed(4)}${extra ? ` · ${t('sh.twoTowers')}` : ''}`,
+                  stats: [
+                    { label: t('tw.area'), value: `${num(stats.areaKm2, 1)} ${t('land.unit.km2')}` },
+                    { label: t('tw.buildings'), value: stats.bld.total ? `${num(Math.round((stats.bld.seen / stats.bld.total) * 100))}%` : '–' },
+                    { label: t('tw.towns'), value: `${num(stats.townSeen.length)} / ${num(stats.towns)}` },
+                    { label: t('tw.horizon'), value: `${num(horizonKm(h, TARGET_H), 1)} ${t('land.unit.km')}` },
+                  ],
+                  note: t('sh.noteTower'),
+                  terrain: { heights: hm.heights, slope: hm.slope, n: hm.px, res: hm.resM },
+                  overlay: { data: union.data, n: union.n, rgb: [40, 210, 255] },
+                  markers: [{ c: toPx(xz.x, xz.z)[0], r: toPx(xz.x, xz.z)[1], color: '#e5484d' }, ...(extra ? (() => { const e = locate(cell!, extra.lat, extra.lon); const [c, r] = toPx(e.x, e.z); return [{ c, r, color: '#a855f7' }]; })() : [])],
+                  url: window.location.href, fileName: 'vex-tower.png',
+                } : null)} />
                 <button type="button" className="btn ghost" onClick={() => { startTour(); document.querySelector('.land-drone')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>{t('dc.tour')}</button>
                 <button type="button" className="btn ghost" onClick={() => emitVex({ type: 'open', question: t('vex.chips.tower') })}>{t('lc.askVex')}</button>
               </div>
@@ -523,6 +603,11 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
           <p className="small muted">{t('tw.droneNote')}</p>
         </section>
       )}
+
+      <details className="panel lx-panel">
+        <summary><b>📐 {t('lx.title')}</b></summary>
+        <LosExplainer />
+      </details>
     </div>
   );
 }

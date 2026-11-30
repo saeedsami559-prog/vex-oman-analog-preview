@@ -1530,6 +1530,14 @@
     "ask": {
       "title": "Ask VEX",
       "how": "Ask VEX a question and get an answer."
+    },
+    "beatVex": {
+      "title": "Beat VEX",
+      "how": "Find a tower site as good as VEX's best."
+    },
+    "floodSim": {
+      "title": "Flood watcher",
+      "how": "Raise the water to 5 m in the flash-flood simulation."
     }
   },
   "notice": {
@@ -1849,5 +1857,62 @@
     "hint": "Turn on 🔎 and tap the map to read any point.",
     "drag": "Drag 📡 on the map to move the tower; the coverage updates when you let go.",
     "slider": "Tower height"
+  },
+  "fl": {
+    "toggle": "Simulate a flash flood",
+    "play": "Raise the water",
+    "pause": "Pause",
+    "level": "Water above the wadi beds",
+    "area": "Ground under water in this cell: {km2} km².",
+    "plotWet": "Your plot is under water from {h} m: it sits only {h} m above the nearest wadi bed.",
+    "plotDry": "Your plot stays dry so far: it sits {h} m above the nearest wadi bed.",
+    "plotNoBed": "No wadi bed drains your plot inside this cell.",
+    "vexWet": "Careful! In this simulation the water reaches your plot once it rises {lvl} m above the wadi bed.",
+    "note": "An illustration, not a forecast: HAND (height above the nearest drainage) from NASADEM at ~109 m, wadi beds where at least 40 pixels drain or Landsat saw water. Real floods depend on the rain, the soil and the channel."
+  },
+  "ch": {
+    "start": "Challenge VEX",
+    "title": "Beat VEX",
+    "how": "VEX has picked its best {h} m site in secret. Tap the map to place your tower: the share of buildings in sight counts. Can you match it?",
+    "you": "You",
+    "tries": "Tries",
+    "reveal": "Reveal VEX's site",
+    "backMine": "Back to my best",
+    "end": "End",
+    "won": "You win! Your site sees {pct}% of the buildings, VEX's {vex}%.",
+    "lost": "VEX wins this round: {vex}% against your {pct}%. Its site is the purple marker.",
+    "height": "The challenge counts at {h} m: set the height back to play.",
+    "note": "VEX searched a grid of candidate sites with the same line-of-sight rule, so a better spot between them can exist.",
+    "sayStart": "I have picked my best site for a {h} m tower, and I'm not telling! Place yours on the map.",
+    "sayWin": "Wow, {pct}% of the buildings! You matched my {vex}%."
+  },
+  "sh": {
+    "button": "Share the result",
+    "send": "Send",
+    "download": "Download",
+    "alt": "A picture of the result to share",
+    "footer": "Team VEX · NASA Space Apps 2026",
+    "scan": "Scan to open this place on the site",
+    "ok": "OK",
+    "warn": "Caution",
+    "bad": "Risk",
+    "noteLand": "First screening from satellite data (NASADEM, ESA, JRC, OSM); not a soil test or permit.",
+    "noteTower": "Line of sight over NASADEM terrain, Earth curve included; not a radio model.",
+    "twoTowers": "two towers",
+    "towerTitle": "A {h} m tower: what it sees"
+  },
+  "lx": {
+    "title": "How we compute line of sight",
+    "label": "A tower, a hill and a person, with the line of sight between them",
+    "tower": "Tower height",
+    "dist": "Distance to the person",
+    "hillH": "Hill height",
+    "hillAt": "Hill position",
+    "clear": "✓ The tower sees the person.",
+    "hill": "✕ The hill blocks the line {km} km from the tower.",
+    "curve": "✕ The Earth's curve hides the person.",
+    "drop": "Over {km} km the Earth's curve lowers the ground by {m} m (dashed line).",
+    "horizon": "A {h} m tower sees a 2 m person on flat ground up to {km} km.",
+    "how": "The tower page repeats this along about 1,200 lines from the antenna over the real NASADEM terrain (refraction k = 4/3)."
   }
 }

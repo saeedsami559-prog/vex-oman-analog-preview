@@ -27,7 +27,10 @@ describe('missions', () => {
     expect(applyEvent(emptyState(), { type: 'land', verdict: 'great' }).completed).toEqual(['goodPlot']);
     expect(applyEvent(emptyState(), { type: 'tower', bldPct: 49 }).completed).toEqual([]);
     expect(applyEvent(emptyState(), { type: 'tower', bldPct: 50 }).completed).toEqual(['tower']);
-    expect(MISSIONS.length).toBe(8);
+    expect(applyEvent(emptyState(), { type: 'challenge', won: false }).completed).toEqual([]);
+    expect(applyEvent(emptyState(), { type: 'challenge', won: true }).completed).toEqual(['beatVex']);
+    expect(applyEvent(emptyState(), { type: 'flood' }).completed).toEqual(['floodSim']);
+    expect(MISSIONS.length).toBe(10);
   });
 });
 

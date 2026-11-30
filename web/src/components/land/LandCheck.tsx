@@ -18,6 +18,8 @@ import { landTour } from '../../lib/tours';
 import { narrateLand } from '../../lib/narrate';
 import SafeBox from '../common/SafeBox';
 import OmanGrid, { gridColor, ZoomToCell } from './OmanGrid';
+import FloodSim, { type FloodOverlay } from './FloodSim';
+import ShareButton, { type ShareSpec } from '../common/ShareCard';
 import { LandStart, loadCompare, PlotCompare, saveCompare, SunCard } from './LandExtras';
 import { downstreamPath } from '../../lib/plotTools';
 import { toLatLonCell, drainAt } from '../../lib/land';
@@ -92,6 +94,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
   const { loc } = useI18n();
   const [radarCell, setRadarCell] = useState<ScoutCell | null>(null);
   const [showRain, setShowRain] = useState(false);
+  const [flood, setFlood] = useState<FloodOverlay>(null);
   const [plotArea, setPlotArea] = useState(600); // m², the plot drawn on the map
   const [inCompare, setInCompare] = useState(loadCompare);
   useEffect(() => { const h = () => setInCompare(loadCompare()); window.addEventListener('vex-compare', h); return () => window.removeEventListener('vex-compare', h); }, []);
@@ -188,6 +191,17 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
     const pts = path.map(([r, k]) => toLatLonCell(cell, -size / 2 + (k + 0.5) * step, -size / 2 + (r + 0.5) * step));
     return { pts, km: ((path.length - 1) * step) / 1000 };
   }, [data, plot, cell]);
+  // the flood simulation runs on the 256 px (~109 m) heightmap; Landsat water (128 px) is sampled onto it
+  const floodIn = useMemo(() => {
+    if (!data || !plot || !cell?.heightmap || data.cell.id !== cell.id) return null;
+    const size = cell.heightmap.size_km * 1000, step = size / 256;
+    const { x, z } = locate(cell, plot[0], plot[1]);
+    const w128 = drone3d && drone3d.id === cell.id ? drone3d.layers?.water ?? null : null;
+    let water: Uint8Array | null = null;
+    if (w128) { water = new Uint8Array(256 * 256); for (let r = 0; r < 256; r++) for (let k = 0; k < 256; k++) water[r * 256 + k] = w128[(r >> 1) * 128 + (k >> 1)]; }
+    return { heights: data.hd, n: 256, res: step, water, plotPx: [(x + size / 2) / step - 0.5, (z + size / 2) / step - 0.5] as [number, number] };
+  }, [data, plot, cell, drone3d]);
+  const droneFlood = useMemo(() => (flood ? { data: flood.data, n: flood.n, color: flood.color, alpha: flood.alpha } : null), [flood]);
   const half = Math.sqrt(Math.max(100, plotArea)) / 2;
   const overlay = useMemo(() => (data?.land ? overlayUrl(data.land) : null), [data]);
 
@@ -440,6 +454,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
             {showAi && overlay && cell && <ImageOverlay url={overlay} bounds={cellBounds(cell)} opacity={0.75} zIndex={2} />}
             {plot && <CircleMarker center={plot} radius={7} interactive={false} pathOptions={{ color: '#fff', weight: 2, fillColor: '#ff8a3d', fillOpacity: 1 }} />}
             {showRain && rainUrl && cell && <ImageOverlay url={rainUrl} bounds={cellBounds(cell)} opacity={0.85} zIndex={3} />}
+            {flood?.url && cell && <ImageOverlay url={flood.url} bounds={cellBounds(cell)} opacity={1} zIndex={4} />}
             {showRain && rainPath && rainPath.pts.length > 1 && <Polyline positions={rainPath.pts} pathOptions={{ color: '#38bdf8', weight: 4, dashArray: '8 6' }} interactive={false} />}
             {plot && <Rectangle interactive={false} bounds={[[plot[0] - half / M, plot[1] - half / (M * Math.cos((plot[0] * Math.PI) / 180))], [plot[0] + half / M, plot[1] + half / (M * Math.cos((plot[0] * Math.PI) / 180))]]} pathOptions={{ color: '#ff8a3d', weight: 2, fill: false, dashArray: '4 3' }} />}
           </MapContainer>
@@ -455,6 +470,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
             <label className="plot-area">{t('lc.area')} <input type="number" min={100} max={20000} step={50} value={plotArea} onChange={(e) => setPlotArea(Number(e.target.value) || 600)} /> {t('lc.m2')}</label>
           </div>
           {showRain && <p className="small note">{t('rain.note')}</p>}
+          {floodIn && <FloodSim key={plotKey} heights={floodIn.heights} n={floodIn.n} res={floodIn.res} water={floodIn.water} plotPx={floodIn.plotPx} onChange={setFlood} />}
           {layerInput && <LayerBar value={layer} onChange={setLayer} hasCover={!!drone3d?.layers} />}
           {layerInput && (
             <div className="probe-row">
@@ -537,6 +553,16 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
                   onClick={() => { saveCompare([...inCompare, { lat: plot[0], lon: plot[1] }]); window.setTimeout(() => document.querySelector('.land-compare')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100); }}>
                   ➕ {inCompare.some((x) => x.lat === plot[0] && x.lon === plot[1]) ? t('cmp.added') : t('cmp.add')}
                 </button>
+                <ShareButton spec={(): ShareSpec | null => (floodIn && report && plot ? {
+                  title, subtitle: `${t('lc.top')} ${num(report.top)}% · ${plot[0].toFixed(4)}, ${plot[1].toFixed(4)}`,
+                  verdict: t(`lc.verdict.${report.verdict.key}`),
+                  stats: report.checks.slice(0, 4).map((c) => ({ label: t(`land.checks.${c.key}`), value: `${{ ok: '✓', warn: '!', bad: '✕' }[c.level]} ${t(`sh.${c.level}`)}` })),
+                  note: t('sh.noteLand'),
+                  terrain: { heights: floodIn.heights, slope: new Float32Array(floodIn.n * floodIn.n), n: floodIn.n, res: floodIn.res },
+                  overlay: flood ? { data: flood.data, n: flood.n, rgb: [30, 110, 235] } : null,
+                  markers: [{ c: floodIn.plotPx[0], r: floodIn.plotPx[1], color: '#ff8a3d' }],
+                  url: window.location.href, fileName: 'vex-land.png',
+                } : null)} />
                 <button type="button" className="btn ghost" onClick={() => window.print()}>{t('land.print')}</button>
                 <button type="button" className="btn ghost" onClick={() => void copy('link')}>{copied === 'link' ? t('lc.copied') : t('land.share')}</button>
               </div>
@@ -589,6 +615,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
                   draw={drawHd}
                   layers={drone3d.layers}
                   buildings={drone3d.buildings}
+                  mask={droneFlood}
                   start={{ x: plotXZ.x, z: plotXZ.z + 400 }}
                   house={house}
                   hour={hour}

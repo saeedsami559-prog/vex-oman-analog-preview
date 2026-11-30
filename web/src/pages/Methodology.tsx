@@ -5,6 +5,7 @@ import { useDataset } from '../lib/data';
 import type { Body } from '../types';
 import ContinueExploring from '../components/common/ContinueExploring';
 import PageToc from '../components/common/PageToc';
+import LosExplainer from '../components/tower/LosExplainer';
 
 const FORMULA = `x'           = log10(x) for roughness and relief, x otherwise
 norm(x)      = clip((x' − min) / (max − min), 0, 1)   min, max = measured over all sites
@@ -147,6 +148,10 @@ export default function Methodology() {
         )}
       </section>
 
+      <section className="panel lx-panel">
+        <h2>📐 {t('lx.title')}</h2>
+        <LosExplainer />
+      </section>
       <h2>{t('methodology.limitsTitle')}</h2>
       <ul>{tl('methodology.limits').map((l) => <li key={l}>{l}</li>)}</ul>
 

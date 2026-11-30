@@ -8,7 +8,9 @@ export type ProgressEvent =
   | { type: 'land'; verdict: string }
   | { type: 'tower'; bldPct: number }
   | { type: 'site'; id: string }
-  | { type: 'answer' };
+  | { type: 'answer' }
+  | { type: 'challenge'; won: boolean }
+  | { type: 'flood' };
 
 export interface Mission {
   id: string;
@@ -31,6 +33,8 @@ export const MISSIONS: Mission[] = [
     step: (e, seen) => (e.type === 'site' && !seen.includes(`site:${e.id}`) ? { add: 1, key: `site:${e.id}` } : { add: 0 }),
   },
   { id: 'ask', icon: '💬', to: '/', goal: 1, step: (e) => ({ add: e.type === 'answer' ? 1 : 0 }) },
+  { id: 'beatVex', icon: '🏆', to: '/scout?tab=tower', goal: 1, step: (e) => ({ add: e.type === 'challenge' && e.won ? 1 : 0 }) },
+  { id: 'floodSim', icon: '🌧️', to: '/scout?tab=land', goal: 1, step: (e) => ({ add: e.type === 'flood' ? 1 : 0 }) },
 ];
 
 export interface MissionState { progress: Record<string, number>; seen: string[]; done: Record<string, number> }

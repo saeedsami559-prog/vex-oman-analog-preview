@@ -144,3 +144,25 @@ export function losProfile(o: { heights: Float32Array; n: number; res: number; f
   }
   return { pts, length: L, blockedAt };
 }
+
+/**
+ * The "how we compute" demo: a tower of `towerH` m, a person 2 m tall `distKm` away, and one hill (Gaussian,
+ * `hillH` m high, at `hillAt` of the way). Same rule as the viewshed: ground drops by d²/(2kR) with the Earth's
+ * curve, and the line of sight must clear the ground everywhere between.
+ */
+export interface LosDemo { pts: { d: number; ground: number; sight: number; flat: number }[]; length: number; blockedAt: number | null; byHill: boolean; curveDropM: number; horizonKm: number }
+export function losDemo(towerH: number, distKm: number, hillAt: number, hillH: number, targetH = 2, samples = 160): LosDemo {
+  const L = distKm * 1000, twoKR = 2 * K_REFRACTION * EARTH_R, w = L / 12;
+  const ground = (d: number) => hillH * Math.exp(-(((d - hillAt * L) / w) ** 2)) - (d * d) / twoKR;
+  const end = ground(L) + targetH;
+  const pts: { d: number; ground: number; sight: number; flat: number }[] = [];
+  let blockedAt: number | null = null;
+  for (let i = 0; i <= samples; i++) {
+    const d = (i / samples) * L, g = ground(d), s = towerH + (end - towerH) * (i / samples);
+    if (blockedAt == null && i > 0 && i < samples && g > s) blockedAt = d;
+    pts.push({ d, ground: g, sight: s, flat: -(d * d) / twoKR });
+  }
+  // the hill is to blame only if the line would clear flat (curved) ground without it
+  const byHill: boolean = blockedAt != null && hillH > 0 && losDemo(towerH, distKm, hillAt, 0, targetH, samples).blockedAt == null;
+  return { pts, length: L, blockedAt, byHill, curveDropM: (L * L) / twoKR, horizonKm: horizonKm(towerH, targetH) };
+}

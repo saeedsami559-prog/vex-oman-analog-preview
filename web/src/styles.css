@@ -2031,3 +2031,26 @@ html[data-theme='light'] { --vex-body: #ffffff; --vex-body-2: #8592a6; }
 .tw-heights { flex-wrap: wrap; align-items: center; }
 .tw-slider { flex: 1 1 120px; min-width: 100px; accent-color: var(--accent); }
 .tw-hval { min-width: 52px; text-align: center; }
+/* flash-flood simulation */
+.flood-sim { margin: 8px 0; padding: 10px 12px; border: 1px solid rgba(60,130,240,0.35); border-radius: 12px; background: rgba(30,110,235,0.06); }
+.flood-head { display: flex; flex-wrap: wrap; gap: 8px; }
+.flood-level { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 4px; }
+.flood-level input { flex: 1 1 140px; accent-color: #3b82f6; }
+/* beat VEX */
+.chal-btn { margin: 6px 0; }
+.chal-card { border: 1px solid rgba(253,224,71,0.45); border-radius: 12px; padding: 10px 12px; margin: 8px 0; background: rgba(253,224,71,0.06); }
+.chal-card.won { border-color: #22c55e; background: rgba(34,197,94,0.1); }
+.chal-card.lost { border-color: #a855f7; background: rgba(168,85,247,0.08); }
+.chal-score { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0; }
+/* share card */
+.share-pop { position: fixed; inset: 0; z-index: 3000; background: rgba(3,6,12,0.82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; }
+.share-pop img { max-width: min(92vw, 420px); max-height: 72vh; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+/* how we compute line of sight */
+.lx-panel summary { cursor: pointer; }
+.los-explainer svg { width: 100%; max-width: 520px; height: auto; display: block; margin: 8px 0; }
+.lx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 16px; }
+.lx-slider { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lx-slider input { flex: 1 1 110px; accent-color: var(--accent); }
+.lx-slider b { min-width: 56px; }
+.lx-facts { margin: 8px 0 0; padding-inline-start: 18px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }

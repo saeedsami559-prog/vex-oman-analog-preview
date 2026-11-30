@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { horizonKm, shareInSight, viewshed } from './viewshed';
+import { horizonKm, shareInSight, viewshed, losDemo } from './viewshed';
 
 const flat = (n: number, v = 0) => new Float32Array(n * n).fill(v);
 
@@ -29,5 +29,19 @@ describe('viewshed', () => {
   it('counts points in sight', () => {
     const mask = new Uint8Array([1, 0, 0, 1]);
     expect(shareInSight(mask, 2, [[0, 0], [1, 0], [1, 1], [5, 5]])).toEqual({ seen: 2, total: 3 });
+  });
+});
+
+describe('line-of-sight demo', () => {
+  it('lets a tall tower see over flat ground within its horizon and not beyond', () => {
+    expect(losDemo(45, 20, 0.5, 0).blockedAt).toBeNull(); // horizon ~33.5 km
+    const far = losDemo(45, 45, 0.5, 0);
+    expect(far.blockedAt).not.toBeNull();
+    expect(far.byHill).toBe(false);
+    expect(far.curveDropM).toBeCloseTo((45000 ** 2) / (2 * (4 / 3) * 6371000), 3);
+  });
+  it('is blocked by a hill in the way, and a taller tower clears it', () => {
+    expect(losDemo(30, 10, 0.4, 80).byHill).toBe(true);
+    expect(losDemo(120, 10, 0.4, 60).blockedAt).toBeNull(); // the line passes ~73 m up over the 60 m hill
   });
 });
