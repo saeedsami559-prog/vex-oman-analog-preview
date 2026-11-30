@@ -2097,3 +2097,10 @@ html[data-theme='light'] { --vex-body: #ffffff; --vex-body-2: #8592a6; }
 .game-end { text-align: center; padding: 12px 4px; }
 .game-score { font-size: 3rem; font-weight: 800; margin: 0; color: var(--accent); }
 .game-end .land-actions { justify-content: center; }
+/* astronaut mode */
+.walk-row { flex-wrap: wrap; align-items: center; }
+.walk-row small { opacity: 0.75; font-weight: 400; }
+.walk-hud { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4; display: flex; gap: 12px; align-items: center; padding: 6px 12px; border-radius: 999px; background: rgba(8,14,26,0.75); color: #e8f7ff; font: 600 0.8rem ui-monospace, monospace; white-space: nowrap; }
+.jump-bar { width: 8px; height: 26px; border-radius: 4px; background: rgba(255,255,255,0.2); display: flex; align-items: flex-end; overflow: hidden; }
+.jump-bar i { display: block; width: 100%; background: #ffb020; }
+@media (max-width: 600px) { .walk-hud { top: auto; bottom: 8px; font-size: 0.68rem; gap: 8px; } }

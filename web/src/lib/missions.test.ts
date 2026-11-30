@@ -32,7 +32,8 @@ describe('missions', () => {
     expect(applyEvent(emptyState(), { type: 'flood' }).completed).toEqual(['floodSim']);
     expect(applyEvent(emptyState(), { type: 'game', score: 7 }).completed).toEqual([]);
     expect(applyEvent(emptyState(), { type: 'game', score: 8 }).completed).toEqual(['analogEye']);
-    expect(MISSIONS.length).toBe(11);
+    expect(applyEvent(emptyState(), { type: 'moonjump' }).completed).toEqual(['moonJump']);
+    expect(MISSIONS.length).toBe(12);
   });
 });
 

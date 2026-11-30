@@ -50,6 +50,8 @@ export interface Telemetry {
   pad: boolean; // a game controller is connected
   holdAgl: number | null;
   buildings: number; // buildings drawn around the drone
+  /** astronaut mode: gravity (m/s²), height of the jump right now and the highest a jump can go (m) */
+  walk: { g: number; jump: number; apex: number } | null;
   dfStep: DfStep;
   lzCount: number;
 }
@@ -91,7 +93,12 @@ export interface DroneHandle {
   setSun: (elevationDeg: number, azimuthDeg: number) => void;
   /** Fly an automatic tour: the drone visits each point in turn, hovers and looks around, then stops. */
   tour: (pts: TourPoint[]) => void;
+  /** Astronaut mode: land and walk on the ground under this gravity (m/s²); null goes back to the drone. */
+  setWalk: (gravity: number | null) => void;
 }
+/** Take-off speed of a typical standing jump (m/s); the height it reaches is v²/2g, so it depends on the world. */
+export const JUMP_V = 2.6;
+export const GRAVITY = { earth: 9.81, mars: 3.71, moon: 1.62 } as const;
 
 /** A stop of an automatic tour, in cell metres (x east, z south). */
 export interface TourPoint {
@@ -678,6 +685,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
     cam: 'fpv' as CamMode, holdAgl: null as number | null, goto: null as null | [number, number], sens: 1,
     padPrev: [] as boolean[], pad: false, bld: 0,
     tour: [] as TourPoint[], tourI: 0, tourHold: 0,
+    walkG: null as number | null, jumpH: 0, jumpV: 0,
     ray: { eye: [0, 0, 0], dir: [0, 0, -1], tH: 1, aspect: 1 } as { eye: number[]; dir: number[]; tH: number; aspect: number },
   });
   st.current.lens = lens;
@@ -715,7 +723,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
   };
   const takeOff = () => {
     const s = st.current;
-    if (s.phase !== 'landed' || s.battery <= RTH_AT / 2) return;
+    if (s.phase !== 'landed' || s.battery <= RTH_AT / 2 || s.walkG != null) return; // walking: leave astronaut mode first
     s.phase = 'takeoff';
     if (!s.path.length) s.home = [s.x, s.z];
     evRef.current?.({ type: 'takeoff' });
@@ -777,6 +785,13 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
     },
     recharge: () => { const s = st.current; s.battery = 100; s.batteryStart = 100; },
     takeOff,
+    setWalk: (g) => {
+      const s = st.current;
+      s.walkG = g; s.jumpH = 0; s.jumpV = 0;
+      if (g == null) { s.gimbal = -0.5; return; }
+      s.auto = false; s.tasks = []; s.tour = []; s.goto = null; s.holdAgl = null;
+      s.phase = 'landed'; s.speed = 0; s.side = 0; s.vs = 0; s.cam = 'fpv'; s.gimbal = -0.06; s.zoom = 1;
+    },
     land: () => { const s = st.current; if (s.phase !== 'landed') { s.auto = false; s.tasks = []; s.phase = 'landing'; } },
     returnHome: () => {
       const s = st.current;
@@ -1479,7 +1494,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
         turn -= ax(0); climb -= ax(1); side += ax(2); fwd -= ax(3);
         const btn = (i: number) => !!pad.buttons[i]?.pressed;
         const edge = (i: number) => btn(i) && !s.padPrev[i];
-        if (edge(0)) { if (s.phase === 'landed') takeOff(); else { s.auto = false; s.tasks = []; s.phase = 'landing'; } }
+        if (edge(0) && s.walkG == null) { if (s.phase === 'landed') takeOff(); else { s.auto = false; s.tasks = []; s.phase = 'landing'; } }
         if (edge(1) && s.phase !== 'landed') { s.auto = false; s.tasks = []; s.phase = 'rth'; s.rthReason = 'user'; evRef.current?.({ type: 'rth', reason: 'user' }); }
         if (edge(2)) s.shoot = true;
         if (edge(3)) evRef.current?.({ type: 'scanRequest' });
@@ -1489,7 +1504,17 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
         if (btn(7)) s.zoom = Math.min(6, s.zoom * Math.exp(dt * 1.5));
         if (edge(9)) s.cam = s.cam === 'fpv' ? 'chase' : 'fpv';
         s.padPrev = pad.buttons.map((b) => b.pressed);
-        if (climb > 0.5 && s.phase === 'landed') takeOff();
+        if (climb > 0.5 && s.phase === 'landed' && s.walkG == null) takeOff();
+      }
+      // astronaut mode: up or Space jumps (real time, the world's gravity); the drone never takes off
+      if (s.walkG != null) {
+        if ((climb > 0.5 || s.keys.has(' ')) && s.jumpH <= 0 && s.jumpV === 0) s.jumpV = JUMP_V;
+        if (s.jumpV !== 0 || s.jumpH > 0) {
+          s.jumpH += s.jumpV * dt;
+          s.jumpV -= s.walkG * dt;
+          if (s.jumpH <= 0) { s.jumpH = 0; s.jumpV = 0; }
+        }
+        climb = 0;
       }
       // a manual climb or descent cancels the altitude preset
       if (Math.abs(climb) > 0.1) s.holdAgl = null;
@@ -1588,10 +1613,11 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
           if (s.battery > RTH_AT + 15) planDragonfly(); else { s.auto = false; s.dfStep = null; }
         }
       }
-      if (s.phase === 'landed') { fwd = 0; side = 0; climb = 0; turn = 0; }
+      if (s.phase === 'landed' && s.walkG == null) { fwd = 0; side = 0; climb = 0; turn = 0; }
 
       // ---- physics: smoothed velocities (inertia), 10x time ----
-      const maxV = 160 * boost * (s.auto ? 1 : s.sens); // simulated m/s = 16 m/s real
+      // walking: 1.4 m/s real, shown 10x like the drone's time (Shift runs)
+      const maxV = s.walkG != null ? 14 * boost * s.sens : 160 * boost * (s.auto ? 1 : s.sens); // simulated m/s = 16 m/s real
       const k1 = Math.min(1, dt * 1.8);
       s.speed += (fwd * maxV - s.speed) * k1;
       s.side += (side * maxV * 0.6 - s.side) * k1;
@@ -1636,7 +1662,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
       const jy = Math.cos(now / 210) * shake * 0.7;
       const pitch = s.gimbal + jy * 0.02;
       const yawC = s.yaw + jx * 0.02;
-      const camAlt = s.phase === 'landed' ? ground + 2 : s.alt;
+      const camAlt = s.phase === 'landed' ? ground + (s.walkG != null ? 1.7 + s.jumpH : 2) : s.alt;
       let eye = [s.x, camAlt * EX, s.z];
       let dir = [-Math.sin(yawC) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yawC) * Math.cos(pitch)];
       if (s.cam === 'chase') {
@@ -1864,7 +1890,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
           speed: Math.hypot(s.speed, s.side), vspeed: s.vs, heading: hd, battery: s.battery, auto: s.auto, phase: s.phase,
           distHome: Math.hypot(s.x - s.home[0], s.z - s.home[1]), gimbal: (s.gimbal * 180) / Math.PI, flightSec: s.flightSec,
           wind, footprintM, zoom: s.zoom, dfStep: s.auto === 'dragonfly' ? s.dfStep : null, lzCount: s.df.n,
-          cam: s.cam, pad: s.pad, holdAgl: s.holdAgl, buildings: bldMesh && camAlt - ground < 3000 ? s.bld : 0,
+          cam: s.cam, pad: s.pad, holdAgl: s.holdAgl, walk: s.walkG != null ? { g: s.walkG, jump: s.jumpH, apex: (JUMP_V * JUMP_V) / (2 * s.walkG) } : null, buildings: bldMesh && camAlt - ground < 3000 ? s.bld : 0,
         });
       }
     };

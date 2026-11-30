@@ -10,7 +10,7 @@ import {
 } from '../lib/scout';
 import { AI_HIGH, AI_LOW, goCells } from '../lib/scoutAi';
 import { MAX_PHOTOS, pathKm, saveFlight, type FlightRecord, type Photo } from '../lib/missionLog';
-import DroneView, { COVER_RGB, type AutoMode, type DroneEvent, type DroneHandle, type Lens, type ScanResult, type Telemetry } from '../components/scout/DroneView';
+import DroneView, { GRAVITY, JUMP_V, COVER_RGB, type AutoMode, type DroneEvent, type DroneHandle, type Lens, type ScanResult, type Telemetry } from '../components/scout/DroneView';
 import AiExplain from '../components/scout/AiExplain';
 import OmanRadar from '../components/scout/OmanRadar';
 import Icon from '../components/scout/Icon';
@@ -278,6 +278,13 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
     return () => window.removeEventListener('pagehide', bye);
   }, [persist]);
 
+  // a jump of more than a metre under the Moon's gravity completes a mission
+  const jumped = useRef(false);
+  useEffect(() => {
+    if (jumped.current || !tel?.walk || tel.walk.g > 2 || tel.walk.jump < 1) return;
+    jumped.current = true;
+    emitVex({ type: 'progress', ev: { type: 'moonjump' } });
+  }, [tel]);
   if (failed) return <div className="page"><p className="center-msg">{t('scout.noGrid')}</p></div>;
   if (!grid) return <div className="page"><p className="center-msg">{t('common.loading')}</p></div>;
 
@@ -349,6 +356,13 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
   const nearSiteObj = nearSite ? findSite(data, nearSite.id) : null;
   const cls = tel ? slopeClass(tel.slope) : null;
   const landed = !tel || tel.phase === 'landed';
+  const walking = !!tel?.walk;
+  const walkAs = (b: 'earth' | 'mars' | 'moon' | null) => {
+    drone.current?.setWalk(b ? GRAVITY[b] : null);
+    if (b === 'mars') setLens('mars');
+    if (b) emitVex({ type: 'say', text: t('wk.say', { world: t(`pg.${b}`), g: num(GRAVITY[b], 2), apex: num((JUMP_V * JUMP_V) / (2 * GRAVITY[b]), 2) }) });
+    focusView();
+  };
   const lenses: Lens[] = ['satellite', 'relief', 'hazard', 'cover', 'slope', 'mars'];
 
   return (
@@ -585,7 +599,14 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
                 />
               )}
               {alert && <div className="drone-alert">{alert}</div>}
-              {landed && hm && tel && !tel.auto && (
+              {walking && tel?.walk && (
+                <div className="walk-hud" dir="ltr" aria-live="off">
+                  <span>🧑‍🚀 g = {num(tel.walk.g, 2)} m/s²</span>
+                  <span>{t('wk.jump')} {num(tel.walk.jump, 2)} / {num(tel.walk.apex, 2)} m</span>
+                  <span className="jump-bar"><i style={{ height: `${Math.min(100, (tel.walk.jump / Math.max(0.01, tel.walk.apex)) * 100)}%` }} /></span>
+                </div>
+              )}
+              {landed && hm && tel && !tel.auto && !walking && (
                 <button type="button" className="btn primary takeoff-btn" onClick={() => { drone.current?.takeOff(); focusView(); }}>
                   {t('scout.takeOff')}
                 </button>
@@ -602,7 +623,9 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
                 ))}
               </div>
               <div className="action-row">
-                {landed ? (
+                {walking ? (
+                  <button type="button" className="btn primary" onClick={() => { walkAs(null); drone.current?.takeOff(); }}><Icon name="takeoff" />{t('wk.back')}</button>
+                ) : landed ? (
                   <button type="button" className="btn primary" onClick={() => { drone.current?.takeOff(); focusView(); }} disabled={!hm}><Icon name="takeoff" />{t('scout.takeOff')}</button>
                 ) : (
                   <button type="button" className="btn ghost" onClick={() => { drone.current?.land(); setAuto(false); focusView(); }}><Icon name="land" />{t('scout.land')}</button>
@@ -616,6 +639,15 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
                 <button type="button" className={`btn ${auto === 'dragonfly' ? 'primary' : 'ghost'}`} onClick={() => setMode('dragonfly')} disabled={!hm}><Icon name="hop" />{auto === 'dragonfly' ? t('scout.dfOn') : t('scout.dfOff')}</button>
                 <button type="button" className="btn ghost" onClick={doMark} disabled={!hm}><Icon name="flag" />{t('scout.mark')}{marks ? ` (${num(marks)})` : ''}</button>
                 <button type="button" className="btn ghost" onClick={doExport} disabled={!hm}><Icon name="download" />{t('scout.export')}</button>
+              </div>
+              <div className="action-row walk-row" role="group" aria-label={t('wk.label')}>
+                <span className="deck-label">🧑‍🚀 {t('wk.label')}</span>
+                {(['earth', 'mars', 'moon'] as const).map((b) => (
+                  <button key={b} type="button" className={`btn small ${tel?.walk?.g === GRAVITY[b] ? 'primary' : 'ghost'}`} onClick={() => walkAs(b)} disabled={!hm}>
+                    {{ earth: '🌍', mars: '🔴', moon: '🌕' }[b]} {t(`pg.${b}`)} <small>{num(GRAVITY[b], 2)} m/s²</small>
+                  </button>
+                ))}
+                {walking && <span className="small muted">{t('wk.keys')}</span>}
               </div>
               <div className="action-row fly-tools">
                 <div className="seg mini-seg" role="group" aria-label={t('scout.camLabel')}>

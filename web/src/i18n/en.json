@@ -1547,6 +1547,10 @@
     "analogEye": {
       "title": "Analog eye",
       "how": "Score 8 or more in the game Earth, Mars or the Moon?"
+    },
+    "moonJump": {
+      "title": "Moonwalker",
+      "how": "Walk as an astronaut in VEX Scout and jump higher than 1 m under the Moon's gravity."
     }
   },
   "notice": {
@@ -2028,5 +2032,12 @@
     "vexGreat": "{n} out of {of}! You'd make a great mission geologist.",
     "vexGood": "{n} out of {of}. Not bad at all!",
     "vexTry": "{n} out of {of}. Oman fooled you: that's why it's a good analog!"
+  },
+  "wk": {
+    "label": "Walk as an astronaut",
+    "back": "Back to the drone",
+    "jump": "Jump",
+    "keys": "W/S walk · A/D turn · Space or the left stick up to jump · Shift runs",
+    "say": "You're walking under {world}'s gravity: {g} m/s². The same jump that lifts you 0.34 m on Earth goes {apex} m here. Press Space!"
   }
 }
