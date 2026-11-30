@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowedShort, cleanRequest, parseReply, rateLimit } from '../../../api/_lib/vex.mjs';
+import { allowedShort, cleanRequest, parseReply, questionLang, rateLimit } from '../../../api/_lib/vex.mjs';
 
 describe('rateLimit', () => {
   it('allows 10 a minute per IP, then blocks until the window moves', () => {
@@ -24,10 +24,15 @@ describe('parseReply', () => {
 });
 
 describe('cleanRequest', () => {
+  it('answers in the language of the question', () => {
+    expect(questionLang('هل الأرض آمنة؟', 'en')).toBe('ar');
+    expect(questionLang('Is it safe?', 'ar')).toBe('en');
+    expect(questionLang('23.4, 57.4 ?', 'ar')).toBe('ar');
+  });
   it('caps length and cleans history', () => {
     expect(cleanRequest({ question: '' })).toEqual({ error: 'missing' });
     expect(cleanRequest({ question: 'x'.repeat(501) })).toEqual({ error: 'too_long' });
-    const r = cleanRequest({ question: 'Hi', lang: 'ar', targets: ['map', 'BAD ID', 'score'], history: [{ role: 'assistant', text: 'a' }, { role: 'user', text: 'q' }, { role: 'assistant', text: 'a2' }, { role: 'user', text: 'q2' }] });
+    const r = cleanRequest({ question: 'مرحبا', lang: 'en', targets: ['map', 'BAD ID', 'score'], history: [{ role: 'assistant', text: 'a' }, { role: 'user', text: 'q' }, { role: 'assistant', text: 'a2' }, { role: 'user', text: 'q2' }] });
     if ('question' in r) {
       expect(r.lang).toBe('ar');
       expect(r.targets).toEqual(['map', 'score']);

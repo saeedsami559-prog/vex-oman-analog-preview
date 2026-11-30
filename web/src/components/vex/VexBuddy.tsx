@@ -304,7 +304,7 @@ export default function VexBuddy() {
     const context = { project: projectKnowledge(data, lang), page: (page?.data ?? null) as Record<string, unknown> | null };
     /** Answer on our own (no AI) when we can; returns false if the question is beyond the built-in answers. */
     const builtIn = (why: 'off' | 'down') => {
-      const a = offlineAnswer(text, lang, page?.page ?? 'site', context);
+      const a = offlineAnswer(text, /[\u0600-\u06FF]/.test(text) ? 'ar' : /[A-Za-z]{2,}/.test(text) ? 'en' : lang, page?.page ?? 'site', context);
       if (!a) {
         setMsgs((m) => [...m, { role: 'assistant', text: t(why === 'off' ? 'vex.offHelp' : 'vex.failedHelp'), err: true }]);
         actOut('unsure');

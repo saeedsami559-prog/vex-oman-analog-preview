@@ -36,11 +36,19 @@ export function parseReply(raw, allowedTargets = []) {
 }
 
 /** Clean the request body: question, language, page, context (string-capped JSON), history, targets. */
+/** 'ar' for a question in Arabic script, 'en' for one in Latin letters, else the page's language. */
+export function questionLang(q, fallback) {
+  if (/[\u0600-\u06FF]/.test(q)) return 'ar';
+  if (/[A-Za-z]{2,}/.test(q)) return 'en';
+  return fallback;
+}
+
 export function cleanRequest(body) {
   const question = typeof body?.question === 'string' ? body.question.trim() : '';
   if (!question) return { error: 'missing' };
   if (question.length > MAX_Q) return { error: 'too_long' };
-  const lang = body?.lang === 'ar' ? 'ar' : 'en';
+  // answer in the language of the question; the page's language only when the question shows none
+  const lang = questionLang(question, body?.lang === 'ar' ? 'ar' : 'en');
   const page = typeof body?.page === 'string' ? body.page.slice(0, 40) : 'unknown';
   const context = JSON.stringify(body?.context ?? {}).slice(0, MAX_CONTEXT);
   const targets = Array.isArray(body?.targets) ? body.targets.filter((x) => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x)).slice(0, 20) : [];
