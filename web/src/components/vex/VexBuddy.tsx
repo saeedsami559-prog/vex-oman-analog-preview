@@ -446,10 +446,19 @@ export default function VexBuddy() {
   const recent = useRef<string[]>([]);
   const say = useCallback((text: string | null, ms = 5200, talk = true) => {
     if (!text) return;
-    if (talk && voiceRef.current) void speak(text, langRef.current);
-    setToast(text);
-    window.clearTimeout(sayTimer.current);
-    sayTimer.current = window.setTimeout(() => setToast(null), ms);
+    const show = () => {
+      setToast(text);
+      window.clearTimeout(sayTimer.current);
+      sayTimer.current = window.setTimeout(() => setToast(null), ms);
+    };
+    if (talk && voiceRef.current) {
+      // the words appear when the voice starts, not before: "…" while it gets ready
+      setToast('…');
+      window.clearTimeout(sayTimer.current);
+      void speak(text, langRef.current, show);
+      return;
+    }
+    show();
   }, []);
   const line = useCallback((key: string) => {
     const l = pickLine(tl(key), recent.current, Math.random());
@@ -598,8 +607,8 @@ export default function VexBuddy() {
     if (l.target && !p.still) pointAt(l.target, ms - 300);
     if (voiceRef.current) {
       // with the voice on, the next line waits until VEX has finished saying this one
-      say(l.text, 600_000, false);
-      void speak(l.text, langRef.current).then(() => {
+      say('…', 600_000, false);
+      void speak(l.text, langRef.current, () => say(l.text, 600_000, false)).then(() => {
         window.clearTimeout(sayTimer.current);
         sayTimer.current = window.setTimeout(() => setToast(null), 2500);
         if (present.current === p) p.timer = window.setTimeout(nextLine, 450);

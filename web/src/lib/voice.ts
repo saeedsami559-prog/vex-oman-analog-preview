@@ -86,26 +86,89 @@ function browserSpeak(clean: string, lang: string): Promise<void> {
   });
 }
 
-/** Speak `text`; resolves when the voice has finished. Gemini's natural voice when it is available, else the browser's. */
-export async function speak(text: string, lang: string): Promise<void> {
-  hush();
-  const clean = cleanForSpeech(text);
-  if (!clean) return;
-  const my = ++ticket;
-  const url = await serverClip(clean, lang);
-  if (my !== ticket) return; // a newer line started meanwhile
-  if (url) {
+/**
+ * Short pieces speak sooner: generation time grows with length, so a line is split at sentence ends (and at
+ * commas when a sentence is long), every piece is requested at once, and the first can play while the rest are
+ * still being made. Tested in voice.test.ts.
+ */
+export function splitSpeech(text: string, max = 90): string[] {
+  const sentences = text.match(/[^.!?؟…\n]+[.!?؟…]*\s*/g)?.map((x) => x.trim()).filter(Boolean) ?? [text];
+  const out: string[] = [];
+  for (const s0 of sentences) {
+    if (s0.length <= max) { out.push(s0); continue; }
+    let cur = '';
+    for (const part of s0.split(/(?<=[,،؛;:])\s+/)) {
+      if (cur && (cur + ' ' + part).length > max) { out.push(cur); cur = part; } else cur = cur ? `${cur} ${part}` : part;
+    }
+    if (cur) out.push(cur);
+  }
+  // join very short pieces to the next one, so the voice does not sound choppy
+  const merged: string[] = [];
+  for (const x of out) {
+    const last = merged[merged.length - 1];
+    if (last && last.length < 18 && (last + ' ' + x).length <= max) merged[merged.length - 1] = `${last} ${x}`; else merged.push(x);
+  }
+  return merged;
+}
+
+/** Ready-made clips (public/voice, made with the same voice) for lines that never change, such as the judges' tour. */
+let ready: Record<string, string> | null = null;
+const readyLoad = typeof window !== 'undefined'
+  ? fetch(`${import.meta.env.BASE_URL}voice/index.json`).then((r) => (r.ok ? r.json() : {})).then((j) => { ready = j; }).catch(() => { ready = {}; })
+  : Promise.resolve();
+async function readyClip(clean: string, lang: string): Promise<string | null> {
+  await readyLoad;
+  const f = ready?.[`${lang}|${clean}`];
+  return f ? `${import.meta.env.BASE_URL}voice/${f}` : null;
+}
+
+function play(url: string, my: number): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    if (my !== ticket) { resolve(false); return; }
     audio = new Audio(url);
     const a = audio;
-    const ok = await new Promise<boolean>((resolve) => {
-      endNow = () => resolve(true);
-      a.onended = () => resolve(true);
-      a.onerror = () => resolve(false);
-      a.play().catch(() => resolve(false));
-    });
-    if (ok || my !== ticket) return;
+    endNow = () => resolve(true);
+    a.onended = () => resolve(true);
+    a.onerror = () => resolve(false);
+    a.play().catch(() => resolve(false));
+  });
+}
+
+/**
+ * Speak `text`; resolves when the voice has finished. `onStart` fires when the sound begins, so the words can
+ * appear with the voice. Gemini's natural voice when it is available (a ready-made clip, or pieces fetched in
+ * parallel), else the browser's voice. If the natural voice is not ready within a few seconds, the browser's
+ * voice speaks instead, so VEX never stays silent for long.
+ */
+export async function speak(text: string, lang: string, onStart?: () => void): Promise<void> {
+  hush();
+  const clean = cleanForSpeech(text);
+  if (!clean) { onStart?.(); return; }
+  const my = ++ticket;
+  let started = false;
+  const start = () => { if (!started) { started = true; onStart?.(); } };
+  const whole = await readyClip(clean, lang);
+  if (whole) { start(); const ok = await play(whole, my); if (ok || my !== ticket) return; }
+  if (serverOk !== false && !whole) {
+    const pieces = splitSpeech(clean);
+    const clips = pieces.map((p) => serverClip(p, lang)); // all requested at once
+    const first = await Promise.race([clips[0], new Promise<null>((r) => window.setTimeout(() => r(null), 6000))]);
+    if (my !== ticket) return;
+    if (first) {
+      start();
+      let ok = await play(first, my);
+      for (let i = 1; ok && i < clips.length && my === ticket; i++) {
+        const u = await clips[i];
+        if (!u || my !== ticket) { ok = false; break; }
+        ok = await play(u, my);
+      }
+      if (ok || my !== ticket) return;
+      // a piece failed half way: say the rest with the browser's voice
+    }
   }
-  if (my === ticket) await browserSpeak(clean, lang);
+  if (my !== ticket) return;
+  start();
+  await browserSpeak(clean, lang);
 }
 
 export const hush = () => {
@@ -115,7 +178,11 @@ export const hush = () => {
 };
 /** Fetch the voice of the next lines ahead of time (a presentation), one after another. */
 export async function preloadVoice(texts: string[], lang: string) {
-  for (const x of texts) { const c = cleanForSpeech(x); if (c && serverOk !== false) await serverClip(c, lang); }
+  for (const x of texts) {
+    const c = cleanForSpeech(x);
+    if (!c || serverOk === false || (await readyClip(c, lang))) continue;
+    await Promise.all(splitSpeech(c).map((p) => serverClip(p, lang)));
+  }
 }
 
 /** Listen once; calls onText with what was heard. Returns a stop function, or null when unsupported. */
