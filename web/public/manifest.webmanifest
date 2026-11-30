@@ -1,0 +1,23 @@
+{
+  "name": "Oman Analog Explorer · VEX",
+  "short_name": "VEX Oman",
+  "description": "Oman's Mars and Moon analogs, VEX Scout, land checks, tower siting and NASA live data. Team VEX, NASA Space Apps 2026.",
+  "start_url": "./#/",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "lang": "en",
+  "dir": "auto",
+  "icons": [
+    { "src": "brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "VEX Scout", "url": "./#/scout" },
+    { "name": "Check my land", "url": "./#/scout?tab=land" },
+    { "name": "NASA live", "url": "./#/live" }
+  ]
+}

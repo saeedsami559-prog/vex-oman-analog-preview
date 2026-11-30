@@ -16,7 +16,8 @@
     "react-dom": "^18.3.1",
     "react-leaflet": "^4.2.1",
     "react-router-dom": "^6.28.0",
-    "recharts": "^2.13.3"
+    "recharts": "^2.13.3",
+    "satellite.js": "^5.0.0"
   },
   "devDependencies": {
     "@types/leaflet": "^1.9.14",

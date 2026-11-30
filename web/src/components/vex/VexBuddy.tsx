@@ -3,7 +3,7 @@ import { useI18n } from '../../i18n';
 import { useDataset } from '../../lib/data';
 import { asMood, emitVex, onVex, projectKnowledge, vexPage, type Mood } from '../../lib/vexBus';
 import { applyEvent, doneCount, loadMissions, MISSIONS, saveMissions, type MissionState, type ProgressEvent } from '../../lib/missions';
-import { buildNotices } from '../../lib/notices';
+import { buildNotices, type Notice } from '../../lib/notices';
 import { useEnvironment } from '../../lib/environment';
 import { loadLog } from '../../lib/missionLog';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -13,6 +13,7 @@ import { lineMs } from '../../lib/narrate';
 import { offlineAnswer } from '../../lib/vexOffline';
 import { loadCrew, rankOf, type Accessory, type Crew } from '../../lib/crew';
 import { canListen, canSpeak, hush, listen, setVoice, speak, voiceOn } from '../../lib/voice';
+import { loadFeedback, rate, saveFeedback, type Reason, type Vote } from '../../lib/feedback';
 
 /**
  * VEX, the drone guide: a small SVG drone with a screen face that lives in a corner of every page.
@@ -23,7 +24,7 @@ import { canListen, canSpeak, hush, listen, setVoice, speak, voiceOn } from '../
 
 type Ui = 'open' | 'min' | 'hidden';
 type Face = Mood | 'idle' | 'listening' | 'sleep' | 'dizzy';
-interface Msg { role: 'user' | 'assistant'; text: string; err?: boolean; cached?: boolean; provider?: string; builtin?: boolean }
+interface Msg { role: 'user' | 'assistant'; text: string; err?: boolean; cached?: boolean; provider?: string; builtin?: boolean; vote?: Vote; askWhy?: boolean }
 
 const UI_KEY = 'vex-ui';
 const CACHE_KEY = 'vex-answers';
@@ -170,6 +171,13 @@ export default function VexBuddy() {
   langRef.current = lang;
   useEffect(() => { const h = () => setVoiceState(voiceOn()); window.addEventListener('vex-voice', h); return () => window.removeEventListener('vex-voice', h); }, []);
   const [hearing, setHearing] = useState(false);
+  // 👍 / 👎 on an answer, kept in this browser for the team (About page)
+  const vote = (i: number, v: Vote, reason?: Reason) => {
+    const a = msgs[i], q = [...msgs.slice(0, i)].reverse().find((m) => m.role === 'user');
+    if (!a || !q) return;
+    saveFeedback(rate(loadFeedback(), { at: new Date().toISOString(), q: q.text.slice(0, 300), a: a.text.slice(0, 600), vote: v, reason, page: page?.page ?? 'site', source: a.builtin ? 'builtin' : a.provider ?? 'ai' }));
+    setMsgs((l) => l.map((m, k) => (k === i ? { ...m, vote: v, askWhy: v === 'down' && !reason } : m)));
+  };
   const stopHear = useRef<(() => void) | null>(null);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
@@ -405,6 +413,13 @@ export default function VexBuddy() {
     return () => window.removeEventListener('keydown', esc);
   }, [chat]);
 
+  // live NASA news (the space station, natural events), loaded after the page so it never slows it down
+  const [live, setLive] = useState<Notice[]>([]);
+  useEffect(() => {
+    let alive = true;
+    const id = window.setTimeout(() => { void import('../../lib/liveNotices').then((m) => m.liveNotices(lang)).then((x) => { if (alive) setLive(x); }).catch(() => undefined); }, 4000);
+    return () => { alive = false; window.clearTimeout(id); };
+  }, [lang]);
   const notices = useMemo(() => {
     const climate = (env?.sites ?? []).filter((x) => x.scored && data.earth_sites.some((e) => e.id === x.id)).map((x) => {
       const site = data.earth_sites.find((e) => e.id === x.id)!;
@@ -412,8 +427,8 @@ export default function VexBuddy() {
     });
     let flights = 0;
     try { flights = loadLog().length; } catch { /* ignore */ }
-    return buildNotices(new Date(), { climate, flights, missionsDone: doneCount(missions), missionsTotal: MISSIONS.length });
-  }, [env, data, lang, missions]);
+    return [...live, ...buildNotices(new Date(), { climate, flights, missionsDone: doneCount(missions), missionsTotal: MISSIONS.length })];
+  }, [env, data, lang, missions, live]);
   const newsKey = notices.map((n) => `${n.id}:${n.key}`).join('|') + `|${new Date().toDateString()}`;
   const unread = seenNews === newsKey ? 0 : notices.length;
   const openNews = () => {
@@ -807,6 +822,14 @@ export default function VexBuddy() {
             {msgs.map((m, i) => (
               <div key={i} className={`vex-msg ${m.role}${m.err ? ' err' : ''}`} dir="auto">
                 <p>{m.text}</p>
+                {m.role === 'assistant' && !m.err && i > 0 && (
+                  <span className="vex-rate">
+                    <button type="button" className={m.vote === 'up' ? 'on' : ''} aria-pressed={m.vote === 'up'} onClick={() => vote(i, 'up')} aria-label={t('fb.up')} title={t('fb.up')}>👍</button>
+                    <button type="button" className={m.vote === 'down' ? 'on' : ''} aria-pressed={m.vote === 'down'} onClick={() => vote(i, 'down')} aria-label={t('fb.down')} title={t('fb.down')}>👎</button>
+                    {m.askWhy && (['wrong', 'unclear', 'offtopic', 'language'] as const).map((r) => <button key={r} type="button" className="chip" onClick={() => vote(i, 'down', r)}>{t(`fb.${r}`)}</button>)}
+                    {m.vote && !m.askWhy && <small>{t('fb.thanks')}</small>}
+                  </span>
+                )}
                 {m.role === 'assistant' && !m.err && <span className="vex-ai-tag">{m.builtin ? t('vex.builtinTag') : m.cached ? t('vex.aiCached') : m.provider ? t('vex.aiTagP', { p: m.provider }) : t('vex.aiTagAny')}</span>}
               </div>
             ))}

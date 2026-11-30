@@ -21,7 +21,8 @@
     "land": "Land",
     "companies": "For companies",
     "more": "More",
-    "play": "Game: Earth or Mars?"
+    "play": "Game: Earth or Mars?",
+    "live": "NASA live"
   },
   "lang": {
     "switch": "العربية",
@@ -821,7 +822,11 @@
     "f_dry_air": "Dry air",
     "f_thermal_swing": "Day–night swing",
     "indexRankTitle": "Environmental analog index: all 21 Earth sites",
-    "indexIntro": "How far each site's climate goes toward Mars and Moon surface conditions, from the same NASA POWER climatology (2001–2025) for every site. Omani sites rank high because they are among the driest places on the list."
+    "indexIntro": "How far each site's climate goes toward Mars and Moon surface conditions, from the same NASA POWER climatology (2001–2025) for every site. Omani sites rank high because they are among the driest places on the list.",
+    "calButton": "Plan a 9-day field visit ({month})",
+    "calTitle": "Field visit: {site}",
+    "calDesc": "Nine days in the coolest window ({window}): mean {t} °C, daily highs up to {max} °C (NASA POWER 2001-2025). Carry plenty of water; check the weather and wadi warnings before you go. From the Oman Analog Explorer.",
+    "calNote": "A calendar file for the coolest season, from NASA POWER; check the forecast before you go."
   },
   "common": {
     "continue": "Continue exploring",
@@ -1487,6 +1492,10 @@
     "play": {
       "title": "Earth, Mars or the Moon?",
       "desc": "A game with real NASA images: guess which world each place is on, and learn why Oman is used to rehearse Mars missions."
+    },
+    "live": {
+      "title": "NASA live over Oman",
+      "desc": "The International Space Station over Oman tonight, Perseverance's newest pictures, natural events near Oman, and citizen science."
     }
   },
   "demo": {
@@ -1578,7 +1587,11 @@
     "srcOrbits": "planetary orbits (NASA JPL mean elements)",
     "srcMoon": "lunar cycle calculation",
     "srcPower": "NASA POWER monthly climate",
-    "srcYou": "your progress on this device"
+    "srcYou": "your progress on this device",
+    "iss": "The space station will be visible over Muscat {when}: look {from}, up to {el}°.",
+    "eonet": "NASA is tracking: {title} ({date}), about {km} km from Muscat.",
+    "srcIss": "ISS orbit (CelesTrak) + SGP4",
+    "srcEonet": "NASA EONET"
   },
   "talk": {
     "missionHint": "Mission idea: {name}. {how}",
@@ -1912,7 +1925,9 @@
     "noteLand": "First screening from satellite data (NASADEM, ESA, JRC, OSM); not a soil test or permit.",
     "noteTower": "Line of sight over NASADEM terrain, Earth curve included; not a radio model.",
     "twoTowers": "two towers",
-    "towerTitle": "A {h} m tower: what it sees"
+    "towerTitle": "A {h} m tower: what it sees",
+    "whatsapp": "WhatsApp",
+    "waLine": "Open it on the map:"
   },
   "lx": {
     "title": "How we compute line of sight",
@@ -2039,5 +2054,119 @@
     "jump": "Jump",
     "keys": "W/S walk · A/D turn · Space or the left stick up to jump · Shift runs",
     "say": "You're walking under {world}'s gravity: {g} m/s². The same jump that lifts you 0.34 m on Earth goes {apex} m here. Press Space!"
+  },
+  "live": {
+    "kicker": "NASA live · updated every visit",
+    "title": "NASA, live over Oman",
+    "lead": "The space station crossing your sky tonight, Perseverance's newest pictures from Jezero Crater, natural events around Oman, and your own observations next to NASA's satellite view.",
+    "issTitle": "Spot the Station",
+    "issLead": "When the International Space Station passes over you, and whether you can see it with your own eyes: it shines like a bright, steady star crossing the sky in a few minutes.",
+    "where": "Where are you?",
+    "mine": "My location",
+    "here": "your location",
+    "noGeo": "I could not get your location; pick a town instead.",
+    "issErr": "The station's orbit could not be loaded right now. Try again in a minute.",
+    "nextVisible": "Next pass you can see:",
+    "howLook": "Look {from}; it rises to {el}° and sets {to}, about {min} min.",
+    "inMin": "In {n} minutes!",
+    "inHours": "In about {n} hours.",
+    "addCal": "Add to my calendar",
+    "addAll": "Add all visible passes",
+    "noneVisible": "No pass bright enough to see in the next 5 days from here: the station is in the Earth's shadow or the sky is too bright. The list below shows every pass.",
+    "domeLabel": "The pass across the sky: north up, horizon at the edge",
+    "max": "highest",
+    "visible": "visible",
+    "notVisible": "daylight or shadow",
+    "issNote": "Computed in your browser with the SGP4 orbit model from the station's latest orbital elements; visible = dark sky (sun below −6°) and the station in sunlight. Times in Oman time.",
+    "tleFrom": "Orbit: {s}.",
+    "calTitle": "ISS pass over {place}",
+    "calDesc": "Look {from}, highest {el}°, sets {to}. From the Oman Analog Explorer (NASA Space Apps 2026).",
+    "marsTitle": "Today on Mars",
+    "marsLead": "Perseverance's newest pictures of the ground in Jezero Crater: sol {sol}, taken {date} (UTC). Tap one to open it at NASA.",
+    "marsAlt": "{cam} picture from Perseverance on sol {sol}",
+    "marsCredit": "Raw, unprocessed images: {c}.",
+    "marsErr": "NASA's raw image feed is not answering right now.",
+    "twin": "In our data, the Omani site most like Jezero Crater is {site} ({pct}% similar).",
+    "openSite": "Open the site",
+    "evTitle": "Natural events near Oman",
+    "evLead": "From NASA's EONET in the last 60 days, around the Arabian Peninsula; distances from {place}.",
+    "evErr": "NASA EONET is not answering right now.",
+    "evNone": "No natural events tracked near Oman in the last 60 days.",
+    "kmAway": "{km} km away",
+    "evNote": "EONET collects events from NASA and partner sources (wildfires, storms, dust, floods, volcanoes); it is not a warning service.",
+    "dir": {
+      "N": "north",
+      "NNE": "north-northeast",
+      "NE": "northeast",
+      "ENE": "east-northeast",
+      "E": "east",
+      "ESE": "east-southeast",
+      "SE": "southeast",
+      "SSE": "south-southeast",
+      "S": "south",
+      "SSW": "south-southwest",
+      "SW": "southwest",
+      "WSW": "west-southwest",
+      "W": "west",
+      "WNW": "west-northwest",
+      "NW": "northwest",
+      "NNW": "north-northwest"
+    }
+  },
+  "obs": {
+    "title": "Be a NASA citizen scientist",
+    "lead": "Like NASA's GLOBE Observer: photograph the clouds, the land, a wadi or the dust where you are. VEX puts it next to what NASA's MODIS satellite saw over the same spot today.",
+    "kind": "What are you observing?",
+    "k_clouds": "Clouds and sky",
+    "k_land": "Land cover",
+    "k_water": "Water or wadi",
+    "k_dust": "Dust",
+    "note": "A short note (optional)",
+    "take": "Take a photo",
+    "yours": "Your photo",
+    "modis": "NASA MODIS, {day}",
+    "modisAlt": "MODIS satellite view of the same area",
+    "noGeo": "No location: allow location to compare with the satellite.",
+    "delete": "Delete",
+    "globe": "Send it to NASA with GLOBE Observer",
+    "export": "Download my observations (JSON)",
+    "privacy": "Photos stay on this device (up to 12); nothing is uploaded. GLOBE Observer is NASA's official app for sending observations to scientists.",
+    "full": "Storage is full: delete an observation first.",
+    "bad": "That photo could not be read.",
+    "vexSaved": "Saved! Now compare your view with what NASA's satellite saw today.",
+    "vexNoGeo": "Saved, but without your location I can't fetch the satellite view."
+  },
+  "mt": {
+    "label": "Main sections",
+    "home": "Home",
+    "scout": "Scout",
+    "land": "Land & tower",
+    "live": "NASA live",
+    "play": "Game",
+    "install": "Install the app",
+    "iosHint": "To install on iPhone: tap Share, then “Add to Home Screen”."
+  },
+  "fb": {
+    "up": "Good answer",
+    "down": "Not a good answer",
+    "wrong": "Wrong",
+    "unclear": "Unclear",
+    "offtopic": "Didn't answer",
+    "language": "Wrong language",
+    "thanks": "Thanks! The team will see it.",
+    "title": "How good are VEX's answers?",
+    "lead": "Ratings given on this device (👍 / 👎 under each answer). They never leave the browser; export them to share with the team.",
+    "none": "No ratings on this device yet.",
+    "good": "good",
+    "reasons": "Why not:",
+    "bySource": "By source:",
+    "recent": "Recent 👎 questions:",
+    "export": "Export ratings (JSON)",
+    "clear": "Clear"
+  },
+  "ph": {
+    "title": "Plot health",
+    "how": "A one-number summary of the four checks: 100, minus 15 per caution and 40 per risk. Not a price or the AI score.",
+    "allOk": "all four checks OK"
   }
 }

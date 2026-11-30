@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useI18n } from '../i18n';
 import { useDataset } from '../lib/data';
 import ContinueExploring from '../components/common/ContinueExploring';
+import FeedbackSummary from '../components/vex/FeedbackSummary';
 
 const REPO = 'https://github.com/Abdulmnom/NASA-Oman-Analog-Explorer';
 
@@ -88,6 +89,8 @@ export default function About() {
           <p className="small">{t('about.licenseText')}</p>
         </section>
       </div>
+
+      <FeedbackSummary />
 
       <section className="panel cite-box">
         <h2>{t('about.citeTitle')}</h2>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distanceParts, placeLine, plainVerdict, topPercent, verdictMood } from './landReport';
+import { distanceParts, placeLine, plainVerdict, topPercent, verdictMood, plotHealth } from './landReport';
 import { parseLocation } from './geoParse';
 import type { Check } from './land';
 import type { Places } from './places';
@@ -92,5 +92,14 @@ describe('parseLocation', () => {
     expect(parseLocation('maps.app.goo.gl/AbC123').kind).toBe('short');
     expect(parseLocation('hello').kind).toBe('none');
     expect(parseLocation('95.0, 58.0').kind).toBe('none');
+  });
+});
+
+describe('plot health', () => {
+  it('starts at 100 and loses 15 per caution and 40 per risk', () => {
+    expect(plotHealth([{ key: 'flood', level: 'ok' }, { key: 'slope', level: 'ok' }]).score).toBe(100);
+    expect(plotHealth([{ key: 'flood', level: 'warn' }, { key: 'access', level: 'ok' }]).score).toBe(85);
+    expect(plotHealth([{ key: 'flood', level: 'bad' }, { key: 'slope', level: 'bad' }, { key: 'heat', level: 'bad' }]).score).toBe(0);
+    expect(plotHealth([{ key: 'flood', level: 'bad' }]).parts).toEqual([{ key: 'flood', minus: 40 }]);
   });
 });

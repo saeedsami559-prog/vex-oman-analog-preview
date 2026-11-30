@@ -1,4 +1,5 @@
 import { useI18n } from '../../i18n';
+import { downloadIcs, icsFile, nextVisit } from '../../lib/ics';
 import { envRanking, ltr, meanOver, monthNames, monthRange, periodYears, type EnvData, type EnvSite } from '../../lib/environment';
 
 interface Props {
@@ -8,6 +9,8 @@ interface Props {
   demRange?: { min: number; max: number } | null;
   /** A single quoted elevation (e.g. for a candidate without a DEM layer). */
   quotedElevation?: number | null;
+  /** The site's name, for the field-visit calendar file. */
+  siteName?: string;
 }
 
 const W = 600;
@@ -15,7 +18,7 @@ const H = 150;
 const PAD = { top: 22, bottom: 24, side: 6 };
 
 /** Monthly NASA POWER climatology for one site: mean temperature bars, coolest window, key figures. */
-export default function EnvironmentPanel({ env, site, demRange, quotedElevation }: Props) {
+export default function EnvironmentPanel({ env, site, demRange, quotedElevation, siteName }: Props) {
   const { t, lang, num } = useI18n();
   const names = monthNames(lang);
   const temp = site.monthly.T2M;
@@ -114,6 +117,23 @@ export default function EnvironmentPanel({ env, site, demRange, quotedElevation 
         {!demRange && quotedElevation != null && t('env.gridQuoted', { m: num(quotedElevation) })}{' '}
         {offsetKm > 0.5 && t('env.gridCooler', { km: num(offsetKm, 1), c: num(offsetKm * 6.5) })}
       </p>
+      {cool.length > 0 && (() => {
+        const mid = cool[Math.floor(cool.length / 2)];
+        const start = nextVisit(new Date(), mid);
+        const end = new Date(start.getTime() + 9 * 86400000);
+        const name = siteName ?? site.id;
+        return (
+          <p className="no-print">
+            <button type="button" className="btn small primary" onClick={() => downloadIcs(`field-visit-${site.id}.ics`, icsFile([{
+              uid: `visit-${site.id}-${start.getUTCFullYear()}`, allDay: true, start, end,
+              title: t('env.calTitle', { site: name }),
+              description: t('env.calDesc', { window: monthRange(names, cool), t: num(meanOver(temp, cool), 1), max: num(Math.max(...cool.map((m) => site.monthly.T2M_MAX[m])), 1) }),
+              location: `${site.lat}, ${site.lon}`,
+            }]))}>📅 {t('env.calButton', { month: names[mid] })}</button>{' '}
+            <small className="muted">{t('env.calNote')}</small>
+          </p>
+        );
+      })()}
       <p className="muted small">
         {t('env.source', { api: env.source.api, period: periodYears(env.source.period) })}{' '}
         <a href={site.request_url} target="_blank" rel="noreferrer">

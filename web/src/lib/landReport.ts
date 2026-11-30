@@ -71,3 +71,14 @@ export function verdictMood(key: VerdictKey): 'excited' | 'happy' | 'worried' | 
   if (key === 'wadi' || key === 'flood' || key === 'steep' || key === 'remote') return 'worried';
   return 'thinking';
 }
+
+/**
+ * "Plot health" 0-100, like the Smart Plant Pot's health score: a one-number summary of the fixed checks only
+ * (floods, slope, road, heat). It starts at 100 and loses 15 for each caution and 40 for each risk. It is not
+ * a price, a valuation or the AI score.
+ */
+export const HEALTH_PENALTY = { ok: 0, warn: 15, bad: 40 } as const;
+export function plotHealth(checks: { key: string; level: 'ok' | 'warn' | 'bad' }[]): { score: number; parts: { key: string; minus: number }[] } {
+  const parts = checks.map((c) => ({ key: c.key, minus: HEALTH_PENALTY[c.level] }));
+  return { score: Math.max(0, 100 - parts.reduce((a, p) => a + p.minus, 0)), parts };
+}

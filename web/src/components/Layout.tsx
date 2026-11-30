@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import VexBuddy from './vex/VexBuddy';
 import DemoBar from './common/DemoBar';
 import JudgeTour from './common/JudgeTour';
+import MobileTabs, { InstallButton } from './common/MobileTabs';
 import CrewModal, { openCrew } from './crew/CrewModal';
 import { loadCrew, type Crew } from '../lib/crew';
 import { isDemo, setDemo } from '../lib/demo';
@@ -31,6 +32,7 @@ const NAV = [
 ];
 /** Reference pages, behind "More" so the bar fits on a laptop screen. */
 const MORE = [
+  { to: '/live', key: 'live' },
   { to: '/play', key: 'play' },
   { to: '/minerals', key: 'minerals' },
   { to: '/methodology', key: 'methodology' },
@@ -169,6 +171,7 @@ export default function Layout() {
             </a>
           </div>
           <p className="muted small footer-note">{t('home.footerNote')}</p>
+          <InstallButton />
           <p className="muted small no-print">
             <button type="button" className="linkish" onClick={() => emitVex({ type: 'open' })}>{t('vex.unhide')}</button>{' · '}
             <button type="button" className="linkish" onClick={() => emitVex({ type: 'hide' })}>{t('vex.hide')}</button>
@@ -179,6 +182,7 @@ export default function Layout() {
       <DemoBar />
       <JudgeTour />
       <VexBuddy />
+      <MobileTabs />
     </div>
   );
 }

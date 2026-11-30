@@ -9,7 +9,7 @@ import {
   cellAt, landChecks, loadLandCell, loadLandModel, locate, pixelCentre, plotFeatures, pointsOfInterest, scoreLand,
   wadiDistance, type Check, type LandCellData, type LandModel, type PlotFeatures,
 } from '../../lib/land';
-import { distanceParts, placeLine, plainVerdict, topPercent, verdictMood } from '../../lib/landReport';
+import { distanceParts, placeLine, plainVerdict, plotHealth, topPercent, verdictMood } from '../../lib/landReport';
 import { parseLocation } from '../../lib/geoParse';
 import { emitVex, useVexPage } from '../../lib/vexBus';
 import DroneView, { type DroneEvent, type DroneHandle, type ScanResult, type Telemetry } from '../scout/DroneView';
@@ -505,6 +505,14 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
               <p className={`lc-verdict ${report.verdict.level}`} data-vex="verdict" onClick={() => setSheet('open')}>
                 <span className="ic" aria-hidden>{LEVEL_ICON[report.verdict.level]}</span>{t(`lc.verdict.${report.verdict.key}`)}
               </p>
+              {(() => { const hl = plotHealth(report.checks); return (
+                <div className={`plot-health ${hl.score >= 80 ? 'ok' : hl.score >= 50 ? 'warn' : 'bad'}`} data-vex="health" title={t('ph.how')}>
+                  <span className="ph-label">{t('ph.title')}</span>
+                  <span className="ph-bar" aria-hidden="true"><i style={{ width: `${hl.score}%` }} /></span>
+                  <b>{num(hl.score)}/100</b>
+                  <small className="muted">{hl.parts.filter((p) => p.minus).map((p) => `${t(`land.checks.${p.key}`)} −${num(p.minus)}`).join(' · ') || t('ph.allOk')}</small>
+                </div>
+              ); })()}
               <div className="land-place">
                 <h2>{title}</h2>
                 {nearLine && <p className="small">{nearLine}</p>}
@@ -563,7 +571,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
                   ➕ {inCompare.some((x) => x.lat === plot[0] && x.lon === plot[1]) ? t('cmp.added') : t('cmp.add')}
                 </button>
                 <ShareButton spec={(): ShareSpec | null => (floodIn && report && plot ? {
-                  title, subtitle: `${t('lc.top')} ${num(report.top)}% · ${plot[0].toFixed(4)}, ${plot[1].toFixed(4)}`,
+                  title, subtitle: `${t('ph.title')} ${num(plotHealth(report.checks).score)}/100 · ${t('lc.top')} ${num(report.top)}% · ${plot[0].toFixed(4)}, ${plot[1].toFixed(4)}`,
                   verdict: t(`lc.verdict.${report.verdict.key}`),
                   stats: report.checks.slice(0, 4).map((c) => ({ label: t(`land.checks.${c.key}`), value: `${{ ok: '✓', warn: '!', bad: '✕' }[c.level]} ${t(`sh.${c.level}`)}` })),
                   note: t('sh.noteLand'),

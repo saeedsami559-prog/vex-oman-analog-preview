@@ -236,7 +236,7 @@ export default function SiteDetail() {
         </section>
       )}
 
-      {env && climate && <EnvironmentPanel env={env} site={climate} demRange={meta?.elevation_m ?? null} />}
+      {env && climate && <EnvironmentPanel env={env} site={climate} demRange={meta?.elevation_m ?? null} siteName={site ? (lang === 'ar' ? site.name.ar : site.name.en) : undefined} />}
 
       {meta?.common && (
         <section className="panel slope-profile">

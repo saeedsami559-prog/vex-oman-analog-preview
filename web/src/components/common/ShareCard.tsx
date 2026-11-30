@@ -107,19 +107,19 @@ function draw(spec: ShareSpec, rtl: boolean, footer: string, scan: string): HTML
 /** "Share the result": a picture of the cell with the numbers and a QR code back to this page. */
 export default function ShareButton({ spec }: { spec: () => ShareSpec | null }) {
   const { t, lang } = useI18n();
-  const [img, setImg] = useState<{ url: string; name: string } | null>(null);
+  const [img, setImg] = useState<{ url: string; name: string; text: string } | null>(null);
   const make = () => {
     const s = spec();
     if (!s) return;
     // toDataURL is synchronous: toBlob can wait a long time while the drone keeps the page busy
-    setImg({ url: draw(s, lang === 'ar', t('sh.footer'), t('sh.scan')).toDataURL('image/png'), name: s.fileName });
+    setImg({ url: draw(s, lang === 'ar', t('sh.footer'), t('sh.scan')).toDataURL('image/png'), name: s.fileName, text: `${s.title} · ${s.verdict ?? s.subtitle}\n${t('sh.waLine')} ${s.url}` });
   };
   const share = async () => {
     if (!img) return;
     const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
     try {
       const file = new File([await (await fetch(img.url)).blob()], img.name, { type: 'image/png' });
-      if (nav.share && nav.canShare?.({ files: [file] })) { await nav.share({ files: [file], title: 'VEX Scout' }); return; }
+      if (nav.share && nav.canShare?.({ files: [file] })) { await nav.share({ files: [file], title: 'VEX Scout', text: img.text }); return; }
     } catch { /* cancelled or not supported: download instead */ }
     const a = document.createElement('a');
     a.href = img.url; a.download = img.name; a.click();
@@ -132,6 +132,7 @@ export default function ShareButton({ spec }: { spec: () => ShareSpec | null }) 
           <img src={img.url} alt={t('sh.alt')} />
           <div className="land-actions">
             <button type="button" className="btn primary" onClick={() => void share()}>📤 {t('sh.send')}</button>
+            <a className="btn ghost wa-btn" href={`https://wa.me/?text=${encodeURIComponent(img.text)}`} target="_blank" rel="noreferrer">💬 {t('sh.whatsapp')}</a>
             <a className="btn ghost" href={img.url} download={img.name}>⬇ {t('sh.download')}</a>
             <button type="button" className="btn ghost" onClick={() => setImg(null)}>{t('ip.close')}</button>
           </div>
