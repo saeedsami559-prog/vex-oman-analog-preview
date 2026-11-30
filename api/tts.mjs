@@ -6,25 +6,26 @@
 import { rateLimit } from './_lib/vex.mjs';
 
 const hits = new Map();
-let cachedModel = null;
+let cachedModels = null;
+const resting = new Map(); // model -> time its free quota was found used up (skip it for a while)
 const VOICE = process.env.TTS_VOICE || 'Leda'; // a youthful prebuilt voice
 const STYLE = {
-  ar: 'Read the following Arabic text aloud in the voice of a cheerful, friendly 12-year-old child. Use clear, correct Modern Standard Arabic pronunciation, natural pace, a little excited. Say only the text:',
-  en: 'Read the following text aloud in the voice of a cheerful, friendly 12-year-old child. Clear, correct English pronunciation, natural pace, a little excited. Say only the text:',
+  ar: 'Read the following Arabic text aloud as a cheerful, curious 11-year-old child: a young, light, high voice, smiling and playful, never like an adult. Clear, correct Modern Standard Arabic pronunciation with full vowels, smooth and natural pace. Say only the text:',
+  en: 'Read the following text aloud as a cheerful, curious 11-year-old child: a young, light, high voice, smiling and playful, never like an adult. Clear, correct English pronunciation, smooth and natural pace. Say only the text:',
 };
 
 const fail = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
-async function pickModel(key) {
-  if (process.env.TTS_MODEL) return process.env.TTS_MODEL;
-  if (cachedModel) return cachedModel;
+/** Every text-to-speech model the key can use, flash first: each has its own free quota, so they take turns. */
+async function ttsModels(key) {
+  if (process.env.TTS_MODEL) return [process.env.TTS_MODEL];
+  if (cachedModels) return cachedModels;
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', { headers: { 'x-goog-api-key': key }, signal: AbortSignal.timeout(8000) });
-  if (!r.ok) return null;
+  if (!r.ok) return [];
   const j = await r.json();
-  const tts = (j.models ?? []).filter((m) => /tts/i.test(m.name) && (m.supportedGenerationMethods ?? []).includes('generateContent'));
-  const best = tts.find((m) => /flash/i.test(m.name)) ?? tts[0];
-  cachedModel = best ? best.name.replace(/^models\//, '') : null;
-  return cachedModel;
+  const names = (j.models ?? []).filter((m) => /tts/i.test(m.name) && (m.supportedGenerationMethods ?? []).includes('generateContent')).map((m) => m.name.replace(/^models\//, ''));
+  cachedModels = names.sort((a, b) => Number(/pro/i.test(a)) - Number(/pro/i.test(b)));
+  return cachedModels;
 }
 
 /** 16-bit mono PCM to a WAV file. */
@@ -46,25 +47,31 @@ export async function GET(request) {
   const text = (q.get('text') || '').replace(/\s+/g, ' ').trim().slice(0, 400);
   if (!text) return fail(400, 'missing');
   try {
-    const model = await pickModel(key);
-    if (!model) return fail(503, 'no_tts_model');
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST',
-      signal: AbortSignal.timeout(25000),
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: `${STYLE[lang]}\n${text}` }] }],
-        generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } } },
-      }),
-    });
-    if (r.status === 429) return fail(429, 'busy');
-    if (!r.ok) return fail(502, `tts_${r.status}`);
-    const j = await r.json();
-    const part = j.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
-    if (!part) return fail(502, 'no_audio');
-    const rate = Number(/rate=(\d+)/.exec(part.inlineData.mimeType || '')?.[1]) || 24000;
-    const body = wav(Buffer.from(part.inlineData.data, 'base64'), rate);
-    return new Response(body, { status: 200, headers: { 'content-type': 'audio/wav', 'cache-control': 'public, max-age=86400, s-maxage=604800, immutable', 'x-tts-model': model, 'x-tts-voice': VOICE } });
+    const models = await ttsModels(key);
+    if (!models.length) return fail(503, 'no_tts_model');
+    let busy = false;
+    for (const model of models) {
+      const rest = resting.get(model);
+      if (rest && Date.now() - rest < 10 * 60_000) { busy = true; continue; }
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(25000),
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `${STYLE[lang]}\n${text}` }] }],
+          generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } } },
+        }),
+      });
+      if (r.status === 429) { resting.set(model, Date.now()); busy = true; continue; } // this model's quota is used up: try the next
+      if (!r.ok) continue;
+      const j = await r.json();
+      const part = j.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
+      if (!part) continue;
+      const rate = Number(/rate=(\d+)/.exec(part.inlineData.mimeType || '')?.[1]) || 24000;
+      const body = wav(Buffer.from(part.inlineData.data, 'base64'), rate);
+      return new Response(body, { status: 200, headers: { 'content-type': 'audio/wav', 'cache-control': 'public, max-age=86400, s-maxage=604800, immutable', 'x-tts-model': model, 'x-tts-voice': VOICE } });
+    }
+    return fail(busy ? 429 : 502, busy ? 'busy' : 'no_audio');
   } catch {
     return fail(502, 'network');
   }

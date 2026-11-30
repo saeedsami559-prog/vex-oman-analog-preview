@@ -75,8 +75,8 @@ function browserSpeak(clean: string, lang: string): Promise<void> {
   const score = (v: SpeechSynthesisVoice) => (/natural|neural|premium|enhanced|google/i.test(v.name) ? 4 : 0) + (/female|zira|aria|jenny|samantha|zeina|hoda|salma|laila|mariam/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
   const v = voices.sort((a, b) => score(b) - score(a))[0];
   if (v) u.voice = v;
-  u.rate = lang === 'ar' ? 0.95 : 1.02;
-  u.pitch = 1.6; // a child's voice
+  u.pitch = 1.7; // a child's voice
+  u.rate = lang === 'ar' ? 1.0 : 1.08;
   return new Promise((resolve) => {
     const done = () => { window.clearTimeout(cap); resolve(); };
     const cap = window.setTimeout(done, 4000 + clean.length * 120); // never wait for ever on a stuck engine
@@ -119,6 +119,10 @@ function play(url: string, my: number): Promise<boolean> {
     if (my !== ticket) { resolve(false); return; }
     audio = new Audio(url);
     const a = audio;
+    // a touch younger: play the natural voice slightly faster with the pitch following (about one semitone up)
+    (a as HTMLAudioElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean }).preservesPitch = false;
+    (a as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = false;
+    a.playbackRate = 1.07;
     endNow = () => resolve(true);
     a.onended = () => resolve(true);
     a.onerror = () => resolve(false);
@@ -156,14 +160,14 @@ export async function speak(text: string, lang: string, onStart?: () => void): P
       if (ok || my !== ticket) return;
     }
   }
-  // the natural voice is not available (no key, the free quota is used up, or no network): the words still
-  // appear, without a voice, rather than switching to the browser's robotic one
+  // the natural voice is not available (no key, the free quota is used up, or no network): the browser's own
+  // best voice speaks instead, tuned to sound young, so VEX is never silent
   if (my !== ticket) return;
   start();
   if (FALLBACK_TO_BROWSER) await browserSpeak(clean, lang);
 }
-/** The browser's robotic voice as a fallback: off, the team prefers the words alone to a different voice. */
-const FALLBACK_TO_BROWSER = false;
+/** When the natural voice is not available (its free quota used up), the browser's best voice speaks, pitched young. */
+const FALLBACK_TO_BROWSER = true;
 
 export const hush = () => {
   if (audio) { audio.pause(); audio = null; }
