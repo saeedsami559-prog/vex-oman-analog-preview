@@ -205,6 +205,7 @@ Inspired by the Smart Plant Pot's sign-in card, but for a space app with no serv
 1. Get a free key at **Google AI Studio** (https://aistudio.google.com/apikey).
 2. In Vercel: **Project → Settings → Environment Variables**, add `GEMINI_API_KEY` for Production (and Preview if you want it on preview links).
 3. Redeploy. `GET /api/ask` then answers `{"enabled": true, "provider": "gemini", …}`.
+   A variable added after a deployment only reaches the next one: if `GET /api/ask` still says `"enabled": false`, check that the variable is on **this** project (vex-oman-analog-preview), spelled exactly `GEMINI_API_KEY`, ticked for **Production**, and that the redeploy shows **Ready**. Without a key, VEX answers the common questions from its built-in answers.
 
 Optional: `AI_MODEL` (default `gemini-3.5-flash-lite`, the same as the Smart Plant Pot); `AI_PROVIDER=claude` with `ANTHROPIC_API_KEY` to use Claude instead (default model `claude-haiku-5-5`). Without any key, VEX says the assistant is off and everything else works.
 
