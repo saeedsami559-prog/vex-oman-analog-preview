@@ -2164,3 +2164,12 @@ html[data-theme='light'] { --vex-body: #ffffff; --vex-body-2: #8592a6; }
 .ph-bar i { display: block; height: 100%; border-radius: 4px; }
 .plot-health.ok .ph-bar i { background: #22c55e; } .plot-health.warn .ph-bar i { background: #e1b43c; } .plot-health.bad .ph-bar i { background: #ef4444; }
 .plot-health small { flex-basis: 100%; }
+/* one navigation on phones: the bottom tab bar and a single Menu button (no second row of links on top) */
+.menu-label, .more-list .phone-only { display: none; }
+@media (max-width: 640px) {
+  .topbar nav { display: none; }
+  .more-label { display: none; }
+  .menu-label { display: inline; }
+  .more-list .phone-only { display: block; }
+  .more-list { max-height: 70vh; overflow-y: auto; }
+}

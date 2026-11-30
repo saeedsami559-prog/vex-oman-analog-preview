@@ -60,10 +60,13 @@ function MoreMenu() {
   return (
     <div className="more-menu" ref={box}>
       <button type="button" className={`more-btn ${active ? 'active' : ''}`} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)}>
-        {t('nav.more')} <span aria-hidden="true">▾</span>
+        <span className="more-label">{t('nav.more')} <span aria-hidden="true">▾</span></span>
+        <span className="menu-label"><span aria-hidden="true">☰</span> {t('nav.menu')}</span>
       </button>
       {open && (
         <div className="more-list" role="menu">
+          {/* on phones the top links are hidden (the bottom tab bar has the main ones), so the menu lists every page */}
+          {NAV.map((n) => <NavLink key={n.key} to={n.to} end={n.end} role="menuitem" className="phone-only">{t(`nav.${n.key}`)}</NavLink>)}
           {MORE.map((n) => <NavLink key={n.key} to={n.to} role="menuitem">{t(`nav.${n.key}`)}</NavLink>)}
         </div>
       )}

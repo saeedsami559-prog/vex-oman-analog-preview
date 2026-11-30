@@ -3,5 +3,16 @@
   "framework": "vite",
   "installCommand": "npm ci --prefix web",
   "buildCommand": "npm run build --prefix web",
-  "outputDirectory": "web/dist"
+  "outputDirectory": "web/dist",
+  "functions": {
+    "api/mars.mjs": {
+      "maxDuration": 30
+    },
+    "api/iss.mjs": {
+      "maxDuration": 20
+    },
+    "api/ask.mjs": {
+      "maxDuration": 30
+    }
+  }
 }

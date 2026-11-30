@@ -12,7 +12,7 @@ import { nextChatter, pageKeyOf, pickLine } from '../../lib/vexTalk';
 import { lineMs } from '../../lib/narrate';
 import { offlineAnswer } from '../../lib/vexOffline';
 import { loadCrew, rankOf, type Accessory, type Crew } from '../../lib/crew';
-import { canListen, canSpeak, hush, listen, setVoice, speak, voiceOn } from '../../lib/voice';
+import { canListen, canSpeak, hush, listen, preloadVoice, setVoice, speak, voiceOn } from '../../lib/voice';
 import { loadFeedback, rate, saveFeedback, type Reason, type Vote } from '../../lib/feedback';
 
 /**
@@ -617,6 +617,7 @@ export default function VexBuddy() {
       if (ui !== 'open') saveUi('open');
       setChat(false);
       present.current = { lines: e.lines, i: 0, timer: 0 };
+      if (voiceRef.current) void preloadVoice(e.lines.slice(1).map((l) => l.text), langRef.current);
       setPresenting(true);
       nextLine();
     }

@@ -1458,8 +1458,13 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
         climb: Math.max(-1, Math.min(1, (agl - (s.alt - ground)) / 150)) };
     };
 
+    // off screen or in a hidden tab, the drone does no work at all: on a phone the map above it then answers taps at once
+    let onScreen = true;
+    const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((e) => { onScreen = e.some((x) => x.isIntersecting); }, { rootMargin: '80px' }) : null;
+    io?.observe(canvas);
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      if (!onScreen || document.hidden) { last = now; return; }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -1898,6 +1903,7 @@ const DroneView = forwardRef<DroneHandle, Props>(function DroneView(
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
+      io?.disconnect();
       wrap.removeEventListener('keydown', down);
       wrap.removeEventListener('keyup', up);
       canvas.removeEventListener('wheel', wheel);

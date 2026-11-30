@@ -1,10 +1,10 @@
 // Perseverance's newest raw images (NASA/JPL mars.nasa.gov feed), passed through for "Today on Mars": browsers
 // cannot read the feed directly. Cached at the edge for 30 minutes; nothing about the visitor is stored.
-const FEED = 'https://mars.nasa.gov/rss/api/?feed=raw_images&category=mars2020&feedtype=json&num=40&order=sol+desc&extended=sample_type::full,';
+const FEED = 'https://mars.nasa.gov/rss/api/?feed=raw_images&category=mars2020&feedtype=json&num=24&order=sol+desc&extended=sample_type::full,';
 
 export async function GET() {
   try {
-    const r = await fetch(FEED, { signal: AbortSignal.timeout(8000), headers: { 'user-agent': 'Oman Analog Explorer (Today on Mars)' } });
+    const r = await fetch(FEED, { signal: AbortSignal.timeout(25000), headers: { 'user-agent': 'Oman Analog Explorer (Today on Mars)' } });
     if (!r.ok) throw new Error(String(r.status));
     const j = await r.json();
     const images = (j.images ?? []).map((i) => ({

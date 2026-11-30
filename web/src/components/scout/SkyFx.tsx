@@ -46,8 +46,12 @@ export default function SkyFx({ hour, celebrate }: { hour: number; celebrate?: s
       g.lineTo(x, y + s); g.lineTo(x - s * 0.25, y + s * 0.25); g.lineTo(x - s, y); g.lineTo(x - s * 0.25, y - s * 0.25);
       g.closePath(); g.fill();
     };
+    let onScreen = true;
+    const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((e) => { onScreen = e.some((x) => x.isIntersecting); }) : null;
+    io?.observe(c);
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      if (!onScreen || document.hidden) { last = now; return; }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (document.hidden) return;
@@ -91,7 +95,7 @@ export default function SkyFx({ hour, celebrate }: { hour: number; celebrate?: s
       }
     };
     raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); io?.disconnect(); };
   }, []);
 
   // sparkle burst
