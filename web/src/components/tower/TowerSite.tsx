@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleMarker, ImageOverlay, MapContainer, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { CircleMarker, ImageOverlay, MapContainer, Rectangle, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useSearchParams } from 'react-router-dom';
 import { useI18n } from '../../i18n';
-import { loadBuildings, loadHeightmap, slopeField, useCellLayers, useScoutGrid, type ScoutCell } from '../../lib/scout';
+import { loadBuildings, loadCellLayers, loadHeightmap, slopeField, useCellLayers, useScoutGrid, type ScoutCell } from '../../lib/scout';
 import { usePlaces } from '../../lib/places';
 import { cellAt, landChecks, loadLandCell, locate, plotFeatures, pointsOfInterest, toLatLonCell, wadiDistance, type Check } from '../../lib/land';
 import { parseLocation } from '../../lib/geoParse';
@@ -18,6 +18,8 @@ import SafeBox from '../common/SafeBox';
 import { cellBounds } from '../land/LandCheck';
 import OmanGrid, { gridColor, ZoomToCell } from '../land/OmanGrid';
 import OmanRadar from '../scout/OmanRadar';
+import { LayerBar, useLayerUrl } from '../scout/LayerBar';
+import type { MapLayer } from '../../lib/mapLayers';
 import { describePlace } from '../../lib/places';
 import { loadBuildingsIndex, type BuildingsIndex } from '../../lib/scout';
 
@@ -46,7 +48,7 @@ function maskUrl(mask: Uint8Array, n: number): string {
   return c.toDataURL();
 }
 
-interface Hm { id: string; heights: Float32Array; px: number; resM: number; slope: Float32Array; buildings: Float32Array | null }
+interface Hm { id: string; heights: Float32Array; px: number; resM: number; slope: Float32Array; buildings: Float32Array | null; layers: { cover: Uint8Array; water: Uint8Array } | null }
 
 export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
   const { t, num, lang } = useI18n();
@@ -92,6 +94,8 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
   const drone = useRef<DroneHandle>(null);
   const [tel, setTel] = useState<Telemetry | null>(null);
   const [touring, setTouring] = useState(false);
+  const [layer, setLayer] = useState<MapLayer>('satellite');
+  const [showSight, setShowSight] = useState(true);
   const presented = useRef('');
 
   useEffect(() => {
@@ -114,11 +118,12 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
     if (!cell?.heightmap || hm?.id === cell.id) return;
     let alive = true;
     const resM = cell.heightmap.res_m;
-    void Promise.all([loadHeightmap(cell), loadBuildings(cell).catch(() => null)]).then(([{ heights, px }, bld]) => {
-      if (alive) setHm({ id: cell.id, heights, px, resM, slope: slopeField(heights, px, resM), buildings: bld });
+    const withLayers = !!cellLayers?.cells[cell.id]?.landcover_pct;
+    void Promise.all([loadHeightmap(cell), loadBuildings(cell).catch(() => null), withLayers ? loadCellLayers(cell).catch(() => null) : Promise.resolve(null)]).then(([{ heights, px }, bld, lay]) => {
+      if (alive) setHm({ id: cell.id, heights, px, resM, slope: slopeField(heights, px, resM), buildings: bld, layers: lay });
     });
     return () => { alive = false; };
-  }, [cell, hm]);
+  }, [cell, hm, cellLayers]);
 
   const xz = useMemo(() => (cell && site ? locate(cell, site[0], site[1]) : null), [cell, site]);
   const key = site && cell ? `${cell.id}|${site.join(',')}|${h}` : '';
@@ -235,6 +240,8 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
     emitVex({ type: 'progress', ev: { type: 'tower', bldPct: Math.round((stats.bld.seen / stats.bld.total) * 100) } });
   }, [stats, key]);
   const overlay = useMemo(() => (union ? maskUrl(union.data, union.n) : null), [union]);
+  const layerInput = useMemo(() => (hm && cell && hm.id === cell.id ? { heights: hm.heights, slope: hm.slope, n: hm.px, res: hm.resM, layers: hm.layers } : null), [hm, cell]);
+  const layerUrl = useLayerUrl(layer, layerInput);
   const tower = useMemo(() => (xz ? { x: xz.x, z: xz.z, h } : null), [xz, h]);
   // lift the drone above the tower so the coverage reads at a glance
   useEffect(() => {
@@ -332,7 +339,9 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
             {grid && <ZoomToCell cell={radarCell} cellDeg={grid.method.cell_deg} />}
             <Picker onPick={pick} />
             <FlyTo to={site} />
-            {overlay && cell && <ImageOverlay url={overlay} bounds={cellBounds(cell)} opacity={0.8} />}
+            {layerUrl && cell && <ImageOverlay url={layerUrl} bounds={cellBounds(cell)} opacity={1} zIndex={1} />}
+            {showSight && overlay && cell && <ImageOverlay url={overlay} bounds={cellBounds(cell)} opacity={0.85} zIndex={3} />}
+            {cell && site && <Rectangle bounds={cellBounds(cell)} interactive={false} pathOptions={{ color: '#7fd8ff', weight: 2, fill: false, dashArray: '6 6' }} />}
             {site && <CircleMarker center={site} radius={8} interactive={false} pathOptions={{ color: '#fff', weight: 2, fillColor: '#e5484d', fillOpacity: 1 }} />}
             {extra && <CircleMarker center={[extra.lat, extra.lon]} radius={8} interactive={false} pathOptions={{ color: '#fff', weight: 2, fillColor: '#a855f7', fillOpacity: 1 }} />}
             {best?.map((b, i) => (
@@ -341,6 +350,15 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
               </CircleMarker>
             ))}
           </MapContainer>
+          {site && cell && (
+            <LayerBar value={layer} onChange={setLayer} hasCover={!!hm?.layers} extra={
+              <div className="sight-key small">
+                <label><input type="checkbox" checked={showSight} onChange={(e) => setShowSight(e.target.checked)} /> 📡 {t('ml.sight')}</label>
+                {showSight && <span><i className="k sight" /> {t('ml.sightKey', { rh: TARGET_H })}</span>}
+                <span><i className="k cellbox" /> {t('ml.cellKey')}</span>
+              </div>
+            } />
+          )}
           <p className="small muted grid-legend"><span className="grid-ramp" aria-hidden="true" /> {t('grid.bldLegend')}</p>
           <p className="small muted">{t('tw.mapHint')}</p>
         </section>
@@ -446,13 +464,14 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
                 slope={hm.slope}
                 px={hm.px}
                 resM={hm.resM}
-                lens="satellite"
+                lens={layer}
                 body="mars"
                 wind={null}
+                layers={hm.layers}
                 buildings={hm.buildings}
                 start={{ x: tower.x, z: tower.z + 500 }}
                 tower={tower}
-                mask={droneMask}
+                mask={showSight ? droneMask : null}
                 hour={16}
                 onTelemetry={(x) => { setTel(x); if (!x.auto && touring) setTouring(false); }}
                 onEvent={onEvent}
@@ -460,6 +479,7 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
             </SafeBox>
           </div>
           <DroneControls drone={drone} tel={tel} onTour={startTour} touring={touring} />
+          <LayerBar value={layer} onChange={setLayer} hasCover={!!hm.layers} />
           <p className="small muted">{t('tw.droneNote')}</p>
         </section>
       )}

@@ -1820,5 +1820,13 @@
     "clear": "{name} ({km} km) is in sight: the line from the antenna clears the ground.",
     "blocked": "{name} ({km} km) is hidden: the ground blocks the line {at} km from the tower.",
     "note": "Earth curve included; line of sight only."
+  },
+  "ml": {
+    "sight": "What the tower sees",
+    "sightKey": "Cyan: ground the antenna can see (a person {rh} m tall standing there). No colour: hidden behind the terrain.",
+    "cellKey": "Dashed square: the ~27 km cell where the sight lines are computed; outside it nothing is computed yet.",
+    "reliefKey": "NASADEM height: low plains sand, rock, then pale high summits; shaded from the north-west.",
+    "slopeKey": "NASADEM slope, ~217 m pixels.",
+    "wadi": "wadi channel (water seen by Landsat)"
   }
 }

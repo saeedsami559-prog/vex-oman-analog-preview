@@ -22,6 +22,8 @@ import { LandStart, loadCompare, PlotCompare, saveCompare, SunCard } from './Lan
 import { downstreamPath } from '../../lib/plotTools';
 import { toLatLonCell, drainAt } from '../../lib/land';
 import OmanRadar from '../scout/OmanRadar';
+import { LayerBar, useLayerUrl } from '../scout/LayerBar';
+import type { MapLayer } from '../../lib/mapLayers';
 import { describePlace } from '../../lib/places';
 
 const M = 111320;
@@ -115,6 +117,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
   const [houseDeg, setHouseDeg] = useState(0);
   const [hour, setHour] = useState(15);
   const [drone3d, setDrone3d] = useState<Drone3d | null>(null);
+  const [layer, setLayer] = useState<MapLayer>('satellite');
   const [tourMsg, setTourMsg] = useState<string | null>(null);
   const [tel, setTel] = useState<Telemetry | null>(null);
   const [touring, setTouring] = useState(false);
@@ -392,6 +395,8 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
     return () => { ro.disconnect(); window.removeEventListener('resize', set); document.documentElement.style.setProperty('--vex-lift', '0px'); document.documentElement.classList.remove('vex-tuck'); };
   }, [report, sheet]);
 
+  const layerInput = useMemo(() => (drone3d && cell && drone3d.id === cell.id ? { heights: drone3d.heights, slope: drone3d.slope, n: drone3d.px, res: drone3d.resM, layers: drone3d.layers } : null), [drone3d, cell]);
+  const layerUrl = useLayerUrl(layer, layerInput);
   const outside = plot && grid && !cell;
   const dial = report ? rampRgb(report.score.percentile / 100) : null;
   const where = report?.where;
@@ -426,9 +431,10 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
             <Picker onPick={pick} />
             <FlyTo to={plot} />
             <Resize />
-            {showAi && overlay && cell && <ImageOverlay url={overlay} bounds={cellBounds(cell)} opacity={0.75} />}
+            {layerUrl && cell && <ImageOverlay url={layerUrl} bounds={cellBounds(cell)} opacity={1} zIndex={1} />}
+            {showAi && overlay && cell && <ImageOverlay url={overlay} bounds={cellBounds(cell)} opacity={0.75} zIndex={2} />}
             {plot && <CircleMarker center={plot} radius={7} interactive={false} pathOptions={{ color: '#fff', weight: 2, fillColor: '#ff8a3d', fillOpacity: 1 }} />}
-            {showRain && rainUrl && cell && <ImageOverlay url={rainUrl} bounds={cellBounds(cell)} opacity={0.85} />}
+            {showRain && rainUrl && cell && <ImageOverlay url={rainUrl} bounds={cellBounds(cell)} opacity={0.85} zIndex={3} />}
             {showRain && rainPath && rainPath.pts.length > 1 && <Polyline positions={rainPath.pts} pathOptions={{ color: '#38bdf8', weight: 4, dashArray: '8 6' }} interactive={false} />}
             {plot && <Rectangle interactive={false} bounds={[[plot[0] - half / M, plot[1] - half / (M * Math.cos((plot[0] * Math.PI) / 180))], [plot[0] + half / M, plot[1] + half / (M * Math.cos((plot[0] * Math.PI) / 180))]]} pathOptions={{ color: '#ff8a3d', weight: 2, fill: false, dashArray: '4 3' }} />}
           </MapContainer>
@@ -444,6 +450,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
             <label className="plot-area">{t('lc.area')} <input type="number" min={100} max={20000} step={50} value={plotArea} onChange={(e) => setPlotArea(Number(e.target.value) || 600)} /> {t('lc.m2')}</label>
           </div>
           {showRain && <p className="small note">{t('rain.note')}</p>}
+          {layerInput && <LayerBar value={layer} onChange={setLayer} hasCover={!!drone3d?.layers} />}
           <p className="small muted grid-legend"><span className="grid-ramp" aria-hidden="true" /> {t('grid.builtLegend')}</p>
           <p className="small muted">{t('lc.mapHint')}</p>
         </section>
@@ -563,7 +570,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
                   slope={drone3d.slope}
                   px={drone3d.px}
                   resM={drone3d.resM}
-                  lens="satellite"
+                  lens={layer}
                   body="mars"
                   wind={null}
                   draw={drawHd}
@@ -582,6 +589,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
           <DroneControls drone={drone} tel={tel} onTour={startTour} touring={touring} extra={
             <button type="button" className="btn ghost" onClick={() => { const r = drone.current?.scan(); if (r) { setScan({ plot: plotKey, r }); emitVex({ type: 'say', text: t('lc.scanText', { pct: num(Math.round(r.safe * 100)), r: num(Math.round(r.radiusM)), deg: SAFE_DEG, mean: num(r.meanSlope, 1) }) }); } }}>{t('scout.scan')}</button>
           } />
+          <LayerBar value={layer} onChange={setLayer} hasCover={!!drone3d?.layers} />
           <p className="small muted">{t('lc.droneNote')}</p>
         </section>
       )}

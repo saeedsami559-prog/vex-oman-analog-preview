@@ -2004,3 +2004,15 @@ html[data-theme='light'] { --vex-body: #ffffff; --vex-body-2: #8592a6; }
 .best-label::before { display: none; }
 .tw-curve, .tw-profile { margin: 6px 0 12px; }
 .tw-curve svg, .tw-profile svg { width: 100%; max-width: 360px; height: auto; display: block; }
+/* layers on the land and tower maps and drones, as in VEX Scout */
+.layer-bar { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; }
+.layer-bar .lens-row { flex-wrap: wrap; }
+.layer-bar .slope-key { margin: 0; }
+.sight-key { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.sight-key .k, .slope-key .k.sight, .slope-key .k.cellbox { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; }
+.k.sight { background: rgba(40, 210, 255, 0.75); }
+.k.cellbox { border: 2px dashed #7fd8ff; background: transparent; }
+.relief-ramp { display: inline-block; width: 90px; height: 10px; border-radius: 5px; vertical-align: -1px; background: linear-gradient(90deg, rgb(219,194,143), rgb(189,148,102), rgb(143,115,92), rgb(219,217,212)); }
+[dir='rtl'] .relief-ramp { transform: scaleX(-1); }
+/* touch sticks on: the Oman map moves to the top-left corner, as in VEX Scout, so it never covers the left stick */
+@media (min-width: 601px) { .land-drone.joys-on .oman-radar:not(.open) { top: 12px; bottom: auto; } }
