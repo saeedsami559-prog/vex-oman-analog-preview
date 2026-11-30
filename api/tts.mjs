@@ -28,6 +28,9 @@ async function ttsModels(key) {
   return cachedModels;
 }
 
+/** The longest a take of `text` should last: speech runs at roughly 10-15 characters a second, with room to spare. */
+export const maxSeconds = (text) => 2.5 + text.length / 6;
+
 /** 16-bit mono PCM to a WAV file. */
 function wav(pcm, rate) {
   const h = Buffer.alloc(44);
@@ -58,7 +61,8 @@ export async function GET(request) {
         signal: AbortSignal.timeout(25000),
         headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: `${STYLE[lang]}\n${text}` }] }],
+          // the style note is followed only by the 2.5 models; newer ones read it aloud, so they get the text alone
+          contents: [{ parts: [{ text: /2\.5/.test(model) ? `${STYLE[lang]}\n${text}` : text }] }],
           generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } } },
         }),
       });
@@ -68,7 +72,10 @@ export async function GET(request) {
       const part = j.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
       if (!part) continue;
       const rate = Number(/rate=(\d+)/.exec(part.inlineData.mimeType || '')?.[1]) || 24000;
-      const body = wav(Buffer.from(part.inlineData.data, 'base64'), rate);
+      const pcm = Buffer.from(part.inlineData.data, 'base64');
+      // a take far longer than the text needs means the model said more than the text (e.g. read an instruction): skip it
+      if (pcm.length / 2 / rate > maxSeconds(text)) continue;
+      const body = wav(pcm, rate);
       return new Response(body, { status: 200, headers: { 'content-type': 'audio/wav', 'cache-control': 'public, max-age=86400, s-maxage=604800, immutable', 'x-tts-model': model, 'x-tts-voice': VOICE } });
     }
     return fail(busy ? 429 : 502, busy ? 'busy' : 'no_audio');
