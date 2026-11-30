@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { scoresCsv } from '../lib/analysis';
+import { useScoutGrid } from '../lib/scout';
+import { gridGeoJson } from '../lib/openData';
 import { useDataset } from '../lib/data';
 import { DATA_SOURCES } from '../lib/sources';
 import { ENV_URL } from '../lib/environment';
@@ -83,6 +85,7 @@ export default function Sources() {
           >
             {t('sources.downloadCsv')}
           </button>
+          <GeoButton />
         </div>
       </section>
 
@@ -274,5 +277,19 @@ export default function Sources() {
       </div>
       <ContinueExploring from="sources" />
     </div>
+  );
+}
+
+/** The 449 VEX Scout cells as GeoJSON (open data, CC BY 4.0), for QGIS, Earth Engine or any web map. */
+function GeoButton() {
+  const { t } = useI18n();
+  const { grid } = useScoutGrid();
+  return (
+    <button type="button" className="btn ghost" disabled={!grid} onClick={() => {
+      if (!grid) return;
+      const url = URL.createObjectURL(new Blob([JSON.stringify(gridGeoJson(grid))], { type: 'application/geo+json' }));
+      const a = document.createElement('a'); a.href = url; a.download = 'oman-analog-explorer-cells.geojson'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }}>🗺️ {t('sources.downloadGeo')}</button>
   );
 }

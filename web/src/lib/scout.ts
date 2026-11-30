@@ -33,6 +33,8 @@ export interface ScoutCell {
   env?: CellEnv | null;
   /** The AI second opinion per body (analog.scout_ai). */
   ai?: Partial<Record<Body, CellAi>>;
+  /** Nearest town and governorate (GeoNames), when known. */
+  place?: { gov_en?: string; gov_ar?: string; town_en?: string; town_ar?: string; town_km?: number } | null;
 }
 
 export interface CellEnv {

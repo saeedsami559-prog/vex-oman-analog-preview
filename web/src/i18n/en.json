@@ -23,7 +23,10 @@
     "more": "More",
     "play": "Game: Earth or Mars?",
     "live": "NASA live",
-    "menu": "Menu"
+    "menu": "Menu",
+    "trust": "Can we trust it?",
+    "learn": "For teachers",
+    "privacy": "Privacy"
   },
   "lang": {
     "switch": "العربية",
@@ -393,7 +396,8 @@
     "scout_modis": "Ground temperature in the hottest month: the heat check.",
     "scout_geonames": "Town and village names, and distances to them.",
     "scout_esri": "Satellite imagery on the maps and under the drone, for academic demonstration, with the attribution shown on every map.",
-    "ghslCite": "Pesaresi M., Politis P. (2023): GHS-BUILT-H R2023A - GHS building height, derived from AW3D30, SRTM30, and Sentinel2 composite (2018). European Commission, Joint Research Centre (JRC). doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE"
+    "ghslCite": "Pesaresi M., Politis P. (2023): GHS-BUILT-H R2023A - GHS building height, derived from AW3D30, SRTM30, and Sentinel2 composite (2018). European Commission, Joint Research Centre (JRC). doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE",
+    "downloadGeo": "Oman cells (GeoJSON, open data)"
   },
   "metric": {
     "notAvailable": "Not available",
@@ -1497,6 +1501,18 @@
     "live": {
       "title": "NASA live over Oman",
       "desc": "The International Space Station over Oman tonight, Perseverance's newest pictures, natural events near Oman, and citizen science."
+    },
+    "trust": {
+      "title": "Can we trust the results?",
+      "desc": "Leave-one-out tests of the analog AI, spatial cross-validation of the land model, method checks and limits."
+    },
+    "learn": {
+      "title": "Lesson: Oman, a training ground for Mars",
+      "desc": "A ready 45-minute lesson for Omani schools using NASA data and the Oman Analog Explorer."
+    },
+    "privacy": {
+      "title": "Privacy and AI use",
+      "desc": "What the Oman Analog Explorer keeps (in your browser only) and how AI is used."
     }
   },
   "demo": {
@@ -2169,5 +2185,143 @@
     "title": "Plot health",
     "how": "A one-number summary of the four checks: 100, minus 15 per caution and 40 per risk. Not a price or the AI score.",
     "allOk": "all four checks OK"
+  },
+  "tr": {
+    "kicker": "Validity · read live from the data",
+    "title": "Can we trust the results?",
+    "lead": "Every check we ran on our own work, shown from the same files the pages use. Where a method has limits, they are written here too.",
+    "looTitle": "Test 1: does the AI recognise analog sites it has never seen?",
+    "looLead": "We hid each known analog site (places space agencies used to rehearse Mars or Moon work) from the AI, one at a time, then asked it to score that site against all of Oman's cells. A good model puts the hidden site near the top.",
+    "mars": "Mars analog sites",
+    "moon": "Moon analog sites",
+    "looSummary": "{n} of {of} land in the top 10% when left out",
+    "looHow": "Bar = share of Oman's {n} cells the hidden site beats. k-nearest-neighbour similarity on NASADEM terrain and NASA POWER climate.",
+    "aucTitle": "Test 2: the land model on regions it never trained on",
+    "aucLead": "Check my land's model learned from {built} built pixels among {pixels} pixels of Oman. We split Oman into 1-degree blocks and tested each fold on blocks the model never saw (spatial cross-validation), so it cannot cheat by remembering neighbours.",
+    "fold": "fold {n}",
+    "aucMean": "Mean AUC {auc} (1.0 = perfect, 0.5 = guessing); a black-box boosting model reaches {ref}, so the explainable model loses little.",
+    "aucHow": "AUC: the chance that a random built pixel scores higher than a random unbuilt one.",
+    "checksTitle": "Method checks",
+    "c_los": "Line of sight:",
+    "c_losD": "the viewshed uses the Earth's curve with standard refraction (k = 4/3); on flat ground a 45 m tower must see a 2 m person to {km} km, and automated tests check it, and that a hill blocks the line.",
+    "c_flood": "Flood illustration:",
+    "c_floodD": "HAND (height above the nearest drainage), a published hydrology method; tests check the water reaches the bed first and spreads as it rises. Labelled as an illustration, not a forecast.",
+    "c_iss": "Space station passes:",
+    "c_issD": "the standard SGP4 orbit model on the current CelesTrak elements; tests check the passes last minutes and stay above the horizon, and that the sun and the Earth's shadow are right.",
+    "c_data": "Data:",
+    "c_dataD": "every dataset is listed with its product ID, resolution and licence; missing values are shown as missing, never filled in.",
+    "toSources": "See the sources",
+    "c_tests": "Automated tests:",
+    "c_testsD": "more than 300 tests run on every change (scores, decisions, maps, orbits, flood, tower, game, calendar files, the AI reply checks), with type checks and a full build.",
+    "c_weights": "Weights:",
+    "c_weightsD": "the similarity weights can be changed by anyone, and a sensitivity test shows how stable the ranking is across every weight combination.",
+    "toMethod": "See the methodology",
+    "limitsTitle": "Limits we know",
+    "l1": "Similarity is a screening index from orbit, at 30 m to 463 m pixels: it says where to look, not that a place is a proven analog.",
+    "l2": "Land checks are a first screening from satellite data, not a soil test, an engineering study or a permit.",
+    "l3": "The tower tool is line of sight only, not a radio model (no buildings blocking, no frequency or power).",
+    "l4": "Building heights are estimated from the JRC GHSL raster, not measured per building.",
+    "l5": "The AI assistant can be wrong; its answers are checked against the page's own data and marked as AI.",
+    "field": "Next step: field visits to the top Omani sites, with photos and observations beside the satellite view, to confirm or correct the scores."
+  },
+  "ln": {
+    "kicker": "For teachers · grades 7-12 · 45 minutes",
+    "title": "Lesson: Oman, a training ground for Mars",
+    "lead": "A ready lesson that uses this site in class: what an analog site is, how scientists compare Earth with Mars and the Moon using NASA data, and how the same data helps people in Oman.",
+    "print": "Print the lesson",
+    "goalsTitle": "Students will",
+    "g1": "explain what an analog site is and why space agencies use them;",
+    "g2": "read a terrain map (height, slope, hazard) and decide if ground is safe to land on;",
+    "g3": "connect satellite data to a real decision in Oman (a safe plot, a tower, a flash flood).",
+    "needs": "Needs: a projector or the students' phones and the internet. No account, nothing to install.",
+    "planTitle": "Lesson plan",
+    "min": "min",
+    "ask": "Ask:",
+    "open": "Open",
+    "s1": {
+      "title": "Hook: Earth or Mars?",
+      "do": "Show the home page: the twin images of an Omani site and a Mars target. Students vote which is which.",
+      "q": "What makes two places look alike from space?"
+    },
+    "s2": {
+      "title": "Game in pairs",
+      "do": "Pairs play Earth, Mars or the Moon? (10 rounds) and note their score and the picture that fooled them.",
+      "q": "Which clues did you use: craters, plants, colour, shapes?"
+    },
+    "s3": {
+      "title": "Be a mission planner",
+      "do": "In VEX Scout, pick a cell, take off and scan. Read GO, CONDITIONAL or NO-GO and the slope map.",
+      "q": "Why does a landing site need both science value and safe ground?"
+    },
+    "s4": {
+      "title": "Same data, our town",
+      "do": "Open Check my land on a place near the school; switch on the flood simulation and the NASA rain layer.",
+      "q": "Where would rain water go? Would you build here?"
+    },
+    "s5": {
+      "title": "Tonight's sky",
+      "do": "Open NASA live: when does the space station pass over your town? Add it to a calendar.",
+      "q": "What do you need for the station to be visible?"
+    },
+    "s6": {
+      "title": "Exit ticket",
+      "do": "Each student answers the three questions below.",
+      "q": "What is one thing you will look for in the sky or on a map this week?"
+    },
+    "exitTitle": "Exit ticket",
+    "e1": "In one sentence, what is an analog site?",
+    "e2": "Name one NASA dataset used on the site and what it measures.",
+    "e3": "Give one way the same data can help people in Oman.",
+    "answers": "Model answers: a place on Earth that resembles another world, used to test people and machines; e.g. NASADEM (height), GPM IMERG (rain), Landsat (images); e.g. avoiding wadi flood zones, placing towers, planning field trips in the cool season."
+  },
+  "pv": {
+    "kicker": "Privacy and AI use",
+    "title": "What the site keeps, and where",
+    "lead": "No account, no tracking, no ads. What you do here stays in your own browser; a few requests go to the services listed below.",
+    "what": "What",
+    "where": "Where it is kept or sent",
+    "crew": "Crew card (call sign, accessory)",
+    "crewW": "Your browser only (localStorage).",
+    "missions": "Missions and progress",
+    "missionsW": "Your browser only.",
+    "land": "Plots you compare",
+    "landW": "Your browser only.",
+    "obs": "Citizen-science photos",
+    "obsW": "Your browser only (up to 12); never uploaded.",
+    "fb": "Ratings of VEX's answers",
+    "fbW": "Your browser only; you can export them.",
+    "voice": "Voice questions",
+    "voiceW": "Your browser's own speech recognition (your phone or browser maker processes it); the site gets only the text.",
+    "ask": "Questions to VEX",
+    "askW": "Sent with the page's data to Google Gemini through our server; not stored by us. Do not type personal information.",
+    "tts": "VEX's spoken voice",
+    "ttsW": "The text of VEX's line is sent to Google Gemini to make the audio; cached by the host for a week.",
+    "maps": "Maps and imagery",
+    "mapsW": "Tiles from Esri and NASA GIBS / Trek are loaded by your browser.",
+    "nasa": "NASA live",
+    "nasaW": "The space station's orbit (CelesTrak), Perseverance images (NASA/JPL) and EONET events are fetched; your location, if you allow it, stays in your browser.",
+    "law": "In the spirit of Oman's Personal Data Protection Law: we keep no personal data on our servers.",
+    "clear": "Clear everything this site saved on this device",
+    "aiTitle": "How AI is used",
+    "ai": "AI helped write code and text for this project (disclosed on the About page). In the site, an explainable model scores land, a nearest-neighbour model gives a second opinion on analog terrain, and Google Gemini answers questions and speaks VEX's lines; every AI answer is marked as AI and checked against the page's data."
+  },
+  "rv": {
+    "title": "Plan a rover route",
+    "lead": "Like Perseverance's planners: tap up to 8 waypoints on this cell's hazard map (blue safest → red hazardous, purple = wadi). VEX measures the drive and can find a safer way round slopes over 25°.",
+    "label": "Hazard map of the cell for planning a rover route",
+    "safer": "Find a safer route",
+    "undo": "Undo",
+    "clear": "Clear",
+    "hint": "Tap the map to add the start, then more waypoints.",
+    "len": "Length",
+    "max": "Steepest",
+    "haz": "On >25°",
+    "time": "Drive time",
+    "h": "h",
+    "straight": "Straight line",
+    "safe": "Safer route",
+    "none": "No safe way between these points: every way crosses slopes over 25°. Move a waypoint.",
+    "note": "Drive time at Perseverance's top speed, 152 m per hour (NASA); real drives stop for imaging and planning. Slopes from NASADEM, ~217 m pixels: rocks smaller than that do not show.",
+    "say": "Safer route found: {km} km, only {extra} km longer, steepest {max}°. At Perseverance's top speed that is about {h} hours of driving."
   }
 }

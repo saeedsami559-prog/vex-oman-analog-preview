@@ -22,6 +22,7 @@ import LandCheck from '../components/land/LandCheck';
 import TowerSite from '../components/tower/TowerSite';
 import { sunAt } from '../lib/skyHour';
 import { emitVex, useVexPage } from '../lib/vexBus';
+import RoverPlanner from '../components/scout/RoverPlanner';
 
 type Tab = 'explore' | 'land' | 'tower';
 const TABS: Tab[] = ['explore', 'land', 'tower'];
@@ -760,6 +761,8 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
           </div>
         </section>
       )}
+
+      {hm && <RoverPlanner key={hm.id} heights={hm.heights} slope={hm.slope} px={hm.px} resM={hm.resM} layers={hm.layers} />}
 
       <section className="panel scout-mission">
         <h2>{t('scout.missionTitle')}</h2>

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import VexBuddy from './vex/VexBuddy';
-import DemoBar from './common/DemoBar';
+// VEX and the demo bar load after the page has appeared, so the first paint on a phone is not held up
+const VexBuddy = lazy(() => import('./vex/VexBuddy'));
+const DemoBar = lazy(() => import('./common/DemoBar'));
 import JudgeTour from './common/JudgeTour';
 import MobileTabs, { InstallButton } from './common/MobileTabs';
 import CrewModal, { openCrew } from './crew/CrewModal';
@@ -36,10 +37,13 @@ const MORE = [
   { to: '/play', key: 'play' },
   { to: '/minerals', key: 'minerals' },
   { to: '/methodology', key: 'methodology' },
+  { to: '/trust', key: 'trust' },
+  { to: '/learn', key: 'learn' },
   { to: '/sources', key: 'sources' },
   { to: '/mission', key: 'mission' },
   { to: '/about', key: 'about' },
   { to: '/present', key: 'present' },
+  { to: '/privacy', key: 'privacy' },
 ];
 
 function MoreMenu() {
@@ -75,6 +79,12 @@ function MoreMenu() {
 }
 
 export default function Layout() {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(() => setLate(true), { timeout: 2500 });
+    else window.setTimeout(() => setLate(true), 1200);
+  }, []);
   const { t, toggle } = useI18n();
   const [theme, setTheme] = useState<Theme>(readTheme);
   useEffect(() => {
@@ -120,7 +130,7 @@ export default function Layout() {
         </nav>
         <MoreMenu />
         <div className="top-actions">
-          <button type="button" className={`btn small crew-btn ${crew ? 'joined' : 'primary'}`} onClick={openCrew} aria-haspopup="dialog">
+          <button type="button" className={`btn small crew-btn ${crew ? 'joined' : 'primary'}`} onClick={openCrew} aria-haspopup="dialog" aria-label={crew ? crew.callSign : t('crew.join')}>
             <span aria-hidden="true">🧑‍🚀</span> <span className="crew-btn-text" dir="auto">{crew ? crew.callSign : t('crew.join')}</span>
           </button>
           <button
@@ -182,9 +192,8 @@ export default function Layout() {
         </div>
       </footer>
       <CrewModal />
-      <DemoBar />
       <JudgeTour />
-      <VexBuddy />
+      {late && <Suspense fallback={null}><DemoBar /><VexBuddy /></Suspense>}
       <MobileTabs />
     </div>
   );

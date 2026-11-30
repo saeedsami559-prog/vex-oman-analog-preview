@@ -87,28 +87,20 @@ function browserSpeak(clean: string, lang: string): Promise<void> {
 }
 
 /**
- * Short pieces speak sooner: generation time grows with length, so a line is split at sentence ends (and at
- * commas when a sentence is long), every piece is requested at once, and the first can play while the rest are
- * still being made. Tested in voice.test.ts.
+ * One natural take per line sounds smooth, so a line is spoken whole. Only long answers are cut, and only at the
+ * end of a sentence, into a few large pieces (never at commas): each piece is a full sentence or more, so the
+ * voice keeps its flow. Tested in voice.test.ts.
  */
-export function splitSpeech(text: string, max = 90): string[] {
+export function splitSpeech(text: string, max = 300): string[] {
+  if (text.length <= max) return [text];
   const sentences = text.match(/[^.!?؟…\n]+[.!?؟…]*\s*/g)?.map((x) => x.trim()).filter(Boolean) ?? [text];
   const out: string[] = [];
+  let cur = '';
   for (const s0 of sentences) {
-    if (s0.length <= max) { out.push(s0); continue; }
-    let cur = '';
-    for (const part of s0.split(/(?<=[,،؛;:])\s+/)) {
-      if (cur && (cur + ' ' + part).length > max) { out.push(cur); cur = part; } else cur = cur ? `${cur} ${part}` : part;
-    }
-    if (cur) out.push(cur);
+    if (cur && (cur + ' ' + s0).length > max) { out.push(cur); cur = s0; } else cur = cur ? `${cur} ${s0}` : s0;
   }
-  // join very short pieces to the next one, so the voice does not sound choppy
-  const merged: string[] = [];
-  for (const x of out) {
-    const last = merged[merged.length - 1];
-    if (last && last.length < 18 && (last + ' ' + x).length <= max) merged[merged.length - 1] = `${last} ${x}`; else merged.push(x);
-  }
-  return merged;
+  if (cur) out.push(cur);
+  return out;
 }
 
 /** Ready-made clips (public/voice, made with the same voice) for lines that never change, such as the judges' tour. */
@@ -136,9 +128,8 @@ function play(url: string, my: number): Promise<boolean> {
 
 /**
  * Speak `text`; resolves when the voice has finished. `onStart` fires when the sound begins, so the words can
- * appear with the voice. Gemini's natural voice when it is available (a ready-made clip, or pieces fetched in
- * parallel), else the browser's voice. If the natural voice is not ready within a few seconds, the browser's
- * voice speaks instead, so VEX never stays silent for long.
+ * appear with the voice. Gemini's natural voice (a ready-made clip, or the line generated whole); when it is not
+ * available the words appear without a voice.
  */
 export async function speak(text: string, lang: string, onStart?: () => void): Promise<void> {
   hush();
@@ -152,7 +143,7 @@ export async function speak(text: string, lang: string, onStart?: () => void): P
   if (serverOk !== false && !whole) {
     const pieces = splitSpeech(clean);
     const clips = pieces.map((p) => serverClip(p, lang)); // all requested at once
-    const first = await Promise.race([clips[0], new Promise<null>((r) => window.setTimeout(() => r(null), 6000))]);
+    const first = await Promise.race([clips[0], new Promise<null>((r) => window.setTimeout(() => r(null), 15000))]);
     if (my !== ticket) return;
     if (first) {
       start();
@@ -163,13 +154,16 @@ export async function speak(text: string, lang: string, onStart?: () => void): P
         ok = await play(u, my);
       }
       if (ok || my !== ticket) return;
-      // a piece failed half way: say the rest with the browser's voice
     }
   }
+  // the natural voice is not available (no key, the free quota is used up, or no network): the words still
+  // appear, without a voice, rather than switching to the browser's robotic one
   if (my !== ticket) return;
   start();
-  await browserSpeak(clean, lang);
+  if (FALLBACK_TO_BROWSER) await browserSpeak(clean, lang);
 }
+/** The browser's robotic voice as a fallback: off, the team prefers the words alone to a different voice. */
+const FALLBACK_TO_BROWSER = false;
 
 export const hush = () => {
   if (audio) { audio.pause(); audio = null; }

@@ -10,6 +10,9 @@ import PageMeta from './components/common/PageMeta';
 const Explorer = lazy(() => import('./pages/Explorer'));
 const Play = lazy(() => import('./pages/Play'));
 const Live = lazy(() => import('./pages/Live'));
+const Trust = lazy(() => import('./pages/Trust'));
+const Learn = lazy(() => import('./pages/Learn'));
+const Privacy = lazy(() => import('./pages/Privacy'));
 const Methodology = lazy(() => import('./pages/Methodology'));
 const Minerals = lazy(() => import('./pages/Minerals'));
 const Mission = lazy(() => import('./pages/Mission'));
@@ -75,6 +78,9 @@ export default function App() {
           <Route path="companies" element={<Lazy><Companies /></Lazy>} />
           <Route path="play" element={<Lazy><Play /></Lazy>} />
           <Route path="live" element={<Lazy><Live /></Lazy>} />
+          <Route path="trust" element={<Lazy><Trust /></Lazy>} />
+          <Route path="learn" element={<Lazy><Learn /></Lazy>} />
+          <Route path="privacy" element={<Lazy><Privacy /></Lazy>} />
           <Route path="land" element={<LandRedirect />} />
           <Route path="*" element={<Home />} />
         </Route>
