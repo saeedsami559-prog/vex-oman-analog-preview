@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleMarker, ImageOverlay, MapContainer, Rectangle, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { CircleMarker, ImageOverlay, MapContainer, Marker, Polyline, Rectangle, TileLayer, Tooltip, useMap } from 'react-leaflet';
+import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useSearchParams } from 'react-router-dom';
 import { useI18n } from '../../i18n';
@@ -18,8 +19,8 @@ import SafeBox from '../common/SafeBox';
 import { cellBounds } from '../land/LandCheck';
 import OmanGrid, { gridColor, ZoomToCell } from '../land/OmanGrid';
 import OmanRadar from '../scout/OmanRadar';
-import { LayerBar, useLayerUrl } from '../scout/LayerBar';
-import type { MapLayer } from '../../lib/mapLayers';
+import { InspectToggle, LayerBar, MapClick, ProbeCard, useLayerUrl } from '../scout/LayerBar';
+import { probeAt, type MapLayer } from '../../lib/mapLayers';
 import { describePlace } from '../../lib/places';
 import { loadBuildingsIndex, type BuildingsIndex } from '../../lib/scout';
 
@@ -28,10 +29,7 @@ const HEIGHTS = [30, 45, 60];
 const TARGET_H = 2;
 const LEVEL_ICON: Record<Check['level'], string> = { ok: '✓', warn: '!', bad: '✕' };
 
-function Picker({ onPick }: { onPick: (lat: number, lon: number) => void }) {
-  useMapEvents({ click: (e) => onPick(e.latlng.lat, e.latlng.lng) });
-  return null;
-}
+const TOWER_ICON = L.divIcon({ className: 'tower-pin', html: '<span aria-hidden="true">📡</span>', iconSize: [34, 34], iconAnchor: [17, 30] });
 function FlyTo({ to }: { to: [number, number] | null }) {
   const map = useMap();
   useEffect(() => { if (to) map.flyTo(to, Math.max(map.getZoom(), 11), { duration: 0.8 }); }, [to, map]);
@@ -96,6 +94,9 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
   const [touring, setTouring] = useState(false);
   const [layer, setLayer] = useState<MapLayer>('satellite');
   const [showSight, setShowSight] = useState(true);
+  const [inspect, setInspect] = useState(false);
+  const [probe, setProbe] = useState<[number, number] | null>(null);
+  const [hDraft, setHDraft] = useState<number | null>(null);
   const presented = useRef('');
 
   useEffect(() => {
@@ -112,6 +113,17 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
     setMsg(null);
     setParams({ tab: 'tower', lat: lat.toFixed(5), lon: lon.toFixed(5), h: String(h) }, { replace: true });
   }, [setParams, h]);
+  const setHeight = useCallback((hh: number) => {
+    setH(hh);
+    setHDraft(null);
+    if (site) setParams({ tab: 'tower', lat: site[0].toFixed(5), lon: site[1].toFixed(5), h: String(hh) }, { replace: true });
+  }, [site, setParams]);
+  // the slider: the coverage follows a moment after the thumb stops
+  useEffect(() => {
+    if (hDraft == null || hDraft === h) return;
+    const id = window.setTimeout(() => setHeight(hDraft), 350);
+    return () => window.clearTimeout(id);
+  }, [hDraft, h, setHeight]);
 
   // terrain and buildings of the cell
   useEffect(() => {
@@ -242,6 +254,17 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
   const overlay = useMemo(() => (union ? maskUrl(union.data, union.n) : null), [union]);
   const layerInput = useMemo(() => (hm && cell && hm.id === cell.id ? { heights: hm.heights, slope: hm.slope, n: hm.px, res: hm.resM, layers: hm.layers } : null), [hm, cell]);
   const layerUrl = useLayerUrl(layer, layerInput);
+  const probeInfo = useMemo(() => {
+    if (!probe || !cell || !layerInput || !hm) return null;
+    const p = locate(cell, probe[0], probe[1]);
+    if (Math.abs(p.x) > size / 2 || Math.abs(p.z) > size / 2) return { outside: true as const };
+    const [c, r] = toPx(p.x, p.z);
+    const data = probeAt(layerInput, c, r);
+    if (!data) return { outside: true as const };
+    const seen = union ? union.data[Math.round(r) * union.n + Math.round(c)] === 1 : null;
+    const prof = xz ? losProfile({ heights: hm.heights, n: hm.px, res: size / hm.px, from: toPx(xz.x, xz.z), to: [c, r], towerH: h, targetH: TARGET_H }) : null;
+    return { outside: false as const, data, seen, prof };
+  }, [probe, cell, layerInput, hm, size, toPx, union, xz, h]);
   const tower = useMemo(() => (xz ? { x: xz.x, z: xz.z, h } : null), [xz, h]);
   // lift the drone above the tower so the coverage reads at a glance
   useEffect(() => {
@@ -330,19 +353,23 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
           </form>
           <div className="seg tw-heights" role="group" aria-label={t('tw.height')}>
             <span className="small">{t('tw.height')}</span>
-            {HEIGHTS.map((x) => <button key={x} type="button" className={h === x ? 'active' : ''} onClick={() => { setH(x); if (site) setParams({ tab: 'tower', lat: site[0].toFixed(5), lon: site[1].toFixed(5), h: String(x) }, { replace: true }); }}>{num(x)} {t('land.unit.m')}</button>)}
+            {HEIGHTS.map((x) => <button key={x} type="button" className={h === x && hDraft == null ? 'active' : ''} onClick={() => setHeight(x)}>{num(x)} {t('land.unit.m')}</button>)}
+            <input type="range" className="tw-slider" min={10} max={120} step={5} value={hDraft ?? h} onChange={(e) => setHDraft(Number(e.target.value))} aria-label={t('ip.slider')} />
+            <b className="tw-hval">{num(hDraft ?? h)} {t('land.unit.m')}</b>
           </div>
           {msg && <p className="small warn-text" role="status">{msg}</p>}
           <MapContainer center={site ?? [23.3, 57.6]} zoom={site ? 11 : 7} minZoom={5} maxZoom={17} scrollWheelZoom className="land-leaflet">
             <TileLayer url={ESRI} attribution="Imagery © Esri, Maxar, Earthstar Geographics" maxZoom={18} />
             {grid && <OmanGrid cells={grid.cells} cellDeg={grid.method.cell_deg} valueOf={bldOf} label={t('grid.bldLabel')} places={places} />}
             {grid && <ZoomToCell cell={radarCell} cellDeg={grid.method.cell_deg} />}
-            <Picker onPick={pick} />
+            <MapClick inspect={inspect} onPick={pick} onProbe={(la, lo) => setProbe([la, lo])} />
             <FlyTo to={site} />
             {layerUrl && cell && <ImageOverlay url={layerUrl} bounds={cellBounds(cell)} opacity={1} zIndex={1} />}
             {showSight && overlay && cell && <ImageOverlay url={overlay} bounds={cellBounds(cell)} opacity={0.85} zIndex={3} />}
             {cell && site && <Rectangle bounds={cellBounds(cell)} interactive={false} pathOptions={{ color: '#7fd8ff', weight: 2, fill: false, dashArray: '6 6' }} />}
-            {site && <CircleMarker center={site} radius={8} interactive={false} pathOptions={{ color: '#fff', weight: 2, fillColor: '#e5484d', fillOpacity: 1 }} />}
+            {site && <Marker position={site} icon={TOWER_ICON} draggable eventHandlers={{ dragend: (e) => { const ll = (e.target as L.Marker).getLatLng(); pick(ll.lat, ll.lng); } }} />}
+            {probe && <CircleMarker center={probe} radius={7} interactive={false} pathOptions={{ color: '#0b0f17', weight: 2, fillColor: '#fff', fillOpacity: 1 }} />}
+            {probe && site && <Polyline positions={[site, probe]} interactive={false} pathOptions={{ color: probeInfo?.seen ? '#22c55e' : '#ef4444', weight: 2, dashArray: '5 5' }} />}
             {extra && <CircleMarker center={[extra.lat, extra.lon]} radius={8} interactive={false} pathOptions={{ color: '#fff', weight: 2, fillColor: '#a855f7', fillOpacity: 1 }} />}
             {best?.map((b, i) => (
               <CircleMarker key={`${b.lat},${b.lon}`} center={[b.lat, b.lon]} radius={11} pathOptions={{ color: '#fde047', weight: 3, fillColor: '#0b0f17', fillOpacity: 0.8 }} eventHandlers={{ click: (e) => { e.originalEvent.stopPropagation(); } }} bubblingMouseEvents={false}>
@@ -358,6 +385,19 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
                 <span><i className="k cellbox" /> {t('ml.cellKey')}</span>
               </div>
             } />
+          )}
+          {site && cell && (
+            <div className="probe-row">
+              <InspectToggle on={inspect} onChange={(v) => { setInspect(v); if (!v) setProbe(null); }} />
+              <span className="small muted">{inspect ? t('ip.hint') : t('ip.drag')}</span>
+            </div>
+          )}
+          {probe && probeInfo?.outside && <p className="small warn-text">{t('ip.outside')}</p>}
+          {probe && probeInfo && !probeInfo.outside && (
+            <ProbeCard p={probeInfo.data} lat={probe[0]} lon={probe[1]} onClose={() => setProbe(null)}>
+              {probeInfo.seen != null && <p className={`small ${probeInfo.seen ? 'ok-text' : 'warn-text'}`}><b>{probeInfo.seen ? t('ip.seen') : t('ip.hidden')}</b></p>}
+              {probeInfo.prof && <ProfileChart p={probeInfo.prof} name={t('ip.here')} />}
+            </ProbeCard>
           )}
           <p className="small muted grid-legend"><span className="grid-ramp" aria-hidden="true" /> {t('grid.bldLegend')}</p>
           <p className="small muted">{t('tw.mapHint')}</p>
@@ -408,7 +448,7 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
               {curve && curve.key === key && (
                 <>
                   <h3 className="land-sub">{t('tc.title')}</h3>
-                  <HeightCurve curve={curve.pts} current={h} onPick={(hh) => { setH(hh); if (site) setParams({ tab: 'tower', lat: site[0].toFixed(5), lon: site[1].toFixed(5), h: String(hh) }, { replace: true }); }} />
+                  <HeightCurve curve={curve.pts} current={h} onPick={setHeight} />
                 </>
               )}
 

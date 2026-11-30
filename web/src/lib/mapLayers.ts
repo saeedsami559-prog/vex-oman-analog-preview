@@ -87,3 +87,26 @@ export function layerPixels(kind: MapLayer, d: LayerInput): Uint8ClampedArray | 
   }
   return px;
 }
+
+export interface Probe { elev: number; slope: number; level: 'safest' | 'safe' | 'caution' | 'hazard'; cover: number | null; water: number | null }
+
+/** What the cell data says at one heightmap pixel: the same numbers the layers are drawn from. */
+export function probeAt(d: LayerInput, col: number, row: number): Probe | null {
+  const { heights: h, slope, n, res, layers } = d;
+  const c = Math.round(col), r = Math.round(row);
+  if (c < 0 || r < 0 || c >= n || r >= n) return null;
+  const i = r * n + c;
+  const rr = Math.max(1, Math.round(217 / res));
+  let lo = Infinity, hi = -Infinity;
+  for (let dy = -rr; dy <= rr; dy += rr) for (let dx = -rr; dx <= rr; dx += rr) {
+    const v = h[Math.min(n - 1, Math.max(0, r + dy)) * n + Math.min(n - 1, Math.max(0, c + dx))];
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  const hz = Math.max(clamp01(slope[i] / HAZARD_DEG), clamp01((hi - lo) / 160));
+  return {
+    elev: h[i], slope: slope[i],
+    level: hz < 0.2 ? 'safest' : hz < 0.4 ? 'safe' : hz < 0.7 ? 'caution' : 'hazard',
+    cover: layers ? layers.cover[i] : null, water: layers ? layers.water[i] : null,
+  };
+}

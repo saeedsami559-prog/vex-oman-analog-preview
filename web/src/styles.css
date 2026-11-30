@@ -2016,3 +2016,18 @@ html[data-theme='light'] { --vex-body: #ffffff; --vex-body-2: #8592a6; }
 [dir='rtl'] .relief-ramp { transform: scaleX(-1); }
 /* touch sticks on: the Oman map moves to the top-left corner, as in VEX Scout, so it never covers the left stick */
 @media (min-width: 601px) { .land-drone.joys-on .oman-radar:not(.open) { top: 12px; bottom: auto; } }
+/* inspect a point, drag the tower, height slider */
+.probe-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; }
+.probe-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015)); }
+.probe-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.probe-head .btn { margin-inline-start: auto; }
+.probe-card dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px 12px; margin: 8px 0 4px; }
+.probe-card dt { font-size: 0.72rem; color: var(--muted); }
+.probe-card dd { margin: 0; font-weight: 600; }
+.probe-card .k { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; }
+.ok-text { color: #22c55e; }
+.tower-pin { display: grid; place-items: center; font-size: 24px; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8)); cursor: grab; background: none; border: 0; }
+.tower-pin span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(229,72,77,0.9); border: 2px solid #fff; font-size: 18px; }
+.tw-heights { flex-wrap: wrap; align-items: center; }
+.tw-slider { flex: 1 1 120px; min-width: 100px; accent-color: var(--accent); }
+.tw-hval { min-width: 52px; text-align: center; }

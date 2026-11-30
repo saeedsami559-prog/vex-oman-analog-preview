@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
+import { useMapEvents } from 'react-leaflet';
 import { useI18n } from '../../i18n';
-import { layerPixels, MAP_LAYERS, type LayerInput, type MapLayer } from '../../lib/mapLayers';
+import { layerPixels, MAP_LAYERS, type LayerInput, type MapLayer, type Probe } from '../../lib/mapLayers';
 import { HAZARD_DEG, SAFE_DEG, WORLDCOVER } from '../../lib/scout';
 import { COVER_RGB } from './DroneView';
 import Icon from './Icon';
@@ -62,4 +63,40 @@ export function LayerKey({ kind }: { kind: MapLayer }) {
   );
   if (kind === 'relief') return <p className="small slope-key"><span className="relief-ramp" aria-hidden="true" /> {t('ml.reliefKey')}</p>;
   return null;
+}
+
+/** Map clicks: place the plot or tower, or, in inspect mode, read the point. */
+export function MapClick({ inspect, onPick, onProbe }: { inspect: boolean; onPick: (lat: number, lon: number) => void; onProbe: (lat: number, lon: number) => void }) {
+  useMapEvents({ click: (e) => (inspect ? onProbe : onPick)(e.latlng.lat, e.latlng.lng) });
+  return null;
+}
+
+export function InspectToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+  const { t } = useI18n();
+  return (
+    <button type="button" className={`btn small ${on ? 'primary' : 'ghost'}`} aria-pressed={on} onClick={() => onChange(!on)}>
+      🔎 {on ? t('ip.on') : t('ip.inspect')}
+    </button>
+  );
+}
+
+/** What the data says at the inspected point. */
+export function ProbeCard({ p, lat, lon, onClose, children }: { p: Probe; lat: number; lon: number; onClose: () => void; children?: React.ReactNode }) {
+  const { t, num } = useI18n();
+  const wc = p.cover != null ? WORLDCOVER[p.cover] : null;
+  return (
+    <div className="probe-card" role="status" data-vex="probe">
+      <div className="probe-head"><b>🔎 {t('ip.title')}</b><small className="muted" dir="ltr">{lat.toFixed(4)}, {lon.toFixed(4)}</small>
+        <button type="button" className="btn tiny ghost" onClick={onClose} aria-label={t('ip.close')}>✕</button></div>
+      <dl>
+        <div><dt>{t('ip.elev')}</dt><dd>{num(Math.round(p.elev))} {t('land.unit.m')}</dd></div>
+        <div><dt>{t('ip.slope')}</dt><dd>{num(p.slope, 1)}°</dd></div>
+        <div><dt>{t('ip.ground')}</dt><dd><i className={`k ${{ safest: 'safest', safe: 'pass', caution: 'warn', hazard: 'fail' }[p.level]}`} /> {t(`scout.hz_${p.level}`)}</dd></div>
+        {wc && <div><dt>{t('ip.cover')}</dt><dd>{t(`scout.lc_${wc.key}`)}</dd></div>}
+        {p.water != null && <div><dt>{t('ip.water')}</dt><dd>{p.water > 0 ? t('ip.waterPct', { pct: num(p.water) }) : t('ip.waterNone')}</dd></div>}
+      </dl>
+      {children}
+      <p className="small muted">{t('ip.note')}</p>
+    </div>
+  );
 }

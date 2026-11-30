@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hazardColor, layerPixels, roughness } from './mapLayers';
+import { hazardColor, layerPixels, probeAt, roughness } from './mapLayers';
 
 const n = 4;
 const flat = { heights: new Float32Array(n * n).fill(100), slope: new Float32Array(n * n), n, res: 217 };
@@ -30,5 +30,16 @@ describe('map layers', () => {
     expect(roughness(h, n, 217)[0]).toBe(50);
     expect(roughness(h, n, 217)[15]).toBe(0);
     expect(hazardColor(1)[0]).toBeCloseTo(0.92);
+  });
+});
+
+describe('point probe', () => {
+  it('reads height, slope, hazard level, cover and water at a pixel', () => {
+    const cover = new Uint8Array(n * n).fill(60), water = new Uint8Array(n * n); water[5] = 40;
+    const p = probeAt({ ...flat, layers: { cover, water } }, 1, 1)!;
+    expect(p).toMatchObject({ elev: 100, slope: 0, level: 'safest', cover: 60, water: 40 });
+    const steep = new Float32Array(n * n).fill(30);
+    expect(probeAt({ ...flat, slope: steep }, 0, 0)!.level).toBe('hazard');
+    expect(probeAt(flat, 9, 0)).toBeNull();
   });
 });

@@ -1828,5 +1828,26 @@
     "reliefKey": "NASADEM height: low plains sand, rock, then pale high summits; shaded from the north-west.",
     "slopeKey": "NASADEM slope, ~217 m pixels.",
     "wadi": "wadi channel (water seen by Landsat)"
+  },
+  "ip": {
+    "inspect": "Inspect a point",
+    "on": "Inspecting: tap the map",
+    "title": "This point",
+    "close": "Close",
+    "elev": "Height above sea",
+    "slope": "Slope",
+    "ground": "Ground (hazard map)",
+    "cover": "Ground cover",
+    "water": "Surface water",
+    "waterPct": "seen {pct}% of the time",
+    "waterNone": "none seen",
+    "note": "NASADEM, ESA WorldCover and JRC Global Surface Water (Landsat 1984–2021), ~217 m pixels.",
+    "seen": "📡 The tower sees this point.",
+    "hidden": "🚫 Hidden from the tower.",
+    "here": "This point",
+    "outside": "Outside the computed cell: tap inside the dashed square.",
+    "hint": "Turn on 🔎 and tap the map to read any point.",
+    "drag": "Drag 📡 on the map to move the tower; the coverage updates when you let go.",
+    "slider": "Tower height"
   }
 }

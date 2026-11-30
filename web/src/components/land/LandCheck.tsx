@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleMarker, ImageOverlay, MapContainer, Polyline, Rectangle, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { CircleMarker, ImageOverlay, MapContainer, Polyline, Rectangle, TileLayer, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useSearchParams } from 'react-router-dom';
 import { useI18n } from '../../i18n';
@@ -22,8 +22,8 @@ import { LandStart, loadCompare, PlotCompare, saveCompare, SunCard } from './Lan
 import { downstreamPath } from '../../lib/plotTools';
 import { toLatLonCell, drainAt } from '../../lib/land';
 import OmanRadar from '../scout/OmanRadar';
-import { LayerBar, useLayerUrl } from '../scout/LayerBar';
-import type { MapLayer } from '../../lib/mapLayers';
+import { InspectToggle, LayerBar, MapClick, ProbeCard, useLayerUrl } from '../scout/LayerBar';
+import { probeAt, type MapLayer } from '../../lib/mapLayers';
 import { describePlace } from '../../lib/places';
 
 const M = 111320;
@@ -64,11 +64,6 @@ export function cellBounds(cell: ScoutCell): [[number, number], [number, number]
   return [[cell.lat - dLat, cell.lon - dLon], [cell.lat + dLat, cell.lon + dLon]];
 }
 
-/** Click or tap on the map picks the plot (Leaflet turns a tap into a click; a drag does not pick). */
-function Picker({ onPick }: { onPick: (lat: number, lon: number) => void }) {
-  useMapEvents({ click: (e) => onPick(e.latlng.lat, e.latlng.lng) });
-  return null;
-}
 function FlyTo({ to }: { to: [number, number] | null }) {
   const map = useMap();
   useEffect(() => {
@@ -118,6 +113,8 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
   const [hour, setHour] = useState(15);
   const [drone3d, setDrone3d] = useState<Drone3d | null>(null);
   const [layer, setLayer] = useState<MapLayer>('satellite');
+  const [inspect, setInspect] = useState(false);
+  const [probe, setProbe] = useState<[number, number] | null>(null);
   const [tourMsg, setTourMsg] = useState<string | null>(null);
   const [tel, setTel] = useState<Telemetry | null>(null);
   const [touring, setTouring] = useState(false);
@@ -397,6 +394,13 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
 
   const layerInput = useMemo(() => (drone3d && cell && drone3d.id === cell.id ? { heights: drone3d.heights, slope: drone3d.slope, n: drone3d.px, res: drone3d.resM, layers: drone3d.layers } : null), [drone3d, cell]);
   const layerUrl = useLayerUrl(layer, layerInput);
+  const probeInfo = useMemo(() => {
+    if (!probe || !cell || !layerInput) return null;
+    const p = locate(cell, probe[0], probe[1]);
+    const res = p.size / layerInput.n;
+    if (Math.abs(p.x) > p.size / 2 || Math.abs(p.z) > p.size / 2) return null;
+    return probeAt(layerInput, (p.x + p.size / 2) / res - 0.5, (p.z + p.size / 2) / res - 0.5);
+  }, [probe, cell, layerInput]);
   const outside = plot && grid && !cell;
   const dial = report ? rampRgb(report.score.percentile / 100) : null;
   const where = report?.where;
@@ -428,7 +432,8 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
             <TileLayer url={ESRI} attribution="Imagery © Esri, Maxar, Earthstar Geographics" maxZoom={18} />
             {grid && <OmanGrid cells={grid.cells} cellDeg={grid.method.cell_deg} valueOf={builtOf} label={t('grid.builtLabel')} places={places} />}
             {grid && <ZoomToCell cell={radarCell} cellDeg={grid.method.cell_deg} />}
-            <Picker onPick={pick} />
+            <MapClick inspect={inspect} onPick={pick} onProbe={(la, lo) => setProbe([la, lo])} />
+            {probe && <CircleMarker center={probe} radius={7} interactive={false} pathOptions={{ color: '#0b0f17', weight: 2, fillColor: '#fff', fillOpacity: 1 }} />}
             <FlyTo to={plot} />
             <Resize />
             {layerUrl && cell && <ImageOverlay url={layerUrl} bounds={cellBounds(cell)} opacity={1} zIndex={1} />}
@@ -451,6 +456,14 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
           </div>
           {showRain && <p className="small note">{t('rain.note')}</p>}
           {layerInput && <LayerBar value={layer} onChange={setLayer} hasCover={!!drone3d?.layers} />}
+          {layerInput && (
+            <div className="probe-row">
+              <InspectToggle on={inspect} onChange={(v) => { setInspect(v); if (!v) setProbe(null); }} />
+              <span className="small muted">{t('ip.hint')}</span>
+            </div>
+          )}
+          {probe && !probeInfo && layerInput && <p className="small warn-text">{t('ip.outside')}</p>}
+          {probe && probeInfo && <ProbeCard p={probeInfo} lat={probe[0]} lon={probe[1]} onClose={() => setProbe(null)} />}
           <p className="small muted grid-legend"><span className="grid-ramp" aria-hidden="true" /> {t('grid.builtLegend')}</p>
           <p className="small muted">{t('lc.mapHint')}</p>
         </section>
