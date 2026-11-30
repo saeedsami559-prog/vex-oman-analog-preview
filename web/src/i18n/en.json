@@ -1982,5 +1982,11 @@
       "l1": "Engineers, telecom companies and families can use this today, for free, in Arabic and English.",
       "l2": "Thank you! I'm VEX, from Team VEX at UTAS Al Musannah, for NASA Space Apps 2026."
     }
+  },
+  "vx": {
+    "on": "Turn VEX's voice on",
+    "off": "Turn VEX's voice off",
+    "mic": "Ask by voice",
+    "stopMic": "Stop listening"
   }
 }

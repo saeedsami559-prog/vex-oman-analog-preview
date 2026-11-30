@@ -12,6 +12,7 @@ import { nextChatter, pageKeyOf, pickLine } from '../../lib/vexTalk';
 import { lineMs } from '../../lib/narrate';
 import { offlineAnswer } from '../../lib/vexOffline';
 import { loadCrew, rankOf, type Accessory, type Crew } from '../../lib/crew';
+import { canListen, canSpeak, hush, listen, setVoice, speak, voiceOn } from '../../lib/voice';
 
 /**
  * VEX, the drone guide: a small SVG drone with a screen face that lives in a corner of every page.
@@ -161,6 +162,15 @@ export default function VexBuddy() {
   const [blink, setBlink] = useState(false);
   const [eye, setEye] = useState<[number, number]>([0, 0]);
   const [msgs, setMsgs] = useState<Msg[]>([]);
+  // VEX's voice: off by default, kept in this browser
+  const [voice, setVoiceState] = useState(voiceOn);
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  useEffect(() => { const h = () => setVoiceState(voiceOn()); window.addEventListener('vex-voice', h); return () => window.removeEventListener('vex-voice', h); }, []);
+  const [hearing, setHearing] = useState(false);
+  const stopHear = useRef<(() => void) | null>(null);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [enabled, setEnabled] = useState<boolean | null>(null);
@@ -419,8 +429,9 @@ export default function VexBuddy() {
   const petOn = roam && !reduced && ui === 'open' && !chat && !fly;
   const pageKey = pageKeyOf(location.pathname, searchParams.get('tab'));
   const recent = useRef<string[]>([]);
-  const say = useCallback((text: string | null, ms = 5200) => {
+  const say = useCallback((text: string | null, ms = 5200, talk = true) => {
     if (!text) return;
+    if (talk && voiceRef.current) void speak(text, langRef.current);
     setToast(text);
     window.clearTimeout(sayTimer.current);
     sayTimer.current = window.setTimeout(() => setToast(null), ms);
@@ -559,6 +570,7 @@ export default function VexBuddy() {
   const [presenting, setPresenting] = useState(false);
   const stopPresent = useCallback(() => {
     if (present.current) window.clearTimeout(present.current.timer);
+    if (present.current) hush();
     present.current = null;
     setPresenting(false);
   }, []);
@@ -569,6 +581,16 @@ export default function VexBuddy() {
     const l = p.lines[p.i++];
     const ms = lineMs(l.text);
     if (l.target && !p.still) pointAt(l.target, ms - 300);
+    if (voiceRef.current) {
+      // with the voice on, the next line waits until VEX has finished saying this one
+      say(l.text, 600_000, false);
+      void speak(l.text, langRef.current).then(() => {
+        window.clearTimeout(sayTimer.current);
+        sayTimer.current = window.setTimeout(() => setToast(null), 2500);
+        if (present.current === p) p.timer = window.setTimeout(nextLine, 450);
+      });
+      return;
+    }
     say(l.text, ms);
     p.timer = window.setTimeout(nextLine, ms + 250);
   }, [say, pointAt, stopPresent]);
@@ -586,6 +608,21 @@ export default function VexBuddy() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [say, stopPresent, nextLine, ui]);
   useEffect(() => { if (chat) stopPresent(); }, [chat, stopPresent]);
+
+  // read new answers aloud
+  const spoken = useRef(0);
+  useEffect(() => {
+    if (msgs.length <= spoken.current) { spoken.current = msgs.length; return; }
+    spoken.current = msgs.length;
+    const m = msgs[msgs.length - 1];
+    if (voiceRef.current && m.role === 'assistant' && !m.err) void speak(m.text, langRef.current);
+  }, [msgs]);
+  const hear = () => {
+    if (hearing) { stopHear.current?.(); return; }
+    hush();
+    const stop = listen(lang, (text) => { setQ(text); void ask(text); }, () => { setHearing(false); stopHear.current = null; });
+    if (stop) { stopHear.current = stop; setHearing(true); }
+  };
 
   // greet the crew member by call sign: once per visit, and when they join
   const greeted = useRef(false);
@@ -719,6 +756,7 @@ export default function VexBuddy() {
                 {roam ? t('vex.roamIsOn') : t('vex.roamIsOff')}
               </button>
             )}
+            {canSpeak() && <button type="button" className={`vex-voice ${voice ? 'on' : ''}`} onClick={() => setVoice(!voice)} aria-pressed={voice} title={t(voice ? 'vx.off' : 'vx.on')} aria-label={t(voice ? 'vx.off' : 'vx.on')}>{voice ? '🔊' : '🔇'}</button>}
             <button type="button" className="vex-x" onClick={() => setChat(false)} aria-label={t('vex.close')}>×</button>
           </header>
           <div className="vex-tabs" role="tablist">
@@ -779,6 +817,7 @@ export default function VexBuddy() {
           </div>
           <form className="vex-form" onSubmit={(e) => { e.preventDefault(); void ask(q); }}>
             <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} maxLength={500} dir="auto" placeholder={t('vex.placeholder')} aria-label={t('vex.placeholder')} />
+            {canListen() && <button type="button" className={`btn small ${hearing ? 'primary vex-hearing' : 'ghost'}`} onClick={hear} disabled={busy} aria-pressed={hearing} aria-label={t(hearing ? 'vx.stopMic' : 'vx.mic')} title={t(hearing ? 'vx.stopMic' : 'vx.mic')}>🎤</button>}
             <button type="submit" className="btn small primary" disabled={busy || !q.trim()}>{t('vex.send')}</button>
           </form>
           <p className="vex-note">{t('vex.note')}</p>

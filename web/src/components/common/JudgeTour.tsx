@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../../i18n';
 import { nextStep, setTourStep, TOUR, tourStep } from '../../lib/judgeTour';
 import { emitVex } from '../../lib/vexBus';
+import { canSpeak, setVoice } from '../../lib/voice';
 
 const LEAD_MS = 2600; // let the page and its data appear before VEX speaks
 const MAX_STEP_MS = 70_000; // a stop never holds the tour longer than this
@@ -71,6 +72,6 @@ export function JudgeTourButton({ className = 'btn primary' }: { className?: str
   const { t } = useI18n();
   const nav = useNavigate();
   return (
-    <button type="button" className={className} onClick={() => { setTourStep(0); nav(TOUR[0].route); }}>🎬 {t('jt.start')}</button>
+    <button type="button" className={className} onClick={() => { if (canSpeak()) setVoice(true); setTourStep(0); nav(TOUR[0].route); }}>🎬 {t('jt.start')}</button>
   );
 }
