@@ -11,7 +11,7 @@ export default function PageMeta() {
     const seg = pathname.split('/')[1] || 'home';
     const tab = seg === 'scout' ? params.get('tab') : null;
     const key = tab === 'land' ? 'land' : tab === 'tower' ? 'tower' : seg;
-    const known = ['home', 'explorer', 'scout', 'land', 'tower', 'log', 'atlas', 'companies', 'minerals', 'methodology', 'sources', 'mission', 'about', 'present', 'site'];
+    const known = ['home', 'explorer', 'scout', 'land', 'tower', 'log', 'atlas', 'companies', 'minerals', 'methodology', 'sources', 'mission', 'about', 'present', 'site', 'play'];
     const k = known.includes(key) ? key : 'home';
     const title = t(`meta.${k}.title`);
     document.title = k === 'home' ? title : `${title} · ${t('app.title')}`;

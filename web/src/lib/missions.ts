@@ -10,7 +10,8 @@ export type ProgressEvent =
   | { type: 'site'; id: string }
   | { type: 'answer' }
   | { type: 'challenge'; won: boolean }
-  | { type: 'flood' };
+  | { type: 'flood' }
+  | { type: 'game'; score: number };
 
 export interface Mission {
   id: string;
@@ -34,6 +35,7 @@ export const MISSIONS: Mission[] = [
   },
   { id: 'ask', icon: '💬', to: '/', goal: 1, step: (e) => ({ add: e.type === 'answer' ? 1 : 0 }) },
   { id: 'beatVex', icon: '🏆', to: '/scout?tab=tower', goal: 1, step: (e) => ({ add: e.type === 'challenge' && e.won ? 1 : 0 }) },
+  { id: 'analogEye', icon: '👁️', to: '/play', goal: 1, step: (e) => ({ add: e.type === 'game' && e.score >= 8 ? 1 : 0 }) },
   { id: 'floodSim', icon: '🌧️', to: '/scout?tab=land', goal: 1, step: (e) => ({ add: e.type === 'flood' ? 1 : 0 }) },
 ];
 

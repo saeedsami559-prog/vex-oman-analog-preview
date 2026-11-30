@@ -31,6 +31,7 @@ const NAV = [
 ];
 /** Reference pages, behind "More" so the bar fits on a laptop screen. */
 const MORE = [
+  { to: '/play', key: 'play' },
   { to: '/minerals', key: 'minerals' },
   { to: '/methodology', key: 'methodology' },
   { to: '/sources', key: 'sources' },

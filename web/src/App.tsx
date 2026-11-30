@@ -8,6 +8,7 @@ import PageMeta from './components/common/PageMeta';
 
 // heavy pages load on first visit, so the home page stays light
 const Explorer = lazy(() => import('./pages/Explorer'));
+const Play = lazy(() => import('./pages/Play'));
 const Methodology = lazy(() => import('./pages/Methodology'));
 const Minerals = lazy(() => import('./pages/Minerals'));
 const Mission = lazy(() => import('./pages/Mission'));
@@ -71,6 +72,7 @@ export default function App() {
           <Route path="scout" element={<Lazy><Scout /></Lazy>} />
           <Route path="log" element={<Lazy><Log /></Lazy>} />
           <Route path="companies" element={<Lazy><Companies /></Lazy>} />
+          <Route path="play" element={<Lazy><Play /></Lazy>} />
           <Route path="land" element={<LandRedirect />} />
           <Route path="*" element={<Home />} />
         </Route>

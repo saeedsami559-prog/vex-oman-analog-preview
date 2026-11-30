@@ -20,7 +20,8 @@
     "log": "Mission log",
     "land": "Land",
     "companies": "For companies",
-    "more": "More"
+    "more": "More",
+    "play": "Game: Earth or Mars?"
   },
   "lang": {
     "switch": "العربية",
@@ -1482,6 +1483,10 @@
     "site": {
       "title": "Site",
       "desc": "An Omani field site compared with Mars and Moon targets."
+    },
+    "play": {
+      "title": "Earth, Mars or the Moon?",
+      "desc": "A game with real NASA images: guess which world each place is on, and learn why Oman is used to rehearse Mars missions."
     }
   },
   "demo": {
@@ -1538,6 +1543,10 @@
     "floodSim": {
       "title": "Flood watcher",
       "how": "Raise the water to 5 m in the flash-flood simulation."
+    },
+    "analogEye": {
+      "title": "Analog eye",
+      "how": "Score 8 or more in the game Earth, Mars or the Moon?"
     }
   },
   "notice": {
@@ -1988,5 +1997,36 @@
     "off": "Turn VEX's voice off",
     "mic": "Ask by voice",
     "stopMic": "Stop listening"
+  },
+  "pg": {
+    "kicker": "Game · real NASA images",
+    "title": "Earth, Mars or the Moon?",
+    "lead": "Ten real places, in grey so the colours give nothing away. Some are Omani deserts that scientists use to rehearse Mars; others really are on Mars or the Moon. Can you tell them apart?",
+    "round": "Round {n} of {of}",
+    "streak": "{n} in a row",
+    "alt": "A grey satellite image of a real place",
+    "ask": "Which world is this?",
+    "earth": "Earth",
+    "mars": "Mars",
+    "moon": "The Moon",
+    "right": "Right!",
+    "wrong": "Not quite.",
+    "colour": "Show in colour",
+    "grey": "Back to grey",
+    "next": "Next",
+    "finish": "See my score",
+    "credit": "Image",
+    "hint": "Each picture is a few tens of km across.",
+    "endGreat": "Analog expert! You have the eye of a mission geologist.",
+    "endGood": "Nice work: some of Oman really does look like another world.",
+    "endTry": "Tricky, right? That is exactly why Oman is used to rehearse Mars missions.",
+    "lesson": "Deserts with no plants, fresh rock and craters look alike on all three worlds. That likeness is what makes an analog site useful for testing rovers, drones and astronauts.",
+    "again": "Play again",
+    "toExplorer": "Compare sites in the Explorer",
+    "toScout": "Find Mars terrain in VEX Scout",
+    "vexWrong": "That one was {body}: {place}. Tricky!",
+    "vexGreat": "{n} out of {of}! You'd make a great mission geologist.",
+    "vexGood": "{n} out of {of}. Not bad at all!",
+    "vexTry": "{n} out of {of}. Oman fooled you: that's why it's a good analog!"
   }
 }

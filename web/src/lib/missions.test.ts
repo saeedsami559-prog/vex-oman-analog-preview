@@ -30,7 +30,9 @@ describe('missions', () => {
     expect(applyEvent(emptyState(), { type: 'challenge', won: false }).completed).toEqual([]);
     expect(applyEvent(emptyState(), { type: 'challenge', won: true }).completed).toEqual(['beatVex']);
     expect(applyEvent(emptyState(), { type: 'flood' }).completed).toEqual(['floodSim']);
-    expect(MISSIONS.length).toBe(10);
+    expect(applyEvent(emptyState(), { type: 'game', score: 7 }).completed).toEqual([]);
+    expect(applyEvent(emptyState(), { type: 'game', score: 8 }).completed).toEqual(['analogEye']);
+    expect(MISSIONS.length).toBe(11);
   });
 });
 
