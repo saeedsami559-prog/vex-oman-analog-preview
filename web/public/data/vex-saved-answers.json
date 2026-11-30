@@ -1,0 +1,42 @@
+{
+ "made": "2026-11-30T19:15:01.952Z",
+ "note": "Answers of the live assistant (Gemini) to common questions, kept for when the AI is busy. Regenerate after the data change. Reviewed by hand: answers with a factual slip were left out (the built-in answers cover those questions).",
+ "answers": {
+  "en|*|Which place in Oman is most like Mars?": {
+   "answer": "Samail Ophiolite (Wadi Tayin) is our top Mars analog site with a similarity of 85% to Nili Fossae, featuring serpentinized peridotite that mirrors the minerals mapped by CRISM.",
+   "mood": "excited"
+  },
+  "en|*|Which place in Oman is most like the Moon?": {
+   "answer": "Jebel Shams / Wadi Ghul is the place in Oman most like the Moon, with a lunar similarity score of 79% compared to the lunar south pole.",
+   "mood": "happy"
+  },
+  "en|*|What NASA data did you use?": {
+   "answer": "We used several NASA datasets including NASADEM, EMIT L2A Reflectance, ASTER, MODIS MCD43A3 / MOD11A1, MGS MOLA DEM, MRO HiRISE DTM, MRO CRISM, MGS TES, and Mars Odyssey THEMIS.",
+   "mood": "thinking"
+  },
+  "en|*|Is my land good for building?": {
+   "answer": "Land screening is a first look from satellite data, not a soil test, an engineering study or a permit. You can use our 'Check my land' tool to screen a plot based on satellite data, rules for floods, wadis, slope, road access, and heat.",
+   "mood": "thinking"
+  },
+  "en|*|What is an analog site?": {
+   "answer": "An analog site is a place on Earth that shares characteristics with locations on the Moon or Mars, such as terrain, mineralogy, and surface criteria. Team VEX compares sites in Oman like the Samail Ophiolite, Umm as Samim, Sharqiya Sands, Dhofar desert, and Jebel Shams with planetary targets using NASA and open data.",
+   "mood": "thinking"
+  },
+  "en|*|Who made this project?": {
+   "answer": "This project was created by Team VEX from UTAS Al Musannah for NASA Space Apps 2026, and I am VEX, your small drone guide!",
+   "mood": "happy"
+  },
+  "en|*|How does the Moon base search work?": {
+   "answer": "VEX Scout splits Oman into 449 cells of about 27 km and scores each cell against Moon and Mars terrain. You can also fly a virtual drone over real NASADEM terrain to scan for GO, CONDITIONAL, or NO-GO.",
+   "mood": "thinking"
+  },
+  "ar|*|أي مكان في عُمان يشبه المريخ أكثر؟": {
+   "answer": "أفيوليت سمائل (وادي الطائيين) هو الأكثر شبهاً بالمريخ بنسبة تشابه تبلغ 85% مع Nili Fossae.",
+   "mood": "excited"
+  },
+  "ar|*|أي مكان في عُمان يشبه القمر أكثر؟": {
+   "answer": "جبل شمس / وادي غول هو المكان الأكثر شبهاً بالقمر في عُمان، حيث تصل نسبة التشابه مع القطب الجنوبي للقمر (حافة Shackleton) إلى 79 بالمئة. تُقارن انحداراته وتضاريسه مع حواف الفوهات الوعرة قرب القطب الجنوبي للقمر.",
+   "mood": "excited"
+  }
+ }
+}

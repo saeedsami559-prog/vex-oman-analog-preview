@@ -29,6 +29,11 @@ interface Msg { role: 'user' | 'assistant'; text: string; err?: boolean; cached?
 const UI_KEY = 'vex-ui';
 const CACHE_KEY = 'vex-answers';
 const GENERAL_CHIPS = ['vex.chips.mars', 'vex.chips.land', 'vex.chips.data'];
+/** Answers of the live assistant to common questions, reviewed and kept for when the AI is busy (public/data). */
+let savedAnswers: Record<string, { answer: string; mood: string }> = {};
+if (typeof window !== 'undefined') {
+  void fetch(`${import.meta.env.BASE_URL}data/vex-saved-answers.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j?.answers) savedAnswers = j.answers; }).catch(() => undefined);
+}
 
 const readUi = (): Ui => {
   try {
@@ -308,7 +313,7 @@ export default function VexBuddy() {
     setQ('');
     setBusy(true);
     setFace('thinking');
-    const cached = readCache()[cacheKey];
+    const cached = readCache()[cacheKey] ?? (savedAnswers[`${lang}|*|${text}`] as { answer: string; mood: Mood } | undefined);
     const context = { project: projectKnowledge(data, lang), page: (page?.data ?? null) as Record<string, unknown> | null };
     /** Answer on our own (no AI) when we can; returns false if the question is beyond the built-in answers. */
     const builtIn = (why: 'off' | 'down') => {

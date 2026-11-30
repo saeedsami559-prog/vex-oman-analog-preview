@@ -58,6 +58,17 @@ export default function Companies() {
         <p className="small muted" dir="ltr">+968 9479 7747</p>
       </section>
 
+      <section className="panel oman-space" data-vex="oman-space">
+        <h2>🇴🇲 {t('os.title')}</h2>
+        <ul>{(['p1', 'p2', 'p3', 'p4'] as const).map((k) => <li key={k}>{t(`os.${k}`)}</li>)}</ul>
+        <p><b>{t('os.fitTitle')}</b> {t('os.fit')}</p>
+        <ul className="small muted source-list">
+          <li><a href="https://mzv.gov.cz/public/ca/26/c9/4951093_2996439_OMAN_SPACE_POLICY_AND_EXECUTIVE_PROGRAM.pdf" target="_blank" rel="noreferrer">Oman Space Policy and Executive Program (MTCIT, 2023)</a></li>
+          <li><a href="https://www.fm.gov.om/en/58792/" target="_blank" rel="noreferrer">Oman Ministry of Foreign Affairs: Duqm Etlaq spaceport test launch</a></li>
+          <li><a href="https://www.fm.gov.om/en/31610/" target="_blank" rel="noreferrer">Oman Ministry of Foreign Affairs: agreement for the first Omani satellite</a></li>
+          <li><a href="https://en.wikipedia.org/wiki/Etlaq_Spaceport" target="_blank" rel="noreferrer">Etlaq Spaceport (Wikipedia)</a></li>
+        </ul>
+      </section>
       <ContinueExploring from="companies" />
     </div>
   );

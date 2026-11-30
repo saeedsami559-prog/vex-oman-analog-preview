@@ -159,7 +159,9 @@
     "liveMoon": "Earth ↔ Moon right now",
     "moonDelay": "Radio signal: {sec} s one way",
     "moonClosing": "Moon approaching at {v} m/s",
-    "moonReceding": "Moon receding at {v} m/s"
+    "moonReceding": "Moon receding at {v} m/s",
+    "qualTitle": "Selected for global judging",
+    "qualText": "Team VEX is among the teams qualified globally at NASA Space Apps Challenge 2026, Ibra (UTAS)."
   },
   "explorer": {
     "title": "Explorer",
@@ -783,7 +785,10 @@
     "legendMeteorite": "Martian meteorites found in Oman (NASA compendium)",
     "onMarsKicker": "Oman on Mars",
     "onMarsTitle": "A piece of Oman is on Mars right now",
-    "onMarsText": "Martian meteorites have been found in Oman's deserts, among them Sayh al Uhaymir 008. NASA cut a slice of it for the calibration target of SHERLOC, a laser instrument on the Perseverance rover. Since February 2021 that slice has been back on Mars, in Jezero crater, helping the rover check its measurements of Martian rocks."
+    "onMarsText": "Martian meteorites have been found in Oman's deserts, among them Sayh al Uhaymir 008. NASA cut a slice of it for the calibration target of SHERLOC, a laser instrument on the Perseverance rover. Since February 2021 that slice has been back on Mars, in Jezero crater, helping the rover check its measurements of Martian rocks.",
+    "twinsTitle": "Omani cells most like the lunar south pole (terrain)",
+    "twinsScore": "{pct}% terrain similarity",
+    "twinsNote": "VEX Scout's ranking of Oman's 449 cells against the south-pole target on NASADEM vs LRO LOLA terrain (slope, roughness, relief); the Artemis regions above share that polar terrain. Tap a place to fly there."
   },
   "env": {
     "title": "Field environment (NASA POWER)",
@@ -2323,5 +2328,14 @@
     "none": "No safe way between these points: every way crosses slopes over 25°. Move a waypoint.",
     "note": "Drive time at Perseverance's top speed, 152 m per hour (NASA); real drives stop for imaging and planning. Slopes from NASADEM, ~217 m pixels: rocks smaller than that do not show.",
     "say": "Safer route found: {km} km, only {extra} km longer, steepest {max}°. At Perseverance's top speed that is about {h} hours of driving."
+  },
+  "os": {
+    "title": "Oman in space, and where this project fits",
+    "p1": "Oman's National Space Policy and its executive programme (2023-2033), run by the Ministry of Transport, Communications and Information Technology, aim to make Oman a regional gateway for space services and applications.",
+    "p2": "Etlaq Spaceport in Duqm launched Oman's first experimental rocket, Duqm-1, in December 2024, and a second successful launch followed in 2026.",
+    "p3": "Oman's first national satellite is being built under an agreement with Airbus.",
+    "p4": "Dhofar hosted AMADEE-18 in 2018, a four-week Mars simulation by the Austrian Space Forum with the Oman Astronomical Society: one of the analog sites on this site.",
+    "fitTitle": "Where we fit:",
+    "fit": "space applications built on open Earth-observation data, analog research for Mars and Moon missions, and tools for Omani people and companies (land, towers, floods), in Arabic and English."
   }
 }

@@ -10,6 +10,7 @@ import { similarity } from '../lib/similarity';
 import { SITE_PHOTOS, photoLocal, photoUrl } from '../lib/photos';
 import { ENV_URL, envRanking, ltr, meanOver, monthNames, monthRange, periodYears, useEnvironment } from '../lib/environment';
 import ContinueExploring from '../components/common/ContinueExploring';
+import { useScoutGrid } from '../lib/scout';
 import PageToc from '../components/common/PageToc';
 
 const COLORS = { scored: '#3fb6a8', candidate: '#e6b34a', benchmark: '#f1f4fa', meteorite: '#b07cff' } as const;
@@ -463,6 +464,7 @@ export default function Atlas() {
               <li key={r}>{r}</li>
             ))}
           </ul>
+          <MoonTwins />
           {findSite(data, 'moon_south_pole') && (
             <Link to="/site/moon_south_pole" className="btn ghost small">
               {loc(findSite(data, 'moon_south_pole')!.name)} →
@@ -509,4 +511,26 @@ function LabelLayout({ points, onChange }: { points: LabelPoint[]; onChange: (id
     layout();
   }, [layout]);
   return null;
+}
+
+/** The Omani cells whose terrain is most like the lunar south pole (VEX Scout's Moon ranking), with links to fly there. */
+function MoonTwins() {
+  const { t, lang, num } = useI18n();
+  const { grid } = useScoutGrid();
+  if (!grid) return null;
+  const top = grid.cells.filter((c) => c.moon_rank != null).sort((a, b) => (a.moon_rank ?? 1e9) - (b.moon_rank ?? 1e9)).slice(0, 5);
+  return (
+    <div className="moon-twins">
+      <h3 className="small">{t('atlas.twinsTitle')}</h3>
+      <ol className="small">
+        {top.map((c) => (
+          <li key={c.id}>
+            <Link to={`/scout?cell=${c.id}`}>{(lang === 'ar' ? c.place?.town_ar ?? c.place?.town_en : c.place?.town_en) ?? `${c.lat.toFixed(2)}, ${c.lon.toFixed(2)}`}{c.place?.gov_en ? `${lang === 'ar' ? '، ' : ', '}${lang === 'ar' ? c.place.gov_ar ?? c.place.gov_en : c.place.gov_en}` : ''}</Link>
+            <span className="muted"> · {t('atlas.twinsScore', { pct: num(Math.round((c.moon_score ?? 0) * 100)) })}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="small muted">{t('atlas.twinsNote')}</p>
+    </div>
+  );
 }
