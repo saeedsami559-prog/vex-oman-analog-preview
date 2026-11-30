@@ -1936,5 +1936,51 @@
     "rainNote": "Daily average rain rate from GPM IMERG; no colour = no significant rain.",
     "lightsNote": "Lights at night show where people live and work: where a tower or services are needed.",
     "pastNote": "Drag the divider on the map: left is the Landsat mosaic of {year}, right is today's imagery. See how the town and its farms have grown."
+  },
+  "jt": {
+    "start": "Judges' tour (3 min)",
+    "label": "Judges' tour",
+    "back": "Previous stop",
+    "next": "Next stop",
+    "pause": "Pause",
+    "play": "Continue",
+    "stop": "End the tour",
+    "bye": "That's the tour! Everything you saw is live: try any place in Oman yourself.",
+    "intro": {
+      "title": "Welcome",
+      "l1": "Hi, I'm VEX! In three minutes I'll show how open NASA data turns Oman into a training ground for Mars and the Moon, and helps people here on Earth.",
+      "l2": "Everything you'll see is computed live in the browser from real data: NASA, ESA, JRC and OpenStreetMap."
+    },
+    "analog": {
+      "title": "A Mars analog in Oman",
+      "l1": "This is the Samail Ophiolite: old ocean floor and mantle rock pushed up onto land, one of the largest in the world.",
+      "l2": "Its serpentine and carbonate rocks are the kind NASA's orbiters mapped at Nili Fossae on Mars. We compare terrain and minerals with Mars and Moon targets, and show how sure we are."
+    },
+    "scout": {
+      "title": "VEX Scout",
+      "l1": "VEX Scout covers Oman in 27 km cells from NASADEM terrain. Pick a cell, fly my drone, and scan.",
+      "l2": "The scan gives GO, CONDITIONAL or NO-GO for a landing rehearsal, like a mission planner would: science value first, safe ground second."
+    },
+    "land": {
+      "title": "Check my land",
+      "l1": "The same data helps families: tap a plot and I check floods, slope, road access and heat.",
+      "l2": "Here is the verdict for a plot in Rustaq, with the reasons behind it.",
+      "l3": "And here the water rises in the wadis: the HAND method shows which ground floods first. An illustration, not a forecast."
+    },
+    "past": {
+      "title": "NASA time machine",
+      "l1": "Drag the divider: on the left, Landsat's view of Al Khuwair in Muscat around 1990; on the right, today.",
+      "l2": "Decades of NASA satellites show how fast Oman's towns grow, and where new homes, roads and services are needed."
+    },
+    "tower": {
+      "title": "Tower siting",
+      "l1": "Where should a telecom tower go? I trace line-of-sight lines over the terrain, with the Earth's curve.",
+      "l2": "NASA's night lights show where people live; the cyan shows what the tower sees. You can even try to beat me at finding the best site!"
+    },
+    "impact": {
+      "title": "Impact",
+      "l1": "Engineers, telecom companies and families can use this today, for free, in Arabic and English.",
+      "l2": "Thank you! I'm VEX, from Team VEX at UTAS Al Musannah, for NASA Space Apps 2026."
+    }
   }
 }

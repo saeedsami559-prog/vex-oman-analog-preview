@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n';
 import { earthMarsDistanceKm, earthMoonDistanceKm, LIGHT_KM_S } from '../../lib/orbits';
 import { PlanetRenderer, type PlanetStyle } from './PlanetRenderer';
 import type { PlanetTexture } from './planetTextures';
+import { JudgeTourButton } from '../common/JudgeTour';
 
 type Body = 'earth' | 'mars' | 'moon';
 const BODIES: Body[] = ['earth', 'mars', 'moon'];
@@ -618,6 +619,7 @@ export default function SpaceHero({ earthSites, marsTargets, moonAnalogs }: { ea
           <div className="actions">
             <Link to="/explorer" className="btn primary">{t('home.ctaExplore')}</Link>
             <Link to="/methodology" className="btn ghost glass">{t('home.ctaMethod')}</Link>
+            <JudgeTourButton className="btn ghost glass" />
           </div>
           <LiveDistance />
         </div>

@@ -24,10 +24,11 @@ import { LandStart, loadCompare, PlotCompare, saveCompare, SunCard } from './Lan
 import { downstreamPath } from '../../lib/plotTools';
 import { toLatLonCell, drainAt } from '../../lib/land';
 import OmanRadar from '../scout/OmanRadar';
-import { NasaBar, NasaMapLayers, nasaInitial, type NasaState } from '../scout/NasaLayers';
+import { modeFrom, NasaBar, NasaMapLayers, nasaInitial, type NasaState } from '../scout/NasaLayers';
 import { InspectToggle, LayerBar, MapClick, ProbeCard, useLayerUrl } from '../scout/LayerBar';
 import { probeAt, type MapLayer } from '../../lib/mapLayers';
 import { describePlace } from '../../lib/places';
+import { tourRunning } from '../../lib/judgeTour';
 
 const M = 111320;
 const LEVEL_ICON: Record<Check['level'], string> = { ok: '✓', warn: '!', bad: '✕' };
@@ -119,6 +120,9 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
   const [layer, setLayer] = useState<MapLayer>('satellite');
   const [nasa, setNasa] = useState<NasaState>(nasaInitial);
   const onSwipe = useCallback((v: number) => setNasa((n) => ({ ...n, swipe: v })), []);
+  // a link (or the judges' tour) can open a NASA layer: ?nasa=past, today, rain or lights
+  const nasaQ = modeFrom(params.get('nasa'));
+  useEffect(() => { if (nasaQ) setNasa((n) => ({ ...n, mode: nasaQ })); }, [nasaQ]);
   const [inspect, setInspect] = useState(false);
   const [probe, setProbe] = useState<[number, number] | null>(null);
   const [tourMsg, setTourMsg] = useState<string | null>(null);
@@ -352,7 +356,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
   };
   // present it once per plot, when the report is ready
   useEffect(() => {
-    if (!report || !plot || presented.current === plotKey) return;
+    if (!report || !plot || presented.current === plotKey || tourRunning()) return;
     presented.current = plotKey;
     const id = window.setTimeout(presentReport, 1200);
     return () => window.clearTimeout(id);
@@ -474,7 +478,7 @@ export default function LandCheck({ tabs }: { tabs: React.ReactNode }) {
             <label className="plot-area">{t('lc.area')} <input type="number" min={100} max={20000} step={50} value={plotArea} onChange={(e) => setPlotArea(Number(e.target.value) || 600)} /> {t('lc.m2')}</label>
           </div>
           {showRain && <p className="small note">{t('rain.note')}</p>}
-          {floodIn && <FloodSim key={plotKey} heights={floodIn.heights} n={floodIn.n} res={floodIn.res} water={floodIn.water} plotPx={floodIn.plotPx} onChange={setFlood} />}
+          {floodIn && <FloodSim key={plotKey} heights={floodIn.heights} n={floodIn.n} res={floodIn.res} water={floodIn.water} plotPx={floodIn.plotPx} onChange={setFlood} autoPlay={params.get('flood') === '1'} />}
           <NasaBar s={nasa} set={setNasa} at={plot} />
           {layerInput && <LayerBar value={layer} onChange={setLayer} hasCover={!!drone3d?.layers} />}
           {layerInput && (

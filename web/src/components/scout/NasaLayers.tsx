@@ -7,7 +7,13 @@ import { imergPixel, isoDay, lastRain, LAYERS, PAST_YEARS, tileUrl, type NasaMod
 import { emitVex } from '../../lib/vexBus';
 
 export interface NasaState { mode: NasaMode; day: string; year: number; swipe: number }
-export const nasaInitial = (): NasaState => ({ mode: 'off', day: isoDay(1), year: 1990, swipe: 50 });
+const MODES: NasaMode[] = ['off', 'today', 'rain', 'lights', 'past'];
+export const modeFrom = (q: string | null): NasaMode | null => (q && (MODES as string[]).includes(q) ? (q as NasaMode) : null);
+/** The starting state; `?nasa=past` (or today, rain, lights) opens a layer straight away. */
+export const nasaInitial = (): NasaState => {
+  const q = new URLSearchParams(location.hash.split('?')[1] ?? '').get('nasa') as NasaMode | null;
+  return { mode: q && MODES.includes(q) ? q : 'off', day: isoDay(1), year: 1990, swipe: 50 };
+};
 
 /** Clip the Landsat pane to the left of the divider, kept right while the map pans and zooms. */
 function PastClip({ swipe, onSwipe, left, right }: { swipe: number; onSwipe: (v: number) => void; left: string; right: string }) {
@@ -90,7 +96,6 @@ export function NasaBar({ s, set, at }: { s: NasaState; set: (s: NasaState) => v
   const { t, num } = useI18n();
   const [rain, setRain] = useState<{ busy: boolean; text: string | null }>({ busy: false, text: null });
   const max = isoDay(1);
-  const modes: NasaMode[] = ['off', 'today', 'rain', 'lights', 'past'];
   const findRain = async () => {
     if (!at) return;
     setRain({ busy: true, text: null });
@@ -104,7 +109,7 @@ export function NasaBar({ s, set, at }: { s: NasaState; set: (s: NasaState) => v
     <div className="nasa-bar no-print" data-vex="nasa">
       <div className="lens-row seg-lens" role="group" aria-label={t('nasa.title')}>
         <span className="deck-label" aria-hidden="true">🛰️</span>
-        {modes.map((m) => (
+        {MODES.map((m) => (
           <button key={m} type="button" className={`btn small ${s.mode === m ? 'primary' : 'ghost'}`} aria-pressed={s.mode === m} onClick={() => set({ ...s, mode: m })}>{t(`nasa.${m}`)}</button>
         ))}
       </div>

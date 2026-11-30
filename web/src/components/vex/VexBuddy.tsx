@@ -565,7 +565,7 @@ export default function VexBuddy() {
   const nextLine = useCallback(() => {
     const p = present.current;
     if (!p) return;
-    if (p.i >= p.lines.length) { stopPresent(); return; }
+    if (p.i >= p.lines.length) { stopPresent(); window.dispatchEvent(new Event('vex-present-done')); return; }
     const l = p.lines[p.i++];
     const ms = lineMs(l.text);
     if (l.target && !p.still) pointAt(l.target, ms - 300);

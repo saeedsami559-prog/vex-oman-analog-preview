@@ -19,13 +19,14 @@ import SafeBox from '../common/SafeBox';
 import { cellBounds } from '../land/LandCheck';
 import OmanGrid, { gridColor, ZoomToCell } from '../land/OmanGrid';
 import OmanRadar from '../scout/OmanRadar';
-import { NasaBar, NasaMapLayers, nasaInitial, type NasaState } from '../scout/NasaLayers';
+import { modeFrom, NasaBar, NasaMapLayers, nasaInitial, type NasaState } from '../scout/NasaLayers';
 import { InspectToggle, LayerBar, MapClick, ProbeCard, useLayerUrl } from '../scout/LayerBar';
 import { probeAt, type MapLayer } from '../../lib/mapLayers';
 import ShareButton, { type ShareSpec } from '../common/ShareCard';
 import LosExplainer from './LosExplainer';
 import { describePlace } from '../../lib/places';
 import { loadBuildingsIndex, type BuildingsIndex } from '../../lib/scout';
+import { tourRunning } from '../../lib/judgeTour';
 
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const HEIGHTS = [30, 45, 60];
@@ -98,6 +99,9 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
   const [layer, setLayer] = useState<MapLayer>('satellite');
   const [nasa, setNasa] = useState<NasaState>(nasaInitial);
   const onSwipe = useCallback((v: number) => setNasa((n) => ({ ...n, swipe: v })), []);
+  // a link (or the judges' tour) can open a NASA layer: ?nasa=past, today, rain or lights
+  const nasaQ = modeFrom(params.get('nasa'));
+  useEffect(() => { if (nasaQ) setNasa((n) => ({ ...n, mode: nasaQ })); }, [nasaQ]);
   const [showSight, setShowSight] = useState(true);
   const [inspect, setInspect] = useState(false);
   const [probe, setProbe] = useState<[number, number] | null>(null);
@@ -337,7 +341,7 @@ export default function TowerSite({ tabs }: { tabs: React.ReactNode }) {
     emitVex({ type: 'present', lines });
   };
   useEffect(() => {
-    if (!stats || !checks || presented.current === key) return;
+    if (!stats || !checks || presented.current === key || tourRunning()) return;
     presented.current = key;
     const id = window.setTimeout(presentTower, 900);
     return () => window.clearTimeout(id);

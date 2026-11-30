@@ -22,13 +22,13 @@ const MAX = 10;
  * Simulate a flash flood: raise the water in the cell's wadis and watch which ground it reaches, on the map and
  * under the drone. HAND method on NASADEM; an illustration of exposure, not a forecast.
  */
-export default function FloodSim({ heights, n, res, water, plotPx, onChange }: {
-  heights: Float32Array; n: number; res: number; water: Uint8Array | null; plotPx: [number, number] | null; onChange: (o: FloodOverlay) => void;
+export default function FloodSim({ heights, n, res, water, plotPx, onChange, autoPlay = false }: {
+  heights: Float32Array; n: number; res: number; water: Uint8Array | null; plotPx: [number, number] | null; onChange: (o: FloodOverlay) => void; autoPlay?: boolean;
 }) {
   const { t, num } = useI18n();
-  const [on, setOn] = useState(false);
+  const [on, setOn] = useState(autoPlay);
   const [level, setLevel] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(autoPlay);
   const said = useRef(false);
   const hand = useMemo(() => (on ? computeHand(heights, n, { water }) : null), [on, heights, n, water]);
   const plotHand = useMemo(() => {

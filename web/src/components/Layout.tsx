@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import VexBuddy from './vex/VexBuddy';
 import DemoBar from './common/DemoBar';
+import JudgeTour from './common/JudgeTour';
 import CrewModal, { openCrew } from './crew/CrewModal';
 import { loadCrew, type Crew } from '../lib/crew';
 import { isDemo, setDemo } from '../lib/demo';
@@ -175,6 +176,7 @@ export default function Layout() {
       </footer>
       <CrewModal />
       <DemoBar />
+      <JudgeTour />
       <VexBuddy />
     </div>
   );
