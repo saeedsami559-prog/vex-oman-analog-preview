@@ -159,9 +159,7 @@
     "liveMoon": "Earth ↔ Moon right now",
     "moonDelay": "Radio signal: {sec} s one way",
     "moonClosing": "Moon approaching at {v} m/s",
-    "moonReceding": "Moon receding at {v} m/s",
-    "qualTitle": "Selected for global judging",
-    "qualText": "Team VEX is among the teams qualified globally at NASA Space Apps Challenge 2026, Ibra (UTAS)."
+    "moonReceding": "Moon receding at {v} m/s"
   },
   "explorer": {
     "title": "Explorer",

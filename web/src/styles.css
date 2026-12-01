@@ -2194,6 +2194,5 @@ html[data-theme='light'] { --vex-body: #ffffff; --vex-body-2: #8592a6; }
 @media (max-width: 760px) { .rover-grid { grid-template-columns: 1fr; } }
 .rover-canvas { width: 100%; aspect-ratio: 1; border-radius: 12px; cursor: crosshair; image-rendering: pixelated; border: 1px solid var(--border); touch-action: manipulation; }
 .rover-plan tr.good th { color: #22c55e; } .rover-plan tr.bad td:nth-child(4) { color: #ef4444; }
-.qual-badge { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin: 14px 0; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(253,224,71,0.5); background: linear-gradient(90deg, rgba(253,224,71,0.12), rgba(255,138,61,0.08)); }
 .moon-twins { margin: 10px 0; }
 .oman-space { margin: 16px 0; }

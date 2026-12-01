@@ -56,7 +56,6 @@ export default function Home() {
     <>
       <SpaceHero earthSites={data.earth_sites.length} marsTargets={marsCount} moonAnalogs={(data.benchmarks ?? []).filter((b) => b.analog_for?.includes('moon')).length} />
       <div className="page">
-        <p className="qual-badge" role="note">🏆 <b>{t('home.qualTitle')}</b> <span>{t('home.qualText')}</span></p>
         <TwinSlider data={data} />
 
         <section id="sites">
