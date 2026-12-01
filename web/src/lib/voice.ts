@@ -50,7 +50,7 @@ async function serverClip(text: string, lang: string): Promise<string | null> {
   if (serverOk === false) return null;
   try {
     // v=2: takes made before the end-of-take cleaning are not reused from any cache
-    const r = await fetch(`/api/tts?v=2&lang=${lang === 'ar' ? 'ar' : 'en'}&text=${encodeURIComponent(text)}`, { signal: AbortSignal.timeout(30000) });
+    const r = await fetch(`/api/tts?v=3&lang=${lang === 'ar' ? 'ar' : 'en'}&text=${encodeURIComponent(text)}`, { signal: AbortSignal.timeout(30000) });
     if (!r.ok || !(r.headers.get('content-type') || '').includes('audio')) {
       // quota or a hiccup: try again in a few minutes; "off" (no key) stops for this visit
       serverOk = false;
@@ -120,10 +120,7 @@ function play(url: string, my: number): Promise<boolean> {
     if (my !== ticket) { resolve(false); return; }
     audio = new Audio(url);
     const a = audio;
-    // a touch younger: play the natural voice slightly faster with the pitch following (about one semitone up)
-    (a as HTMLAudioElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean }).preservesPitch = false;
-    (a as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = false;
-    a.playbackRate = 1.07;
+    // the voice is made young on the server (style note or pitch and formants), so it plays as it is
     endNow = () => resolve(true);
     a.onended = () => resolve(true);
     a.onerror = () => resolve(false);
@@ -166,9 +163,11 @@ export async function speak(text: string, lang: string, onStart?: () => void): P
   if (my !== ticket) return;
   start();
   if (FALLBACK_TO_BROWSER) await browserSpeak(clean, lang);
+  else window.dispatchEvent(new Event('vex-voice-rest')); // tell VEX to show why there is no sound
 }
-/** When the natural voice is not available (its free quota used up), the browser's best voice speaks, pitched young. */
-const FALLBACK_TO_BROWSER = true;
+/** The browser's own voice as a fallback: off. It sounds like an adult robot, and the team prefers the words with a
+ * short note ("VEX's voice is resting") until the child voice is back. */
+const FALLBACK_TO_BROWSER = false;
 
 export const hush = () => {
   if (audio) { audio.pause(); audio = null; }

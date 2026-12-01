@@ -2037,7 +2037,8 @@
     "on": "Turn VEX's voice on",
     "off": "Turn VEX's voice off",
     "mic": "Ask by voice",
-    "stopMic": "Stop listening"
+    "stopMic": "Stop listening",
+    "rest": "VEX's voice is resting: today's free voice quota is used up. It comes back by itself; the words are still here."
   },
   "pg": {
     "kicker": "Game · real NASA images",

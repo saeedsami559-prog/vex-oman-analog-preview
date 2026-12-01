@@ -28,3 +28,27 @@ describe('cleaning the end of a voice take', () => {
     expect(cleanTail(s, R).length).toBe(s.length);
   });
 });
+
+import { youngerVoice } from '../../../api/_lib/audio.mjs';
+/** Dominant period by autocorrelation, as a frequency. */
+const pitch = (s: Int16Array, from: number) => {
+  const ac: number[] = [];
+  for (let lag = 0; lag < Math.round(R / 80); lag++) { let v = 0; for (let i = from; i < from + 2400; i++) v += s[i] * s[i + lag]; ac.push(v); }
+  const top = Math.max(...ac.slice(Math.round(R / 500)));
+  // the first lag that reaches 90 % of the best one: the period itself, not a multiple of it
+  for (let lag = Math.round(R / 500); lag < ac.length - 1; lag++) if (ac[lag] >= 0.9 * top && ac[lag] >= ac[lag - 1] && ac[lag] >= ac[lag + 1]) return R / lag;
+  return 0;
+};
+describe('a younger voice', () => {
+  it('raises the pitch by the factor and keeps the length', () => {
+    const s = Int16Array.from(Array.from({ length: R * 2 }, (_, i) => Math.round(9000 * Math.sin((2 * Math.PI * 200 * i) / R))));
+    const y = youngerVoice(s, R, 1.25);
+    expect(y.length).toBe(s.length);
+    expect(pitch(y, R / 2)).toBeGreaterThan(235);
+    expect(pitch(y, R / 2)).toBeLessThan(265);
+  });
+  it('leaves a take alone at factor 1', () => {
+    const s = Int16Array.from(tone(1));
+    expect(youngerVoice(s, R, 1)).toBe(s);
+  });
+});

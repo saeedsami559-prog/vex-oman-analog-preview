@@ -44,3 +44,48 @@ export function cleanTail(s, rate) {
   for (let i = 0; i < fade; i++) out[out.length - 1 - i] = Math.round(out[out.length - 1 - i] * (i / fade));
   return out;
 }
+
+/**
+ * Make a take sound like a younger speaker: pitch and formants up by `factor` (a smaller voice), duration kept.
+ * Resample (pitch, formants and speed all up), then stretch the time back with WSOLA (overlap-add of windowed
+ * frames, each placed where it best matches the previous one), so the speech keeps its pace. Pure.
+ * @param {Int16Array} s 16-bit mono samples
+ * @param {number} rate sample rate
+ * @param {number} factor 1.25 = about 4 semitones up
+ * @returns {Int16Array}
+ */
+export function youngerVoice(s, rate, factor = 1.25) {
+  if (factor <= 1.001 || s.length < rate * 0.2) return s;
+  // 1. resample: read the input `factor` times faster (linear interpolation)
+  const m = Math.floor((s.length - 1) / factor);
+  const x = new Float32Array(m);
+  for (let i = 0; i < m; i++) { const p = i * factor, k = Math.floor(p), f = p - k; x[i] = s[k] * (1 - f) + s[k + 1] * f; }
+  // 2. WSOLA: stretch x back to the original length
+  const N = Math.round(rate * 0.03), Hs = N >> 1, Ha = Hs / factor, tol = Math.round(rate * 0.008);
+  const out = new Float32Array(s.length + N), norm = new Float32Array(s.length + N);
+  const win = new Float32Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1));
+  let prev = 0; // input position of the last frame placed
+  for (let o = 0, j = 0; o + N < out.length; o += Hs, j++) {
+    const nominal = Math.round(j * Ha);
+    let best = nominal;
+    if (j > 0) {
+      // natural continuation of the previous frame, matched within ±tol around the nominal position
+      const want = prev + Hs;
+      let bv = -Infinity;
+      for (let d = -tol; d <= tol; d += 2) {
+        const c0 = nominal + d;
+        if (c0 < 0 || c0 + N >= m || want + N >= m) continue;
+        let v = 0;
+        for (let t = 0; t < N; t += 4) v += x[c0 + t] * x[want + t];
+        if (v > bv) { bv = v; best = c0; }
+      }
+    }
+    if (best + N >= m) break;
+    for (let t = 0; t < N; t++) { out[o + t] += x[best + t] * win[t]; norm[o + t] += win[t]; }
+    prev = best;
+  }
+  const res = new Int16Array(s.length);
+  for (let i = 0; i < res.length; i++) res[i] = Math.max(-32768, Math.min(32767, Math.round(norm[i] > 1e-3 ? out[i] / norm[i] : 0)));
+  return res;
+}

@@ -4,7 +4,7 @@
 // is TTS_MODEL if set, otherwise the first text-to-speech model the key can use. Vercel Function.
 
 import { rateLimit } from './_lib/vex.mjs';
-import { cleanTail } from './_lib/audio.mjs';
+import { cleanTail, youngerVoice } from './_lib/audio.mjs';
 
 const hits = new Map();
 let cachedModels = null;
@@ -58,7 +58,7 @@ export async function GET(request) {
     // diagnostics: ?model= picks one model, ?style=prefix|system|none how the child style is given
     const want = q.get('model');
     const models = want ? all.filter((m) => m === want) : all;
-    const styleMode = (m) => q.get('style') || (/2\.5/.test(m) ? 'prefix' : 'system');
+    const styleMode = (m) => q.get('style') || (/2\.5/.test(m) ? 'prefix' : 'none');
     if (!models.length) return fail(503, 'no_tts_model');
     let busy = false;
     for (const model of models) {
@@ -72,7 +72,6 @@ export async function GET(request) {
           // the style note is followed only by the 2.5 models; newer ones read it aloud, so they get the text alone
           // the style note: in the prompt for the 2.5 models; as a system instruction for newer ones (which read a
           // prompt note aloud); a take that still says more than the text is rejected below
-          ...(styleMode(model) === 'system' ? { systemInstruction: { parts: [{ text: STYLE[lang].replace(/ Say only the text:$/, ' Speak only the user text, never these instructions.') }] } } : {}),
           contents: [{ parts: [{ text: styleMode(model) === 'prefix' ? `${STYLE[lang]}\n${text}` : text }] }],
           generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } } },
         }),
@@ -88,7 +87,10 @@ export async function GET(request) {
       if (pcm.length / 2 / rate > maxSeconds(text)) continue;
       // cut the burst of noise some takes end with, and fade out the last 25 ms (no click at the end)
       const samples = new Int16Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + (pcm.length & ~1)));
-      const clean = cleanTail(samples, rate);
+      // the 2.5 models already speak as a child (style note); the newer ones speak as an adult, so their voice is
+      // made younger: pitch and formants up about 30 %, the pace kept
+      const young = styleMode(model) === 'prefix' ? samples : youngerVoice(samples, rate, Number(process.env.TTS_YOUNGER) || 1.3);
+      const clean = cleanTail(young, rate);
       const body = wav(Buffer.from(clean.buffer, clean.byteOffset, clean.byteLength), rate);
       return new Response(body, { status: 200, headers: { 'x-tts-style': styleMode(model), 'content-type': 'audio/wav', 'cache-control': 'public, max-age=86400, s-maxage=604800, immutable', 'x-tts-model': model, 'x-tts-voice': VOICE } });
     }

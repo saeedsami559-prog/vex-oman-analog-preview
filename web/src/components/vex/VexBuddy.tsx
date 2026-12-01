@@ -176,6 +176,13 @@ export default function VexBuddy() {
   langRef.current = lang;
   useEffect(() => { const h = () => setVoiceState(voiceOn()); window.addEventListener('vex-voice', h); return () => window.removeEventListener('vex-voice', h); }, []);
   const [hearing, setHearing] = useState(false);
+  // the child voice's free daily quota can run out: say so once, instead of going silent without a word
+  const [voiceRest, setVoiceRest] = useState(false);
+  useEffect(() => {
+    const h = () => setVoiceRest(true);
+    window.addEventListener('vex-voice-rest', h);
+    return () => window.removeEventListener('vex-voice-rest', h);
+  }, []);
   // 👍 / 👎 on an answer, kept in this browser for the team (About page)
   const vote = (i: number, v: Vote, reason?: Reason) => {
     const a = msgs[i], q = [...msgs.slice(0, i)].reverse().find((m) => m.role === 'user');
@@ -786,6 +793,7 @@ export default function VexBuddy() {
                 {roam ? t('vex.roamIsOn') : t('vex.roamIsOff')}
               </button>
             )}
+            {voice && voiceRest && <small className="vex-rest" title={t('vx.rest')}>😴</small>}
             {canSpeak() && <button type="button" className={`vex-voice ${voice ? 'on' : ''}`} onClick={() => setVoice(!voice)} aria-pressed={voice} title={t(voice ? 'vx.off' : 'vx.on')} aria-label={t(voice ? 'vx.off' : 'vx.on')}>{voice ? '🔊' : '🔇'}</button>}
             <button type="button" className="vex-x" onClick={() => setChat(false)} aria-label={t('vex.close')}>×</button>
           </header>
@@ -832,6 +840,7 @@ export default function VexBuddy() {
           {tab === 'ask' && <>
           <p className="vex-sub">{t('vex.lead')}</p>
           {enabled === false && <p className="vex-off" role="status">{t('vex.off')}</p>}
+          {voice && voiceRest && <p className="vex-off" role="status">😴 {t('vx.rest')}</p>}
           <div className="vex-log" ref={log} aria-live="polite">
             {!msgs.length && <p className="vex-hello">{t('vex.hello')}</p>}
             {msgs.map((m, i) => (
