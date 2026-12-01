@@ -42,6 +42,12 @@ describe('VEX commands', () => {
     expect(parseCommand('افحص الأرض في نزوى مع السيول', gaz)).toEqual([expect.objectContaining({ type: 'land', lat: 22.93, flood: true })]);
     expect(parseCommand('put a tower in Ibra', gaz)![0]).toMatchObject({ type: 'tower', lon: 58.53 });
   });
+  it('moves the start point of VEX Scout', () => {
+    expect(parseCommand('اجعل نقطة الانطلاق في نزوى', gaz)).toEqual([expect.objectContaining({ type: 'start', lat: 22.93 })]);
+    expect(parseCommand('make this the start point here', gaz)).toEqual([{ type: 'start', here: true }]);
+    expect(parseCommand('أعد نقطة الانطلاق إلى الافتراضي', gaz)).toEqual([{ type: 'start', reset: true }]);
+    expect(actionRoute({ type: 'start', reset: true })).toBe('/scout');
+  });
   it('leaves questions to the answer', () => {
     expect(parseCommand('ما هي طبقة الخطر؟', gaz)).toBeNull();
     expect(parseCommand('why is Jebel Shams like the Moon?', gaz)).toBeNull();

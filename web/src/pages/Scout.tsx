@@ -23,6 +23,8 @@ import TowerSite from '../components/tower/TowerSite';
 import { sunAt } from '../lib/skyHour';
 import { emitVex, onCommands, takeCommands, useVexPage } from '../lib/vexBus';
 import type { DroneDo } from '../lib/vexActions';
+import { isDefaultStart, loadStart, nearestCell, saveStart, type Start } from '../lib/scoutStart';
+import { locate } from '../lib/land';
 import RoverPlanner from '../components/scout/RoverPlanner';
 
 type Tab = 'explore' | 'land' | 'tower';
@@ -206,14 +208,22 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
     return flight.current;
   }, [body, wind]);
 
-  // a shared link (#/scout?cell=...) opens that square; otherwise start over Jebel Shams, our strongest Moon analog
+  // a shared link (#/scout?cell=...) opens that square; otherwise the start point (Muscat by default, or the one
+  // the visitor or VEX set: lib/scoutStart.ts), and the drone takes off from that very spot
   const [params, setParams] = useSearchParams();
+  const [start, setStart] = useState<Start>(loadStart);
+  const [startRev, setStartRev] = useState(0);
   useEffect(() => {
     if (!grid || sel) return;
     const asked = grid.cells.find((c) => c.id === params.get('cell'));
-    const js = grid.sites.find((x) => x.id === 'jebel_shams')?.cell;
-    setSel(asked ?? grid.cells.find((c) => c.id === js) ?? [...grid.cells].sort((a, b) => (a.moon_rank ?? 1e9) - (b.moon_rank ?? 1e9))[0] ?? null);
-  }, [grid, sel, params]);
+    setSel(asked ?? nearestCell(grid.cells.filter((c) => c.heightmap), start.lat, start.lon).cell ?? grid.cells[0] ?? null);
+  }, [grid, sel, params, start]);
+  /** The take-off spot in the open square's metres, when the start point lies in it. */
+  const startXZ = useMemo(() => {
+    if (!sel?.heightmap) return null;
+    const p = locate(sel, start.lat, start.lon), h = p.size / 2;
+    return Math.abs(p.x) < h * 0.97 && Math.abs(p.z) < h * 0.97 ? { x: p.x, z: p.z } : null;
+  }, [sel, start]);
   useEffect(() => {
     if (sel && params.get('cell') !== sel.id) setParams({ cell: sel.id }, { replace: true });
   }, [sel, params, setParams]);
@@ -289,12 +299,28 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
   }, [tel]);
   // VEX carries out what the visitor asked (lib/vexActions.ts): go to a place, switch the view, fly the drone
   const droneQueue = useRef<DroneDo[]>([]);
+  const telRef = useRef<Telemetry | null>(null);
+  telRef.current = tel;
   const runDrone = useRef<(d: DroneDo) => void>(() => undefined);
   const [droneTick, setDroneTick] = useState(0);
   useEffect(() => {
     if (!grid) return;
     const run = () => {
-      for (const a of takeCommands((x) => x.type === 'scout' || x.type === 'drone')) {
+      for (const a of takeCommands((x) => x.type === 'scout' || x.type === 'drone' || x.type === 'start')) {
+        if (a.type === 'start') {
+          // move the start point: to a place, to where the drone is now ("here"), or back to Muscat
+          const here = a.here ? telRef.current : null;
+          const next: Start | null = a.reset ? null : here ? { lat: here.lat, lon: here.lon } : a.lat != null && a.lon != null ? { lat: a.lat, lon: a.lon, name: a.name ?? a.place } : null;
+          if (!a.reset && !next) continue;
+          saveStart(next);
+          const s1 = loadStart();
+          setStart(s1);
+          const c = nearestCell(grid.cells.filter((x) => x.heightmap), s1.lat, s1.lon).cell;
+          if (c) setSel(c);
+          setStartRev((n) => n + 1);
+          emitVex({ type: 'did', text: a.reset ? t('vxa.startReset') : t('vxa.startSet', { place: s1.name ?? `${s1.lat.toFixed(4)}°, ${s1.lon.toFixed(4)}°` }) });
+          continue;
+        }
         if (a.type === 'drone') { if (a.do) droneQueue.current.push(a.do); continue; }
         const done: string[] = [];
         if (a.lat != null && a.lon != null) {
@@ -433,6 +459,11 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
         <h1>{t('scout.title')}</h1>
         <p className="lead">{t('scout.lead', { n: num(grid.cells.length) })}</p>
         <p className="note small">{t('scout.honest')}</p>
+        <p className="small muted scout-start">
+          📍 {t('vxa.startLine', { place: start.name ?? `${start.lat.toFixed(4)}° N, ${start.lon.toFixed(4)}° E` })}{isDefaultStart(start) ? ` ${t('vxa.startDefault')}` : ''}
+          {tel && <button type="button" className="btn tiny ghost" onClick={() => { saveStart({ lat: tel.lat, lon: tel.lon }); setStart(loadStart()); emitVex({ type: 'did', text: t('vxa.startSet', { place: `${tel.lat.toFixed(4)}°, ${tel.lon.toFixed(4)}°` }) }); }}>{t('vxa.startHere')}</button>}
+          {!isDefaultStart(start) && <button type="button" className="btn tiny ghost" onClick={() => { saveStart(null); setStart(loadStart()); emitVex({ type: 'did', text: t('vxa.startReset') }); }}>{t('vxa.startResetBtn')}</button>}
+        </p>
         {jsCell && moonRanks.get(jsCell) && (
           <p className="cross-check small">{t('scout.crossCheck', { rank: num(moonRanks.get(jsCell)!), n: num(moonRanks.size) })}</p>
         )}
@@ -594,7 +625,8 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
               {hm && hm.id === sel.id ? (
                 <SafeBox key={sel.id} fallback={<p className="center-msg">{t('scout.viewFail')}</p>}>
                 <DroneView
-                  key={sel.id}
+                  key={`${sel.id}|${startRev}`}
+                  start={startXZ}
                   ref={drone}
                   cell={sel}
                   heights={hm.heights}

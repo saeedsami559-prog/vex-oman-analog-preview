@@ -2365,6 +2365,12 @@
     "recentIntro": "Here is what I did for you lately:",
     "nothingYet": "I haven't done anything yet. Try: “Take me to Jebel Shams and show the hazard layer”, “Take off and scan”, or “Check the land in Nizwa with floods”.",
     "chip": "Take me to Jebel Shams and show the hazard layer",
-    "hint": "You can also give me orders: open a page, go to a place, show a layer, fly the drone. I only do what you could do with a click."
+    "hint": "You can also give me orders: open a page, go to a place, show a layer, fly the drone. I only do what you could do with a click.",
+    "startLine": "Start point: {place}",
+    "startDefault": "(Muscat, the default)",
+    "startHere": "Start here next time",
+    "startResetBtn": "Back to Muscat",
+    "startSet": "I set the start point of VEX Scout to {place}: the drone takes off there",
+    "startReset": "I put the start point back to Muscat"
   }
 }

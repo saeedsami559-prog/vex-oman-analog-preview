@@ -115,56 +115,78 @@ async function readyClip(clean: string, lang: string): Promise<string | null> {
   return f ? `${import.meta.env.BASE_URL}voice/${f}` : null;
 }
 
-function play(url: string, my: number): Promise<boolean> {
+function play(url: string, my: number, onFrac?: (f: number) => void): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     if (my !== ticket) { resolve(false); return; }
     audio = new Audio(url);
     const a = audio;
-    // the voice is made young on the server (style note or pitch and formants), so it plays as it is
-    endNow = () => resolve(true);
-    a.onended = () => resolve(true);
-    a.onerror = () => resolve(false);
-    a.play().catch(() => resolve(false));
+    // the voice is made young on the server (style note or pitch and formants), so it plays as it is.
+    // While it plays, how much has been said is reported, so the words can follow the voice (as Minty does).
+    let raf = 0;
+    const tick = () => { if (a.duration > 0 && Number.isFinite(a.duration)) onFrac?.(Math.min(1, a.currentTime / a.duration)); raf = requestAnimationFrame(tick); };
+    const end = (ok: boolean) => { cancelAnimationFrame(raf); if (ok) onFrac?.(1); resolve(ok); };
+    endNow = () => end(true);
+    a.onplaying = () => { cancelAnimationFrame(raf); tick(); };
+    a.onended = () => end(true);
+    a.onerror = () => end(false);
+    a.play().catch(() => end(false));
   });
 }
 
+/** How much of `text` to show when a share (0..1) of it has been said: whole words only. */
+export function upto(text: string, share: number): string {
+  if (share >= 1) return text;
+  const n = Math.round(text.length * Math.max(0, share));
+  const sp = text.indexOf(' ', n);
+  return text.slice(0, sp < 0 ? text.length : sp);
+}
+
 /**
- * Speak `text`; resolves when the voice has finished. `onStart` fires when the sound begins, so the words can
- * appear with the voice. Gemini's natural voice (a ready-made clip, or the line generated whole); when it is not
- * available the words appear without a voice.
+ * Speak `text`; resolves true when the child voice said it (or was hushed), false when no voice was available
+ * (the caller then types the words out). `onStart` fires when the sound begins; `onShare` reports how much of
+ * the text has been said (0..1), so the words appear with the voice, never ahead of it.
  */
-export async function speak(text: string, lang: string, onStart?: () => void): Promise<void> {
+export async function speak(text: string, lang: string, onStart?: () => void, onShare?: (share: number) => void): Promise<boolean> {
   hush();
   const clean = cleanForSpeech(text);
-  if (!clean) { onStart?.(); return; }
+  if (!clean) { onStart?.(); return false; }
   const my = ++ticket;
   let started = false;
   const start = () => { if (!started) { started = true; onStart?.(); } };
+  const report = (s: number) => { if (my === ticket) onShare?.(Math.min(1, s)); };
   const whole = await readyClip(clean, lang);
-  if (whole) { start(); const ok = await play(whole, my); if (ok || my !== ticket) return; }
+  if (whole) { start(); const ok = await play(whole, my, report); if (ok || my !== ticket) return true; }
   if (serverOk !== false && !whole) {
     const pieces = splitSpeech(clean);
+    const total = pieces.reduce((n, p) => n + p.length, 0);
     const clips = pieces.map((p) => serverClip(p, lang)); // all requested at once
-    const first = await Promise.race([clips[0], new Promise<null>((r) => window.setTimeout(() => r(null), 15000))]);
-    if (my !== ticket) return;
+    // wait at most FIRST_WAIT for the voice: after that the words are typed out instead
+    const first = await Promise.race([clips[0], new Promise<null>((r) => window.setTimeout(() => r(null), FIRST_WAIT))]);
+    if (my !== ticket) return true;
     if (first) {
       start();
-      let ok = await play(first, my);
+      let base = 0;
+      let ok = await play(first, my, (f) => report((f * pieces[0].length) / total));
+      if (ok) base += pieces[0].length;
       for (let i = 1; ok && i < clips.length && my === ticket; i++) {
         const u = await clips[i];
         if (!u || my !== ticket) { ok = false; break; }
-        ok = await play(u, my);
+        const b = base;
+        ok = await play(u, my, (f) => report((b + f * pieces[i].length) / total));
+        if (ok) base += pieces[i].length;
       }
-      if (ok || my !== ticket) return;
+      if (ok || my !== ticket) return true;
     }
   }
-  // the natural voice is not available (no key, the free quota is used up, or no network): the browser's own
-  // best voice speaks instead, tuned to sound young, so VEX is never silent
-  if (my !== ticket) return;
+  // the natural voice is not available (no key, the free quota is used up, or no network)
+  if (my !== ticket) return true;
   start();
-  if (FALLBACK_TO_BROWSER) await browserSpeak(clean, lang);
-  else window.dispatchEvent(new Event('vex-voice-rest')); // tell VEX to show why there is no sound
+  if (FALLBACK_TO_BROWSER) { await browserSpeak(clean, lang); return true; }
+  window.dispatchEvent(new Event('vex-voice-rest')); // tell VEX to show why there is no sound
+  return false;
 }
+/** The longest VEX waits for the voice of an answer before typing the words out without it (ms). */
+const FIRST_WAIT = 9000;
 /** The browser's own voice as a fallback: off. It sounds like an adult robot, and the team prefers the words with a
  * short note ("VEX's voice is resting") until the child voice is back. */
 const FALLBACK_TO_BROWSER = false;

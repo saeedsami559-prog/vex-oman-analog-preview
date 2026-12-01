@@ -14,7 +14,7 @@ import { nextChatter, pageKeyOf, pickLine } from '../../lib/vexTalk';
 import { lineMs } from '../../lib/narrate';
 import { offlineAnswer } from '../../lib/vexOffline';
 import { loadCrew, rankOf, type Accessory, type Crew } from '../../lib/crew';
-import { canListen, canSpeak, hush, listen, preloadVoice, setVoice, speak, voiceOn } from '../../lib/voice';
+import { canListen, canSpeak, hush, listen, preloadVoice, setVoice, speak, upto, voiceOn } from '../../lib/voice';
 import { loadFeedback, rate, saveFeedback, type Reason, type Vote } from '../../lib/feedback';
 
 /**
@@ -325,7 +325,7 @@ export default function VexBuddy() {
     const onPage: VexAction[] = [];
     const where = (a: VexAction) => a.name ?? a.place ?? (a.lat != null ? `${a.lat.toFixed(3)}, ${a.lon!.toFixed(3)}` : '');
     for (const a of acts) {
-      if (a.type === 'scout' || a.type === 'drone') { onPage.push(a); continue; }
+      if (a.type === 'scout' || a.type === 'drone' || a.type === 'start') { onPage.push(a); continue; }
       to = actionRoute(a);
       const text = a.type === 'open' ? t('vxa.open', { page: a.page === 'tower' ? t('scout.tabs.tower') : t(`nav.${a.page}`) })
         : a.type === 'land' ? t('vxa.land', { place: where(a) }) + (a.flood ? t('vxa.flood') : '') + (a.nasa ? t('vxa.nasa') : '')
@@ -505,18 +505,27 @@ export default function VexBuddy() {
   const petOn = roam && !reduced && ui === 'open' && !chat && !fly;
   const pageKey = pageKeyOf(location.pathname, searchParams.get('tab'));
   const recent = useRef<string[]>([]);
+  // while VEX speaks, the bubble's words follow the voice (see the typed effect below)
+  const syncRef = useRef(false);
   const say = useCallback((text: string | null, ms = 5200, talk = true) => {
     if (!text) return;
     const show = () => {
+      syncRef.current = false;
       setToast(text);
       window.clearTimeout(sayTimer.current);
       sayTimer.current = window.setTimeout(() => setToast(null), ms);
     };
     if (talk && voiceRef.current) {
       // the words appear when the voice starts, not before: "…" while it gets ready
+      syncRef.current = false;
       setToast('…');
       window.clearTimeout(sayTimer.current);
-      void speak(text, langRef.current, show);
+      void speak(text, langRef.current, () => { syncRef.current = true; setToast(text); }, (share) => setTyped(upto(text, share).length)).then((ok) => {
+        if (!ok) { show(); return; } // no voice: typed out by the clock
+        setTyped(text.length);
+        window.clearTimeout(sayTimer.current);
+        sayTimer.current = window.setTimeout(() => setToast(null), 1800);
+      });
       return;
     }
     show();
@@ -643,6 +652,7 @@ export default function VexBuddy() {
     if (!toast) return;
     if (reduced) { setTyped(toast.length); return; }
     setTyped(0);
+    if (syncRef.current) return; // the voice moves the words
     // by the clock, not by frames: about 45 characters a second even on a slow phone, and never longer than 2.5 s
     const t0 = performance.now(), rate = Math.max(45, toast.length / 2.5);
     const id = window.setInterval(() => {
@@ -678,7 +688,8 @@ export default function VexBuddy() {
     if (voiceRef.current) {
       // with the voice on, the next line waits until VEX has finished saying this one
       say('…', 600_000, false);
-      void speak(l.text, langRef.current, () => say(l.text, 600_000, false)).then(() => {
+      void speak(l.text, langRef.current, () => { syncRef.current = true; setToast(l.text); }, (share) => setTyped(upto(l.text, share).length)).then(() => {
+        setTyped(l.text.length);
         window.clearTimeout(sayTimer.current);
         sayTimer.current = window.setTimeout(() => setToast(null), 2500);
         if (present.current === p) p.timer = window.setTimeout(nextLine, 450);
@@ -704,14 +715,47 @@ export default function VexBuddy() {
   }), [say, stopPresent, nextLine, ui]);
   useEffect(() => { if (chat) stopPresent(); }, [chat, stopPresent]);
 
-  // read new answers aloud
+  // A new answer appears with VEX's voice, as Minty does in the Smart Plant Pot: "…" while the voice gets ready,
+  // then the words follow the sound as it plays (never ahead of it). With the voice off, or when it is not
+  // available, the words are typed out quickly, a few at a time. Short "✅ done" lines appear at once.
   const spoken = useRef(0);
+  const revealTok = useRef(0);
+  const [reveal, setReveal] = useState<{ i: number; n: number } | null>(null);
   useEffect(() => {
     if (msgs.length <= spoken.current) { spoken.current = msgs.length; return; }
+    const from = spoken.current;
     spoken.current = msgs.length;
-    const m = msgs[msgs.length - 1];
-    if (voiceRef.current && m.role === 'assistant' && !m.err) void speak(m.text, langRef.current);
-  }, [msgs]);
+    let i = -1;
+    for (let k = msgs.length - 1; k >= from; k--) if (msgs[k].role === 'assistant' && !msgs[k].err && !msgs[k].did) { i = k; break; }
+    if (i < 0 || reduced) return;
+    const full = msgs[i].text;
+    const tok = ++revealTok.current;
+    const typeOut = (start: number) => {
+      const words = full.split(/(\s+)/);
+      let w = 0;
+      while (w < words.length && words.slice(0, w).join('').length < start) w++;
+      const step = () => {
+        if (tok !== revealTok.current) return;
+        w += 2;
+        if (w >= words.length) { setReveal(null); return; }
+        setReveal({ i, n: words.slice(0, w).join('').length });
+        window.setTimeout(step, 45);
+      };
+      step();
+    };
+    if (!voiceRef.current) { setReveal({ i, n: 1 }); typeOut(0); return; }
+    setReveal({ i, n: 0 });
+    let shown = 0;
+    void speak(full, langRef.current, undefined, (share) => {
+      if (tok !== revealTok.current) return;
+      shown = upto(full, share).length;
+      setReveal({ i, n: Math.max(1, shown) });
+    }).then((ok) => {
+      if (tok !== revealTok.current) return;
+      if (ok) setReveal(null);
+      else typeOut(shown); // no voice: the rest is typed
+    });
+  }, [msgs, reduced]);
   const hear = () => {
     if (hearing) { stopHear.current?.(); return; }
     hush();
@@ -903,8 +947,8 @@ export default function VexBuddy() {
           <div className="vex-log" ref={log} aria-live="polite">
             {!msgs.length && <p className="vex-hello">{t('vex.hello')}</p>}
             {msgs.map((m, i) => (
-              <div key={i} className={`vex-msg ${m.role}${m.err ? ' err' : ''}${m.did ? ' did' : ''}`} dir="auto">
-                <p>{m.text}</p>
+              <div key={i} className={`vex-msg ${m.role}${m.err ? ' err' : ''}${m.did ? ' did' : ''}${reveal?.i === i ? ' talking' : ''}`} dir="auto">
+                <p>{reveal?.i === i ? (reveal.n === 0 ? <span className="vex-typing" aria-label="…"><i /><i /><i /></span> : m.text.slice(0, reveal.n)) : m.text}</p>
                 {m.role === 'assistant' && !m.err && !m.did && i > 0 && (
                   <span className="vex-rate">
                     <button type="button" className={m.vote === 'up' ? 'on' : ''} aria-pressed={m.vote === 'up'} onClick={() => vote(i, 'up')} aria-label={t('fb.up')} title={t('fb.up')}>👍</button>

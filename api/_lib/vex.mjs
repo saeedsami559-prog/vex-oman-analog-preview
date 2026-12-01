@@ -37,7 +37,7 @@ export function parseReply(raw, allowedTargets = []) {
 
 // ---------------------------------------------------------------- actions VEX may take on the site
 // The same whitelist as web/src/lib/vexActions.ts: only things a visitor can do with a click in their own browser.
-export const ACTION_TYPES = ['open', 'scout', 'drone', 'land', 'tower'];
+export const ACTION_TYPES = ['open', 'scout', 'drone', 'land', 'tower', 'start'];
 export const ACTION_PAGES = ['home', 'explorer', 'atlas', 'scout', 'land', 'tower', 'log', 'companies', 'play', 'live', 'trust', 'learn', 'privacy', 'about', 'sources', 'methodology', 'minerals', 'mission', 'present'];
 const ACTION_ENUMS = {
   page: ACTION_PAGES,
@@ -56,6 +56,9 @@ export function cleanActions(raw) {
     for (const [k, list] of Object.entries(ACTION_ENUMS)) if (list.includes(r[k])) a[k] = r[k];
     if (typeof r.place === 'string' && r.place.trim()) a.place = r.place.trim().slice(0, 60);
     if (r.flood === true) a.flood = true;
+    if (r.here === true) a.here = true;
+    if (r.reset === true) a.reset = true;
+    if (a.type === 'start' && !a.place && !a.here && !a.reset) continue;
     if ((a.type === 'open' && !a.page) || (a.type === 'drone' && !a.do)) continue;
     out.push(a);
   }
@@ -111,6 +114,7 @@ Reply by calling the tool "reply" exactly once:
   {type:"drone", do} flies the drone in VEX Scout, in order: takeoff, scan (GO/NO-GO check of the square), photo, mark, survey (automatic survey), cine (cinematic view), land, home (return to base).
   {type:"land", place, flood?, nasa?} checks a plot of land at a place (flood:true plays the flood illustration; nasa: past|today|rain|lights).
   {type:"tower", place} sites a telecom tower at a place.
+  {type:"start", place | here:true | reset:true} sets where VEX Scout starts and the drone takes off (default: Muscat, 23.5752 N 58.3633 E): a place, where the drone is now (here), or back to the default (reset). Kept in the visitor's browser.
   Never give coordinates; the site finds the place by name. When you take actions, say in "answer" in one or two short sentences what you are doing. If the request is unclear or impossible, ask instead of guessing. Earlier actions are listed in the page context as recent_actions.`;
 
 export const REPLY_TOOL = {
@@ -129,7 +133,7 @@ export const REPLY_TOOL = {
           properties: {
             type: { type: 'string', enum: ACTION_TYPES }, page: { type: 'string', enum: ACTION_PAGES }, place: { type: 'string' },
             body: { type: 'string', enum: ACTION_ENUMS.body }, lens: { type: 'string', enum: ACTION_ENUMS.lens }, color: { type: 'string', enum: ACTION_ENUMS.color },
-            do: { type: 'string', enum: ACTION_ENUMS.do }, nasa: { type: 'string', enum: ACTION_ENUMS.nasa }, flood: { type: 'boolean' },
+            do: { type: 'string', enum: ACTION_ENUMS.do }, nasa: { type: 'string', enum: ACTION_ENUMS.nasa }, flood: { type: 'boolean' }, here: { type: 'boolean' }, reset: { type: 'boolean' },
           },
           required: ['type'],
         },
@@ -181,7 +185,7 @@ export function geminiBody(system, messages, maxTokens = 600) {
               properties: {
                 type: { type: 'STRING', enum: ACTION_TYPES }, page: { type: 'STRING', enum: ACTION_PAGES }, place: { type: 'STRING' },
                 body: { type: 'STRING', enum: ACTION_ENUMS.body }, lens: { type: 'STRING', enum: ACTION_ENUMS.lens }, color: { type: 'STRING', enum: ACTION_ENUMS.color },
-                do: { type: 'STRING', enum: ACTION_ENUMS.do }, nasa: { type: 'STRING', enum: ACTION_ENUMS.nasa }, flood: { type: 'BOOLEAN' },
+                do: { type: 'STRING', enum: ACTION_ENUMS.do }, nasa: { type: 'STRING', enum: ACTION_ENUMS.nasa }, flood: { type: 'BOOLEAN' }, here: { type: 'BOOLEAN' }, reset: { type: 'BOOLEAN' },
               },
               required: ['type'],
             },

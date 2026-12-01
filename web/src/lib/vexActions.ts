@@ -19,7 +19,11 @@ export const COLORS = ['rules', 'verdict', 'ai'] as const;
 export const NASA = ['past', 'today', 'rain', 'lights'] as const;
 
 export interface VexAction {
-  type: 'open' | 'scout' | 'drone' | 'land' | 'tower';
+  type: 'open' | 'scout' | 'drone' | 'land' | 'tower' | 'start';
+  /** start: where the drone is now */
+  here?: boolean;
+  /** start: back to the default (Muscat) */
+  reset?: boolean;
   page?: PageId;
   place?: string; // as the visitor wrote it
   name?: string; // the matched place, in the visitor's language
@@ -180,6 +184,12 @@ export function parseCommand(text: string, gaz: GazPlace[], ar = /[\u0600-\u06FF
   const flood = /(flood|سيول|سيل|فيضان)/.test(n);
   const nasa = /(rain|امطار|المطر|مطر)/.test(n) ? 'rain' : /(night lights|lights|اضواء|الاضواء|ليلا)/.test(n) ? 'lights' : /(past|1990|in the past|قديما|زمان|قبل سنوات)/.test(n) ? 'past' : undefined;
 
+  // the start point of VEX Scout: "make Nizwa the start point", "start from here", "reset the start point"
+  if (/(start ?point|starting point|launch point|start from|take ?off point|home point|نقطه (ال)?انطلاق|نقطه (ال)?بدايه|نقطه (ال)?اقلاع|مكان (ال)?انطلاق|ابدا من|انطلق دائما)/.test(n)) {
+    if (/(reset|default|back to muscat|الافتراضي|اعد ضبط|اعاده ضبط|ارجع(ها)? (الي|ل)?(ال)?افتراضي|ارجع(ها)? لمسقط)/.test(n)) return [{ type: 'start', reset: true }];
+    if (place) return [{ type: 'start', lat: place.lat, lon: place.lon, place: place.place, name: place.name }];
+    if (/(here|this (spot|place)|where the drone is|هنا|هذا المكان|هذه النقطه|مكان الدرون|موقع الدرون|الحالي)/.test(n)) return [{ type: 'start', here: true }];
+  }
   // check a plot / site a tower at a place
   if ((page === 'land' || page === 'tower') && place) {
     return [{ type: page, lat: place.lat, lon: place.lon, place: place.place, name: place.name, ...(page === 'land' && flood ? { flood: true } : {}), ...(nasa ? { nasa } : {}) }];
@@ -209,7 +219,7 @@ export function cleanActions(raw: unknown): VexAction[] {
   for (const r of raw.slice(0, 6)) {
     if (!r || typeof r !== 'object') continue;
     const o = r as Record<string, unknown>;
-    const type = pick(o.type, ['open', 'scout', 'drone', 'land', 'tower'] as const);
+    const type = pick(o.type, ['open', 'scout', 'drone', 'land', 'tower', 'start'] as const);
     if (!type) continue;
     const a: VexAction = { type };
     const page = pick(o.page, PAGES);
@@ -223,6 +233,8 @@ export function cleanActions(raw: unknown): VexAction[] {
     const d = pick(o.do, DRONE); if (d) a.do = d;
     const nasa = pick(o.nasa, NASA); if (nasa) a.nasa = nasa;
     if (o.flood === true) a.flood = true;
+    if (o.here === true) a.here = true;
+    if (o.reset === true) a.reset = true;
     if (type === 'open' && !a.page) continue;
     if (type === 'drone' && !a.do) continue;
     out.push(a);
@@ -236,7 +248,7 @@ export function resolveActions(actions: VexAction[], gaz: GazPlace[], ar: boolea
     if (a.lat != null || !a.place) return a;
     const f = findPlace(a.place, gaz);
     return f ? { ...a, lat: f.place.lat, lon: f.place.lon, name: ar ? f.place.ar ?? f.place.en : f.place.en } : a;
-  }).filter((a) => !((a.type === 'land' || a.type === 'tower') && a.lat == null));
+  }).filter((a) => !((a.type === 'land' || a.type === 'tower' || (a.type === 'start' && !a.here && !a.reset)) && a.lat == null));
 }
 
 /** Where an action takes the visitor (a hash route), or null when it is done on the page itself. */
@@ -244,7 +256,7 @@ export function actionRoute(a: VexAction): string | null {
   const ll = a.lat != null && a.lon != null ? `&lat=${a.lat.toFixed(5)}&lon=${a.lon.toFixed(5)}` : '';
   if (a.type === 'land') return `/scout?tab=land${ll}${a.flood ? '&flood=1' : ''}${a.nasa ? `&nasa=${a.nasa}` : ''}`;
   if (a.type === 'tower') return `/scout?tab=tower${ll}${a.nasa ? `&nasa=${a.nasa}` : ''}`;
-  if (a.type === 'scout' || a.type === 'drone') return '/scout';
+  if (a.type === 'scout' || a.type === 'drone' || a.type === 'start') return '/scout';
   if (a.type === 'open' && a.page) return a.page === 'home' ? '/' : a.page === 'land' ? '/scout?tab=land' : a.page === 'tower' ? '/scout?tab=tower' : `/${a.page}`;
   return null;
 }
