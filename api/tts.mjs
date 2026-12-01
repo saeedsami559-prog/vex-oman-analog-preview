@@ -4,6 +4,7 @@
 // is TTS_MODEL if set, otherwise the first text-to-speech model the key can use. Vercel Function.
 
 import { rateLimit } from './_lib/vex.mjs';
+import { cleanTail } from './_lib/audio.mjs';
 
 const hits = new Map();
 let cachedModels = null;
@@ -75,7 +76,10 @@ export async function GET(request) {
       const pcm = Buffer.from(part.inlineData.data, 'base64');
       // a take far longer than the text needs means the model said more than the text (e.g. read an instruction): skip it
       if (pcm.length / 2 / rate > maxSeconds(text)) continue;
-      const body = wav(pcm, rate);
+      // cut the burst of noise some takes end with, and fade out the last 25 ms (no click at the end)
+      const samples = new Int16Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + (pcm.length & ~1)));
+      const clean = cleanTail(samples, rate);
+      const body = wav(Buffer.from(clean.buffer, clean.byteOffset, clean.byteLength), rate);
       return new Response(body, { status: 200, headers: { 'content-type': 'audio/wav', 'cache-control': 'public, max-age=86400, s-maxage=604800, immutable', 'x-tts-model': model, 'x-tts-voice': VOICE } });
     }
     return fail(busy ? 429 : 502, busy ? 'busy' : 'no_audio');

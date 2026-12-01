@@ -49,7 +49,8 @@ async function serverClip(text: string, lang: string): Promise<string | null> {
   if (hit) return hit;
   if (serverOk === false) return null;
   try {
-    const r = await fetch(`/api/tts?lang=${lang === 'ar' ? 'ar' : 'en'}&text=${encodeURIComponent(text)}`, { signal: AbortSignal.timeout(20000) });
+    // v=2: takes made before the end-of-take cleaning are not reused from any cache
+    const r = await fetch(`/api/tts?v=2&lang=${lang === 'ar' ? 'ar' : 'en'}&text=${encodeURIComponent(text)}`, { signal: AbortSignal.timeout(30000) });
     if (!r.ok || !(r.headers.get('content-type') || '').includes('audio')) {
       // quota or a hiccup: try again in a few minutes; "off" (no key) stops for this visit
       serverOk = false;
