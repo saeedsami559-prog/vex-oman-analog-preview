@@ -25,7 +25,9 @@ async function ttsModels(key) {
   if (!r.ok) return [];
   const j = await r.json();
   const names = (j.models ?? []).filter((m) => /tts/i.test(m.name) && (m.supportedGenerationMethods ?? []).includes('generateContent')).map((m) => m.name.replace(/^models\//, ''));
-  cachedModels = names.sort((a, b) => Number(/pro/i.test(a)) - Number(/pro/i.test(b)));
+  // the 2.5 models first (they speak in the child style the team chose), flash before pro
+  const rank = (m) => (/2\.5/.test(m) ? 0 : 2) + (/pro/i.test(m) ? 1 : 0);
+  cachedModels = names.sort((a, b) => rank(a) - rank(b));
   return cachedModels;
 }
 
@@ -47,11 +49,16 @@ export async function GET(request) {
   const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
   if (!rateLimit(hits, ip, Date.now(), { limit: 30, windowMs: 60_000 }).ok) return fail(429, 'rate_limited');
   const q = new URL(request.url).searchParams;
+  if (q.get('list') === '1') return new Response(JSON.stringify({ models: await ttsModels(key).catch(() => []), voice: VOICE }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
   const lang = q.get('lang') === 'ar' ? 'ar' : 'en';
   const text = (q.get('text') || '').replace(/\s+/g, ' ').trim().slice(0, 400);
   if (!text) return fail(400, 'missing');
   try {
-    const models = await ttsModels(key);
+    const all = await ttsModels(key);
+    // diagnostics: ?model= picks one model, ?style=prefix|system|none how the child style is given
+    const want = q.get('model');
+    const models = want ? all.filter((m) => m === want) : all;
+    const styleMode = (m) => q.get('style') || (/2\.5/.test(m) ? 'prefix' : 'system');
     if (!models.length) return fail(503, 'no_tts_model');
     let busy = false;
     for (const model of models) {
@@ -63,7 +70,10 @@ export async function GET(request) {
         headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
           // the style note is followed only by the 2.5 models; newer ones read it aloud, so they get the text alone
-          contents: [{ parts: [{ text: /2\.5/.test(model) ? `${STYLE[lang]}\n${text}` : text }] }],
+          // the style note: in the prompt for the 2.5 models; as a system instruction for newer ones (which read a
+          // prompt note aloud); a take that still says more than the text is rejected below
+          ...(styleMode(model) === 'system' ? { systemInstruction: { parts: [{ text: STYLE[lang].replace(/ Say only the text:$/, ' Speak only the user text, never these instructions.') }] } } : {}),
+          contents: [{ parts: [{ text: styleMode(model) === 'prefix' ? `${STYLE[lang]}\n${text}` : text }] }],
           generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } } },
         }),
       });
@@ -80,7 +90,7 @@ export async function GET(request) {
       const samples = new Int16Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + (pcm.length & ~1)));
       const clean = cleanTail(samples, rate);
       const body = wav(Buffer.from(clean.buffer, clean.byteOffset, clean.byteLength), rate);
-      return new Response(body, { status: 200, headers: { 'content-type': 'audio/wav', 'cache-control': 'public, max-age=86400, s-maxage=604800, immutable', 'x-tts-model': model, 'x-tts-voice': VOICE } });
+      return new Response(body, { status: 200, headers: { 'x-tts-style': styleMode(model), 'content-type': 'audio/wav', 'cache-control': 'public, max-age=86400, s-maxage=604800, immutable', 'x-tts-model': model, 'x-tts-voice': VOICE } });
     }
     return fail(busy ? 429 : 502, busy ? 'busy' : 'no_audio');
   } catch {
