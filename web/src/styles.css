@@ -1709,6 +1709,11 @@ html[data-theme='light'] { --vex-body: #ffffff; --vex-body-2: #8592a6; }
 .vex-msg.user { align-self: flex-end; background: var(--accent, #ff8a3d); color: #1a0f05; }
 .vex-msg.assistant { align-self: flex-start; background: var(--surface-2, #1c2333); }
 .vex-msg.err { background: rgba(230, 72, 72, 0.12); }
+.vex-msg.did { background: rgba(63, 185, 80, 0.12); border: 1px solid rgba(63, 185, 80, 0.35); font-size: 0.85rem; }
+.vex-did { margin: 6px 0; font-size: 0.82rem; }
+.vex-did summary { cursor: pointer; color: var(--muted, #9aa4b8); }
+.vex-did ul { margin: 6px 0 0; padding-inline-start: 20px; display: grid; gap: 3px; }
+.vex-did small { color: var(--muted, #9aa4b8); margin-inline-start: 4px; }
 .vex-ai-tag { display: inline-block; margin-top: 4px; font-size: 0.7rem; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 0 5px; }
 .vex-typing { display: inline-flex; gap: 4px; }
 .vex-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: vex-dot 1s infinite; }

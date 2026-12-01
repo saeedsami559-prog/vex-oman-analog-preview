@@ -40,12 +40,17 @@ export interface CellPlace {
 const URL_ = `${import.meta.env.BASE_URL}data/oman_places.json`;
 let cache: Promise<Places | null> | null = null;
 
+/** The places file, loaded once for the whole site. */
+export function loadPlaces(): Promise<Places | null> {
+  if (!cache) cache = fetch(URL_).then((r) => (r.ok ? (r.json() as Promise<Places>) : null)).catch(() => null);
+  return cache;
+}
+
 export function usePlaces(): Places | null {
   const [p, setP] = useState<Places | null>(null);
   useEffect(() => {
     let alive = true;
-    if (!cache) cache = fetch(URL_).then((r) => (r.ok ? (r.json() as Promise<Places>) : null)).catch(() => null);
-    cache.then((x) => alive && setP(x));
+    void loadPlaces().then((x) => alive && setP(x));
     return () => {
       alive = false;
     };

@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import type { Dataset, Lang } from '../types';
 import { DATA_SOURCES } from './sources';
 import type { ProgressEvent } from './missions';
+import type { VexAction } from './vexActions';
 
 export type Mood = 'happy' | 'excited' | 'worried' | 'thinking' | 'unsure';
 export const MOODS: Mood[] = ['happy', 'excited', 'worried', 'thinking', 'unsure'];
@@ -30,7 +31,9 @@ export type VexEvent =
   | { type: 'progress'; ev: ProgressEvent }
   | { type: 'say'; text: string; ms?: number }
   | { type: 'present'; lines: { text: string; target?: string }[] }
-  | { type: 'stopPresent' };
+  | { type: 'stopPresent' }
+  /** a page did something VEX was asked to do: VEX says so and keeps it in its list of recent actions */
+  | { type: 'did'; text: string };
 
 const bus = new EventTarget();
 let current: VexPage | null = null;
@@ -44,6 +47,29 @@ export function onVex(fn: (e: VexEvent) => void): () => void {
   return () => bus.removeEventListener('vex', h);
 }
 export const vexPage = () => current;
+
+// ---- commands VEX was asked to carry out on a page (lib/vexActions.ts). They wait in a queue, so a page that is
+// opened by the command itself still gets them once it has loaded.
+const queue: { action: VexAction; at: number }[] = [];
+export function sendCommands(actions: VexAction[]) {
+  const now = Date.now();
+  queue.push(...actions.map((action) => ({ action, at: now })));
+  bus.dispatchEvent(new Event('cmd'));
+}
+/** Take the waiting commands a page handles (older than a minute are dropped). */
+export function takeCommands(accept: (a: VexAction) => boolean): VexAction[] {
+  const now = Date.now();
+  const out: VexAction[] = [];
+  for (let i = 0; i < queue.length; i++) {
+    if (now - queue[i].at > 60_000) { queue.splice(i--, 1); continue; }
+    if (accept(queue[i].action)) { out.push(queue[i].action); queue.splice(i--, 1); }
+  }
+  return out;
+}
+export function onCommands(fn: () => void): () => void {
+  bus.addEventListener('cmd', fn);
+  return () => bus.removeEventListener('cmd', fn);
+}
 
 /** A page says what it shows; cleared when it unmounts. */
 export function useVexPage(page: VexPage | null) {

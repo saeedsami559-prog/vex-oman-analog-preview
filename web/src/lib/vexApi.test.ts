@@ -15,10 +15,13 @@ describe('rateLimit', () => {
 
 describe('parseReply', () => {
   it('validates mood and point_to', () => {
-    expect(parseReply({ answer: 'Hi', mood: 'happy', point_to: 'map' }, ['map'])).toEqual({ answer: 'Hi', mood: 'happy', point_to: 'map' });
-    expect(parseReply({ answer: 'Hi', mood: 'angry', point_to: 'evil' }, ['map'])).toEqual({ answer: 'Hi', mood: 'unsure', point_to: null });
-    expect(parseReply('Sure! {"answer":"Yes","mood":"worried"}', [])).toEqual({ answer: 'Yes', mood: 'worried', point_to: null });
+    expect(parseReply({ answer: 'Hi', mood: 'happy', point_to: 'map' }, ['map'])).toEqual({ answer: 'Hi', mood: 'happy', point_to: 'map', actions: [] });
+    expect(parseReply({ answer: 'Hi', mood: 'angry', point_to: 'evil' }, ['map'])).toEqual({ answer: 'Hi', mood: 'unsure', point_to: null, actions: [] });
+    expect(parseReply('Sure! {"answer":"Yes","mood":"worried"}', [])).toEqual({ answer: 'Yes', mood: 'worried', point_to: null, actions: [] });
     expect(parseReply('no json here')).toBeNull();
+    // actions: only known types and values; coordinates are never taken from the AI
+    expect(parseReply({ answer: 'OK', mood: 'happy', actions: [{ type: 'scout', place: 'Nizwa', lens: 'hazard', lat: 1 }, { type: 'drone', do: 'selfdestruct' }, { type: 'open', page: 'trust' }, { type: 'run', page: 'x' }] })!.actions)
+      .toEqual([{ type: 'scout', place: 'Nizwa', lens: 'hazard' }, { type: 'open', page: 'trust' }]);
     expect(parseReply({ answer: '  ', mood: 'happy' })).toBeNull();
   });
 });
@@ -63,7 +66,7 @@ describe('AI provider', () => {
     expect(b.system_instruction.parts[0].text).toContain('Reply with JSON only');
     expect(b.generationConfig.responseMimeType).toBe('application/json');
     const reply = { candidates: [{ content: { parts: [{ text: 'thinking…', thought: true }, { text: '{"answer":"Hi","mood":"happy"}' }] } }] };
-    expect(parseReply(geminiText(reply), [])).toEqual({ answer: 'Hi', mood: 'happy', point_to: null });
+    expect(parseReply(geminiText(reply), [])).toEqual({ answer: 'Hi', mood: 'happy', point_to: null, actions: [] });
     expect(geminiText({ candidates: [] })).toBe('');
   });
 });

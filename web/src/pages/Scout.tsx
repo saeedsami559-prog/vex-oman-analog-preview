@@ -21,7 +21,8 @@ import ContinueExploring from '../components/common/ContinueExploring';
 import LandCheck from '../components/land/LandCheck';
 import TowerSite from '../components/tower/TowerSite';
 import { sunAt } from '../lib/skyHour';
-import { emitVex, useVexPage } from '../lib/vexBus';
+import { emitVex, onCommands, takeCommands, useVexPage } from '../lib/vexBus';
+import type { DroneDo } from '../lib/vexActions';
 import RoverPlanner from '../components/scout/RoverPlanner';
 
 type Tab = 'explore' | 'land' | 'tower';
@@ -286,6 +287,51 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
     jumped.current = true;
     emitVex({ type: 'progress', ev: { type: 'moonjump' } });
   }, [tel]);
+  // VEX carries out what the visitor asked (lib/vexActions.ts): go to a place, switch the view, fly the drone
+  const droneQueue = useRef<DroneDo[]>([]);
+  const runDrone = useRef<(d: DroneDo) => void>(() => undefined);
+  const [droneTick, setDroneTick] = useState(0);
+  useEffect(() => {
+    if (!grid) return;
+    const run = () => {
+      for (const a of takeCommands((x) => x.type === 'scout' || x.type === 'drone')) {
+        if (a.type === 'drone') { if (a.do) droneQueue.current.push(a.do); continue; }
+        const done: string[] = [];
+        if (a.lat != null && a.lon != null) {
+          let c: ScoutCell | null = null, bd = Infinity;
+          for (const x of grid.cells) { const d = Math.max(Math.abs(x.lat - a.lat), Math.abs(x.lon - a.lon)); if (d < bd) { bd = d; c = x; } }
+          if (c) {
+            setSel(c);
+            window.setTimeout(() => viewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+            done.push(t(bd > 0.13 ? 'vxa.wentNear' : 'vxa.went', { place: a.name ?? a.place ?? `${a.lat.toFixed(3)}, ${a.lon.toFixed(3)}` }));
+          }
+        }
+        if (a.body) { setBody(a.body); done.push(t('vxa.body', { b: t(`pg.${a.body}`) })); }
+        if (a.lens) { setLens(a.lens); done.push(t('vxa.lens', { l: t(`scout.lens_${a.lens}`) })); }
+        if (a.color) { setColorBy(a.color); done.push(t(`vxa.color_${a.color}`)); }
+        if (!done.length) done.push(t('vxa.scout'));
+        emitVex({ type: 'did', text: done.join(t('vxa.and')) });
+      }
+      setDroneTick((n) => n + 1);
+    };
+    run();
+    return onCommands(run);
+  }, [grid, t]);
+  // drone orders wait until the square's terrain is loaded, then run one after another
+  useEffect(() => {
+    if (!hm || !sel || hm.id !== sel.id || !droneQueue.current.length) return;
+    let alive = true;
+    let id = 0;
+    const step = () => {
+      if (!alive || !drone.current) return;
+      const d = droneQueue.current.shift();
+      if (!d) return;
+      runDrone.current(d);
+      id = window.setTimeout(step, d === 'takeoff' ? 2600 : 1000);
+    };
+    id = window.setTimeout(step, 800);
+    return () => { alive = false; window.clearTimeout(id); };
+  }, [hm, sel, droneTick]);
   if (failed) return <div className="page"><p className="center-msg">{t('scout.noGrid')}</p></div>;
   if (!grid) return <div className="page"><p className="center-msg">{t('common.loading')}</p></div>;
 
@@ -350,6 +396,19 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
   };
 
   const placeOf = (lat: number, lon: number, land = false) => describePlace(places, lat, lon, t, loc, land);
+  runDrone.current = (d) => {
+    const dr = drone.current;
+    if (!dr) return;
+    if (d === 'takeoff') dr.takeOff();
+    else if (d === 'land') { dr.land(); setAuto(false); }
+    else if (d === 'home') dr.returnHome();
+    else if (d === 'scan') doScan();
+    else if (d === 'photo') dr.photo();
+    else if (d === 'mark') doMark();
+    else if (d === 'survey') { if (auto !== 'survey') setMode('survey'); }
+    else if (d === 'cine') setCine(true);
+    emitVex({ type: 'did', text: t(`vxa.d_${d}`) });
+  };
   const target = data.targets.find((x) => x.id === (tgt ?? sel?.mars_best));
   const marsTargets = data.targets.filter((x) => x.body === 'mars');
   const moonT = data.targets.find((x) => x.body === 'moon');

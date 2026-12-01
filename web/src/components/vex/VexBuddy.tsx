@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { useDataset } from '../../lib/data';
-import { asMood, emitVex, onVex, projectKnowledge, vexPage, type Mood } from '../../lib/vexBus';
+import { asMood, emitVex, onVex, projectKnowledge, sendCommands, vexPage, type Mood } from '../../lib/vexBus';
+import { actionRoute, asksWhatDone, cleanActions, gazetteer, parseCommand, resolveActions, type GazPlace, type VexAction } from '../../lib/vexActions';
+import { loadPlaces } from '../../lib/places';
 import { applyEvent, doneCount, loadMissions, MISSIONS, saveMissions, type MissionState, type ProgressEvent } from '../../lib/missions';
 import { buildNotices, type Notice } from '../../lib/notices';
 import { useEnvironment } from '../../lib/environment';
 import { loadLog } from '../../lib/missionLog';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { initPet, petDrop, petGoTo, petHome, petPickUp, petPoke, petStep, type PetMode, type PetState } from '../../lib/vexPet';
 import { nextChatter, pageKeyOf, pickLine } from '../../lib/vexTalk';
 import { lineMs } from '../../lib/narrate';
@@ -24,7 +26,7 @@ import { loadFeedback, rate, saveFeedback, type Reason, type Vote } from '../../
 
 type Ui = 'open' | 'min' | 'hidden';
 type Face = Mood | 'idle' | 'listening' | 'sleep' | 'dizzy';
-interface Msg { role: 'user' | 'assistant'; text: string; err?: boolean; cached?: boolean; provider?: string; builtin?: boolean; vote?: Vote; askWhy?: boolean }
+interface Msg { role: 'user' | 'assistant'; text: string; did?: boolean; err?: boolean; cached?: boolean; provider?: string; builtin?: boolean; vote?: Vote; askWhy?: boolean }
 
 const UI_KEY = 'vex-ui';
 const CACHE_KEY = 'vex-answers';
@@ -310,6 +312,36 @@ export default function VexBuddy() {
     window.setTimeout(() => el.classList.remove('vex-highlight'), ms);
   }, [reduced]);
 
+  // ---- VEX does what the visitor asks (lib/vexActions.ts): open pages, go to places, fly the drone
+  const navigate = useNavigate();
+  const [did, setDid] = useState<{ at: number; text: string }[]>([]);
+  const gazRef = useRef<Promise<GazPlace[]> | null>(null);
+  const getGaz = useCallback(() => {
+    if (!gazRef.current) gazRef.current = loadPlaces().then((p) => gazetteer(data.earth_sites, p?.towns ?? []));
+    return gazRef.current;
+  }, [data]);
+  const runActions = useCallback((acts: VexAction[]) => {
+    let to: string | null = null;
+    const onPage: VexAction[] = [];
+    const where = (a: VexAction) => a.name ?? a.place ?? (a.lat != null ? `${a.lat.toFixed(3)}, ${a.lon!.toFixed(3)}` : '');
+    for (const a of acts) {
+      if (a.type === 'scout' || a.type === 'drone') { onPage.push(a); continue; }
+      to = actionRoute(a);
+      const text = a.type === 'open' ? t('vxa.open', { page: a.page === 'tower' ? t('scout.tabs.tower') : t(`nav.${a.page}`) })
+        : a.type === 'land' ? t('vxa.land', { place: where(a) }) + (a.flood ? t('vxa.flood') : '') + (a.nasa ? t('vxa.nasa') : '')
+          : t('vxa.tower', { place: where(a) });
+      emitVex({ type: 'did', text });
+    }
+    if (onPage.length) {
+      sendCommands(onPage);
+      if (location.pathname !== '/scout' || searchParams.get('tab')) to = '/scout';
+      else to = null;
+    }
+    if (to) navigate(to);
+    // on a phone the chat covers the map: make room so the visitor sees VEX at work
+    if (window.innerWidth < 760) setChat(false);
+  }, [t, navigate, location.pathname, searchParams]);
+
   const ask = useCallback(async (question: string) => {
     const text = question.trim().slice(0, 500);
     if (!text || busy) return;
@@ -320,8 +352,23 @@ export default function VexBuddy() {
     setQ('');
     setBusy(true);
     setFace('thinking');
+    // "what did you do?" and plain commands are answered here, at once, without the AI
+    if (asksWhatDone(text)) {
+      setMsgs((m) => [...m, { role: 'assistant', text: did.length ? `${t('vxa.recentIntro')}\n${did.slice(-6).map((d) => `• ${d.text}`).join('\n')}` : t('vxa.nothingYet'), builtin: true }]);
+      setBusy(false);
+      actOut('happy');
+      return;
+    }
+    const local = parseCommand(text, await getGaz(), lang === 'ar');
+    if (local) {
+      setMsgs((m) => [...m, { role: 'assistant', text: t('vxa.onIt'), builtin: true }]);
+      setBusy(false);
+      actOut('excited');
+      runActions(local);
+      return;
+    }
     const cached = readCache()[cacheKey] ?? (savedAnswers[`${lang}|*|${text}`] as { answer: string; mood: Mood } | undefined);
-    const context = { project: projectKnowledge(data, lang), page: (page?.data ?? null) as Record<string, unknown> | null };
+    const context = { project: projectKnowledge(data, lang), page: (page?.data ?? null) as Record<string, unknown> | null, recent_actions: did.slice(-6).map((d) => d.text) };
     /** Answer on our own (no AI) when we can; returns false if the question is beyond the built-in answers. */
     const builtIn = (why: 'off' | 'down') => {
       const a = offlineAnswer(text, /[\u0600-\u06FF]/.test(text) ? 'ar' : /[A-Za-z]{2,}/.test(text) ? 'en' : lang, page?.page ?? 'site', context);
@@ -347,7 +394,7 @@ export default function VexBuddy() {
           context,
         }),
       });
-      const out = (await r.json().catch(() => ({}))) as { answer?: string; mood?: string; point_to?: string | null; error?: string; provider?: string };
+      const out = (await r.json().catch(() => ({}))) as { answer?: string; mood?: string; point_to?: string | null; error?: string; provider?: string; actions?: unknown };
       if (r.ok && out.answer) {
         const mood = asMood(out.mood) ?? 'thinking';
         setMsgs((m) => [...m, { role: 'assistant', text: out.answer!, provider: out.provider === 'gemini' ? 'Gemini' : out.provider === 'claude' ? 'Claude' : undefined }]);
@@ -356,6 +403,8 @@ export default function VexBuddy() {
         actOut(mood, mood === 'happy');
         if (out.point_to) pointAt(out.point_to);
         emitVex({ type: 'progress', ev: { type: 'answer' } });
+        const acts = resolveActions(cleanActions(out.actions), await getGaz(), lang === 'ar');
+        if (acts.length) runActions(acts);
       } else {
         if (out.error === 'not_configured') setEnabled(false);
         if (cached) throw Object.assign(new Error('fallback'), { useCache: true });
@@ -370,7 +419,7 @@ export default function VexBuddy() {
     } finally {
       setBusy(false);
     }
-  }, [busy, lang, msgs, data, t, actOut, pointAt]);
+  }, [busy, lang, msgs, data, t, actOut, pointAt, did, getGaz, runActions]);
 
   // missions: every page reports what the visitor did; VEX celebrates finished missions
   const mRef = useRef(missions);
@@ -472,6 +521,15 @@ export default function VexBuddy() {
     }
     show();
   }, []);
+  // what VEX did for the visitor: a line in the chat (or a bubble when the chat is closed), kept in a short list
+  const chatRef = useRef(chat);
+  chatRef.current = chat;
+  useEffect(() => onVex((e) => {
+    if (e.type !== 'did') return;
+    setDid((l) => [...l, { at: Date.now(), text: e.text }].slice(-10));
+    setMsgs((m) => [...m, { role: 'assistant', text: `✅ ${e.text}`, did: true, builtin: true }]);
+    if (!chatRef.current) say(`✅ ${e.text}`, 4200, false);
+  }), [say]);
   const line = useCallback((key: string) => {
     const l = pickLine(tl(key), recent.current, Math.random());
     if (l) recent.current = [...recent.current.slice(-6), l];
@@ -771,7 +829,7 @@ export default function VexBuddy() {
 
   if (ui === 'hidden') return null;
   const page = vexPage();
-  const chips = [...(page?.chips ?? []), ...GENERAL_CHIPS].filter((k, i, a) => a.indexOf(k) === i).slice(0, 4);
+  const chips = [...(page?.chips ?? []).slice(0, 2), 'vxa.chip', ...GENERAL_CHIPS].filter((k, i, a) => a.indexOf(k) === i).slice(0, 4);
   const shownFace: Face = busy ? 'thinking' : petOn && petMode === 'sleep' ? 'sleep' : petOn && petMode === 'dizzy' ? 'dizzy' : face !== 'idle' ? face : q && chat ? 'listening' : 'idle';
 
   if (ui === 'min') {
@@ -839,14 +897,15 @@ export default function VexBuddy() {
           )}
           {tab === 'ask' && <>
           <p className="vex-sub">{t('vex.lead')}</p>
+          <p className="vex-note vex-hint">{t('vxa.hint')}</p>
           {enabled === false && <p className="vex-off" role="status">{t('vex.off')}</p>}
           {voice && voiceRest && <p className="vex-off" role="status">😴 {t('vx.rest')}</p>}
           <div className="vex-log" ref={log} aria-live="polite">
             {!msgs.length && <p className="vex-hello">{t('vex.hello')}</p>}
             {msgs.map((m, i) => (
-              <div key={i} className={`vex-msg ${m.role}${m.err ? ' err' : ''}`} dir="auto">
+              <div key={i} className={`vex-msg ${m.role}${m.err ? ' err' : ''}${m.did ? ' did' : ''}`} dir="auto">
                 <p>{m.text}</p>
-                {m.role === 'assistant' && !m.err && i > 0 && (
+                {m.role === 'assistant' && !m.err && !m.did && i > 0 && (
                   <span className="vex-rate">
                     <button type="button" className={m.vote === 'up' ? 'on' : ''} aria-pressed={m.vote === 'up'} onClick={() => vote(i, 'up')} aria-label={t('fb.up')} title={t('fb.up')}>👍</button>
                     <button type="button" className={m.vote === 'down' ? 'on' : ''} aria-pressed={m.vote === 'down'} onClick={() => vote(i, 'down')} aria-label={t('fb.down')} title={t('fb.down')}>👎</button>
@@ -854,11 +913,17 @@ export default function VexBuddy() {
                     {m.vote && !m.askWhy && <small>{t('fb.thanks')}</small>}
                   </span>
                 )}
-                {m.role === 'assistant' && !m.err && <span className="vex-ai-tag">{m.builtin ? t('vex.builtinTag') : m.cached ? t('vex.aiCached') : m.provider ? t('vex.aiTagP', { p: m.provider }) : t('vex.aiTagAny')}</span>}
+                {m.role === 'assistant' && !m.err && !m.did && <span className="vex-ai-tag">{m.builtin ? t('vex.builtinTag') : m.cached ? t('vex.aiCached') : m.provider ? t('vex.aiTagP', { p: m.provider }) : t('vex.aiTagAny')}</span>}
               </div>
             ))}
             {busy && <div className="vex-msg assistant thinking"><span className="vex-typing"><i /><i /><i /></span></div>}
           </div>
+          {did.length > 0 && (
+            <details className="vex-did">
+              <summary>📋 {t('vxa.recent', { n: did.length })}</summary>
+              <ul>{did.slice().reverse().map((d) => <li key={d.at + d.text}>{d.text} <small>{new Date(d.at).toLocaleTimeString(lang === 'ar' ? 'ar-OM' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</small></li>)}</ul>
+            </details>
+          )}
           <div className="vex-chips">
             {chips.map((k) => <button key={k} type="button" className="chip" disabled={busy} onClick={() => void ask(t(k))}>{t(k)}</button>)}
           </div>
