@@ -614,7 +614,7 @@ export default function SpaceHero({ earthSites, marsTargets, moonAnalogs }: { ea
             <span className="pulse" aria-hidden="true" />
             {t('home.kickerShort')}
           </p>
-          <h1 id="hero-title">{t('home.heroTitle')}</h1>
+          <h1 id="hero-title" data-vex="hero">{t('home.heroTitle')}</h1>
           <p className="lead">{t('home.heroText')}</p>
           <div className="actions">
             <Link to="/explorer" className="btn primary">{t('home.ctaExplore')}</Link>

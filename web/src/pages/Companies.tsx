@@ -29,7 +29,7 @@ export default function Companies() {
         <p className="note small">{t('co.prototype')}</p>
       </header>
 
-      <section className="co-cases">
+      <section className="co-cases" data-vex="co-cases">
         {CASES.map((c) => (
           <article key={c.id} className="panel co-case">
             <p className="co-ic" aria-hidden="true">{c.icon}</p>

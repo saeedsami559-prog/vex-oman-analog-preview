@@ -118,7 +118,7 @@ export default function SiteDetail() {
         </div>
       )}
 
-      <header className="detail-head">
+      <header className="detail-head" data-vex="site-head">
         <div>
           <p className="kicker">
             <span className={`dot ${site.body}`} /> {t(`body.${site.body}`)}
@@ -276,7 +276,7 @@ export default function SiteDetail() {
       )}
 
       <div className="grid two">
-        <div className="panel">
+        <div className="panel" data-vex="site-matches">
           <h2>{isEarth ? t('site.matches') : t('site.omanRanked')}</h2>
           <div className="table-wrap flush"><table className="table">
             <tbody>

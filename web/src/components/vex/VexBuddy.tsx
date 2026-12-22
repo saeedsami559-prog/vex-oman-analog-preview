@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { useDataset } from '../../lib/data';
+import { tourRunning } from '../../lib/judgeTour';
 import { asMood, emitVex, onVex, projectKnowledge, sendCommands, vexPage, type Mood } from '../../lib/vexBus';
 import { actionRoute, asksWhatDone, cleanActions, gazetteer, parseCommand, resolveActions, type GazPlace, type VexAction } from '../../lib/vexActions';
 import { loadPlaces } from '../../lib/places';
@@ -508,7 +509,7 @@ export default function VexBuddy() {
   // while VEX speaks, the bubble's words follow the voice (see the typed effect below)
   const syncRef = useRef(false);
   const say = useCallback((text: string | null, ms = 5200, talk = true) => {
-    if (!text) return;
+    if (!text || tourRunning()) return; // the judges' tour has its own bubble and voice
     const show = () => {
       syncRef.current = false;
       setToast(text);
@@ -704,6 +705,7 @@ export default function VexBuddy() {
     else if (e.type === 'stopPresent') stopPresent();
     else if (e.type === 'present') {
       stopPresent();
+      if (tourRunning()) return; // the tour speaks for itself
       if (ui !== 'open') saveUi('open');
       setChat(false);
       present.current = { lines: e.lines, i: 0, timer: 0 };

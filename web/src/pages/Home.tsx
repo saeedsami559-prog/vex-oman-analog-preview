@@ -63,7 +63,7 @@ export default function Home() {
             <h2>{t('home.galleryTitle')}</h2>
             <p className="muted">{t('home.gallerySubtitle')}</p>
           </div>
-          <ul className="stats">
+          <ul className="stats" data-vex="stats">
             <li>
               <span className="stat-val">{num(data.earth_sites.length)}</span>
               <span className="stat-label">{t('home.statSites')}</span>
