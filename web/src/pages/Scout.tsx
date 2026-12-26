@@ -13,6 +13,8 @@ import { asPct, CRITERION_RULE, rv } from '../lib/rules';
 import RuleTag from '../components/common/RuleTag';
 import OpinionsCard from '../components/scout/OpinionsCard';
 import WhatIfCard from '../components/scout/WhatIfCard';
+import ReadinessStrip, { MONTH_COL } from '../components/scout/ReadinessStrip';
+import { readiness, useCellClimate } from '../lib/readiness';
 import { compareOpinions, differs } from '../lib/opinions';
 import { MAX_PHOTOS, pathKm, saveFlight, type FlightRecord, type Photo } from '../lib/missionLog';
 import DroneView, { GRAVITY, JUMP_V, COVER_RGB, type AutoMode, type DroneEvent, type DroneHandle, type Lens, type ScanResult, type Telemetry } from '../components/scout/DroneView';
@@ -100,7 +102,7 @@ const thumb = (lat: number, lon: number, z = 10) => {
 const compass = (h: number) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(h / 45) % 8];
 
 function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
-  const { t, loc, num } = useI18n();
+  const { t, loc, num, lang } = useI18n();
   const data = useDataset();
   const { grid, failed } = useScoutGrid();
   const places = usePlaces();
@@ -148,6 +150,15 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
   const counts = useMemo(() => preScreenCounts(verdicts.values()), [verdicts]);
   // cells where the terrain rank and the AI rank disagree (lib/opinions.ts, rule R-DIFF)
   const [differOnly, setDifferOnly] = useState(false);
+  // readiness calendar (lib/readiness.ts): a month colours the map; null = the normal colouring
+  const climate = useCellClimate();
+  const [calMonth, setCalMonth] = useState<number | null>(null);
+  const monthLevel = useMemo(() => {
+    const out = new Map<string, keyof typeof MONTH_COL>();
+    if (calMonth == null || !grid || !climate) return out;
+    for (const c of grid.cells) { const m = readiness(c, climate.cells[c.id]); if (m) out.set(c.id, m[calMonth].level); }
+    return out;
+  }, [calMonth, grid, climate]);
   const differSet = useMemo(() => {
     const out = new Set<string>();
     if (!grid?.ai) return out;
@@ -511,6 +522,15 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
             <input type="checkbox" checked={differOnly} onChange={(e) => setDifferOnly(e.target.checked)} /> {t('od.filter')} <span className="muted">({t('od.filterN', { n: num(differSet.size) })})</span>
           </label>
         )}
+        {climate && (
+          <label className="differ-pick small">
+            {t('rd.mapMonth')}{' '}
+            <select value={calMonth ?? ''} onChange={(e) => setCalMonth(e.target.value === '' ? null : Number(e.target.value))}>
+              <option value="">{t('rd.mapOff')}</option>
+              {Array.from({ length: 12 }, (_, m) => <option key={m} value={m}>{new Intl.DateTimeFormat(lang === 'ar' ? 'ar-OM' : 'en-GB', { month: 'long' }).format(new Date(2025, m, 15))}</option>)}
+            </select>
+          </label>
+        )}
       </div>
 
       {body === 'mars' && colorBy === 'rules' && (
@@ -541,11 +561,12 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
               const v = score(c);
               const p = c.ai?.[body]?.p ?? null;
               const vd = verdicts.get(c.id) ?? null;
-              const col = verdictOn ? (vd ? VERDICT_COL[vd] : VERDICT_COL.nogo) : aiOn ? aiHeat(p) : heat(v);
+              const ml = calMonth != null ? monthLevel.get(c.id) : undefined;
+              const col = calMonth != null ? (ml ? MONTH_COL[ml] : '#777') : verdictOn ? (vd ? VERDICT_COL[vd] : VERDICT_COL.nogo) : aiOn ? aiHeat(p) : heat(v);
               const h = grid.method.cell_deg / 2;
               return (
                 <Rectangle
-                  key={`${c.id}-${body}-${tgt ?? ''}-${colorBy}-${differOnly ? 'd' : ''}`}
+                  key={`${c.id}-${body}-${tgt ?? ''}-${colorBy}-${differOnly ? 'd' : ''}-${calMonth ?? ''}`}
                   bounds={[[c.lat - h, c.lon - h], [c.lat + h, c.lon + h]]}
                   pathOptions={{ color: sel?.id === c.id ? '#ffffff' : col, weight: sel?.id === c.id ? 2.5 : differOnly && differSet.has(c.id) ? 1.6 : 0.4, fillColor: col, fillOpacity: differOnly && !differSet.has(c.id) ? 0.05 : verdictOn && vd === 'nogo' ? 0.25 : 0.55 }}
                   eventHandlers={{ click: () => pick(c) }}
@@ -589,6 +610,13 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
               <span>{aiOn ? t('scout.aiHigh') : t('scout.high')}</span>
               <span className="muted small"> · ○ {t('scout.legendSites')}</span>
             </div>
+          )}
+          {calMonth != null && (
+            <p className="small rd-legend">
+              <b>{t('rd.legend', { m: new Intl.DateTimeFormat(lang === 'ar' ? 'ar-OM' : 'en-GB', { month: 'long' }).format(new Date(2025, calMonth, 15)) })}:</b>{' '}
+              {(['ok', 'caution', 'no'] as const).map((l) => <span key={l} className="rd-key"><i style={{ background: MONTH_COL[l] }} /> {t(`rd.l_${l}`)}</span>)}
+              <span className="muted"> · {t('rd.label')}</span>
+            </p>
           )}
           {verdictOn && <p className="muted small">{t('scout.preNote')}</p>}
         </div>
@@ -867,6 +895,7 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
                   <p className="small muted">{scan ? t('scout.ai.afterScan') : t('scout.ai.beforeScan')}</p>
                   <AiExplain grid={grid} cell={sel} body={body} ranks={ranks} total={ranked.length} verdict={scan?.decision.verdict ?? null} onGo={pick} layers={cellLayers?.cells[sel.id] ?? null} />
                   <OpinionsCard grid={grid} cell={sel} body={body} terrainRank={ranks.get(sel.id)} terrainTotal={ranked.length} verdict={verdicts.get(sel.id) ?? null} />
+                  <ReadinessStrip cell={sel} clim={climate?.cells[sel.id]} month={calMonth} onMonth={setCalMonth} />
                 </div>
               )}
               </div>

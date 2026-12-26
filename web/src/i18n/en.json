@@ -2469,5 +2469,25 @@
     "needed": "To reach {next}, all of these must change, and nothing less is enough: {list}.",
     "blocked": "At least one of them is a property of the place, so the way to {next} is another cell, not this one.",
     "checked": "Each statement is checked with the same rules that made the decision."
+  },
+  "rd": {
+    "title": "Readiness calendar",
+    "label": "Typical climate, 2001–2025, not a forecast. NASA POWER at the cell centre; its grid (0.5° × 0.625°) is coarser than the cells.",
+    "none": "No monthly climate for this cell.",
+    "l_ok": "suitable",
+    "l_caution": "caution",
+    "l_no": "not suitable",
+    "r_heat_no": "typical afternoon about {v} °C (too hot)",
+    "r_heat_caution": "typical afternoon about {v} °C (hot)",
+    "r_wind_no": "mean wind {v} m/s (too windy for a drone)",
+    "r_wind_caution": "mean wind {v} m/s (windy for a drone)",
+    "r_rain_caution": "about {v} mm of rain in a typical month (wadis can flood)",
+    "allOk": "typical afternoon about {heat} °C, mean wind {wind} m/s",
+    "best": "Coolest months here (the \"best months\" in the flight log): {months}.",
+    "asText": "Every month as text",
+    "honest": "Heat uses the monthly mean plus half the daily range: real afternoons are often hotter. This calendar does not change the GO / NO-GO verdict and is never a safety clearance. Rules R-CAL-HEAT, R-CAL-WIND, R-CAL-RAIN (team assumptions).",
+    "mapMonth": "Colour the map by month",
+    "mapOff": "— off —",
+    "legend": "Readiness in {m}"
   }
 }

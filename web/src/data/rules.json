@@ -119,6 +119,44 @@
         "ar": "يختلف الرأيان عندما يضع أحدهما المربع ضمن أعلى 15% من مربعات عُمان ويضعه الآخر خارج أعلى 50%. إذا كان كلاهما ضمن أعلى 15%، أو كلاهما خارج أعلى 50%، فهما متفقان."
       },
       "basis": "team_assumption"
+    },
+    {
+      "id": "R-CAL-HEAT",
+      "values": {
+        "caution": 32,
+        "unsuitable": 38
+      },
+      "unit": "°C, typical afternoon air temperature = monthly mean T2M + half the mean daily range (NASA POWER)",
+      "meaning": {
+        "en": "Readiness calendar, heat: a typical afternoon of 32 °C or more is a caution month, 38 °C or more is not suitable for field work. A monthly mean is not the daytime peak: real afternoons are often hotter, so this is never a safety clearance.",
+        "ar": "تقويم الجاهزية، الحرارة: إذا كان العصر المعتاد 32° م أو أكثر فالشهر للحذر، و38° م أو أكثر غير مناسب للعمل الميداني. المتوسط الشهري ليس ذروة النهار: الأيام الفعلية غالباً أحرّ، فهذا ليس إذن سلامة أبداً."
+      },
+      "basis": "team_assumption"
+    },
+    {
+      "id": "R-CAL-WIND",
+      "values": {
+        "caution": 6,
+        "unsuitable": 9
+      },
+      "unit": "m/s, monthly mean wind at 10 m (NASA POWER)",
+      "meaning": {
+        "en": "Readiness calendar, wind: a monthly mean wind of 6 m/s or more is a caution month for drone flights, 9 m/s or more is not suitable. Gusts are not in this average.",
+        "ar": "تقويم الجاهزية، الرياح: متوسط شهري 6 م/ث أو أكثر شهر حذر لطيران الدرون، و9 م/ث أو أكثر غير مناسب. الهبّات ليست ضمن هذا المتوسط."
+      },
+      "basis": "team_assumption"
+    },
+    {
+      "id": "R-CAL-RAIN",
+      "values": {
+        "caution": 15
+      },
+      "unit": "mm per month, typical rain (NASA POWER PRECTOTCORR)",
+      "meaning": {
+        "en": "Readiness calendar, rain: 15 mm or more in a typical month is a caution month (wadis can flood after rain). Rain here comes in rare storms, so a dry average does not rule a flood out.",
+        "ar": "تقويم الجاهزية، المطر: 15 مم أو أكثر في الشهر المعتاد شهر حذر (قد تجري الأودية بعد المطر). المطر هنا يأتي في عواصف نادرة، فالمتوسط الجاف لا يستبعد السيل."
+      },
+      "basis": "team_assumption"
     }
   ]
 }
