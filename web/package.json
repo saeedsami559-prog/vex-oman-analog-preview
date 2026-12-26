@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:data": "cd ../analysis && PYTHONPATH=src python -m analog.manifest --check"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

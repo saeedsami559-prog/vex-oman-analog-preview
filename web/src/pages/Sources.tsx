@@ -8,6 +8,7 @@ import { DATA_SOURCES } from '../lib/sources';
 import { ENV_URL } from '../lib/environment';
 import ContinueExploring from '../components/common/ContinueExploring';
 import PageToc from '../components/common/PageToc';
+import VerifyData from '../components/common/VerifyData';
 
 /** Data behind VEX Scout's drone, Check my land and Tower siting (not used in the similarity scores). */
 const SCOUT_DATA = [
@@ -88,6 +89,8 @@ export default function Sources() {
           <GeoButton />
         </div>
       </section>
+
+      <VerifyData />
 
       <section className="panel context-source">
         <h2>

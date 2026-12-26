@@ -2401,3 +2401,7 @@ html[data-theme='light'] .jt-btns button:hover:not(:disabled) { background: #eef
 .path-card a:hover, .path-card a:focus-visible { color: var(--accent); }
 .dir-all > summary { display: inline-flex; cursor: pointer; margin-bottom: 14px; list-style: none; }
 .dir-all > summary::-webkit-details-marker { display: none; }
+
+/* Sources: verify data fingerprints (lib/fingerprint.ts) */
+.fp-box .fp-grid { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
+.fp-box .fp-ok { color: #3fb67a; }

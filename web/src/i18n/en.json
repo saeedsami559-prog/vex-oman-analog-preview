@@ -2662,5 +2662,19 @@
     "school2": "The game: Earth, Mars or the Moon?",
     "school3": "When the space station crosses your sky tonight.",
     "allPages": "All pages ({n})"
+  },
+  "fp": {
+    "title": "Verify the data in my browser",
+    "lead": "Your browser downloads each data file the site uses and computes its SHA-256 fingerprint with Web Crypto, then compares it with the published list (data-manifest.json: path, size, fingerprint, source, script, date).",
+    "grid": "Also the grid atlases (about 53 MB more)",
+    "button": "Verify in my browser",
+    "busy": "Checking {i} of {n}…",
+    "ok": "All {n} files match their fingerprints.",
+    "bad": "{n} of {all} files do not match:",
+    "s_mismatch": "fingerprint differs",
+    "s_missing": "could not be downloaded",
+    "err": "The list of fingerprints could not be loaded.",
+    "honest": "A matching fingerprint proves the file is unchanged, byte for byte, since the list was made. It does not prove the data are correct: for that, see the sources and methods on this page.",
+    "how": "Rebuild or check the list yourself: cd analysis && PYTHONPATH=src python -m analog.manifest --check"
   }
 }

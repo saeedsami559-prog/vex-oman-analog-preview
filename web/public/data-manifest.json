@@ -1,0 +1,478 @@
+{
+ "algorithm": "SHA-256",
+ "note": "A matching SHA-256 proves a file is byte-for-byte the one listed here. It does not prove the data are correct: for that, see the sources and methods.",
+ "files": [
+  {
+   "path": "data/ai_eval.json",
+   "bytes": 8486,
+   "sha256": "1c9d12beff68b045a5e4270c8eaedd7ed9261454e19915aaf94dabb76921d41e",
+   "source": "derived from oman_grid.json and NASA POWER (honest leave-one-out test)",
+   "made_by": "python -m analog.ai_eval",
+   "date": "not recorded"
+  },
+  {
+   "path": "data/buildings.json",
+   "bytes": 23616,
+   "sha256": "a07571e543b4d851d4098fa221717b0b801336b580615a1780905ba0c767db43",
+   "source": "Overture Maps buildings (ODbL 1.0): OpenStreetMap, Microsoft, Google, Esri",
+   "made_by": "python -m analog.grid_buildings; python -m analog.grid_heights",
+   "date": "not recorded"
+  },
+  {
+   "path": "data/cell_climate.json",
+   "bytes": 87367,
+   "sha256": "69cf006223c92bbca8471d1c973bb9b8e2e19e905c884531f86f1a3eb20d1f4c",
+   "source": "NASA POWER Climatology API, 2001-2025",
+   "made_by": "python -m analog.grid_climate",
+   "date": "not recorded"
+  },
+  {
+   "path": "data/cell_layers.json",
+   "bytes": 138930,
+   "sha256": "99d9efe676c3d4590adb59d83a3b46ac586af0e6c94bb861fcde5a912cb5fd78",
+   "source": "ESA WorldCover 2021, JRC Global Surface Water v1.4, NASADEM, NASA MODIS MOD11A2 (listed inside the file)",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "data/environment.json",
+   "bytes": 60574,
+   "sha256": "386acfc88cd77939325b10156de1500fbfdca3cf7af546ef295f02c883e3b622",
+   "source": "NASA POWER Climatology API",
+   "made_by": "python -m analog.environment",
+   "date": "not recorded"
+  },
+  {
+   "path": "data/land_model.json",
+   "bytes": 8489,
+   "sha256": "2403dc500fd1da136e688231504cc6d780bc3ad0e25fcaebd9a716c7324ef743",
+   "source": "land-check model fitted on the grid layers",
+   "made_by": "python -m analog.land_model",
+   "date": "not recorded"
+  },
+  {
+   "path": "data/oman_grid.json",
+   "bytes": 555774,
+   "sha256": "fce0f495f95ffbc5000ce7e6815c44ba034ad7d390423293ecaa536936bc1831",
+   "source": "NASADEM_HGT v001, ESA WorldCover 2021, NASA POWER, Natural Earth (listed inside the file)",
+   "made_by": "python -m analog.grid; python -m analog.scout_ai",
+   "date": "2026-11-08T07:23:46+00:00"
+  },
+  {
+   "path": "data/oman_places.json",
+   "bytes": 291171,
+   "sha256": "efc158cf8ac88978a4d7a287d67fcb191bf65f2d8ca0291f664922ae4e495285",
+   "source": "Natural Earth (public domain), GeoNames (CC BY 4.0)",
+   "made_by": "python -m analog.places",
+   "date": "not recorded"
+  },
+  {
+   "path": "data/roads.json",
+   "bytes": 514,
+   "sha256": "9df7154d62eb1b890f7261e619ca02b49d2db7b51a2aa422cef433b3a7919de9",
+   "source": "OpenStreetMap contributors (ODbL 1.0), Geofabrik GCC extract",
+   "made_by": "python -m analog.grid_roads",
+   "date": "2026-11-29"
+  },
+  {
+   "path": "data/sites.json",
+   "bytes": 564892,
+   "sha256": "4006a890d083ba0955de169a3b9e78153cee071df71e90fd5c1515202078a828",
+   "source": "NASA and partner datasets per site (see the Sources page)",
+   "made_by": "python -m analog.compute; python -m analog.export",
+   "date": "2026-11-07T10:28:39+00:00"
+  },
+  {
+   "path": "data/vex-saved-answers.json",
+   "bytes": 3021,
+   "sha256": "88f163e114b4c403c52488c513671a11492cc2bcd9aab2f8241a3c41c91bddbd",
+   "source": "answers of the live assistant, reviewed by hand",
+   "made_by": "not recorded",
+   "date": "2026-11-30T19:15:01.952Z"
+  },
+  {
+   "path": "grid/atlas_00.png",
+   "bytes": 2026090,
+   "sha256": "d3976e940a57fa37a24aad255292f446a0bb93e7ca89387e1f4d9a14b88700b3",
+   "source": "NASADEM_HGT v001 (terrain heightmaps)",
+   "made_by": "python -m analog.grid",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/atlas_01.png",
+   "bytes": 1932398,
+   "sha256": "ec7f2af8880992148ad6fa1dd2dd9ed72566b19d5cb3e1028cce8ea2f94aafec",
+   "source": "NASADEM_HGT v001 (terrain heightmaps)",
+   "made_by": "python -m analog.grid",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/atlas_02.png",
+   "bytes": 1917068,
+   "sha256": "0a59aa17f0c0443de27862b1460943d73ff8e599cc36882a830dd42e352bf3e5",
+   "source": "NASADEM_HGT v001 (terrain heightmaps)",
+   "made_by": "python -m analog.grid",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/atlas_03.png",
+   "bytes": 1880113,
+   "sha256": "d137d9dd22ba7161857fb043fa8bef81d53c05b9d144f398d515ac47bbe1aec6",
+   "source": "NASADEM_HGT v001 (terrain heightmaps)",
+   "made_by": "python -m analog.grid",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/atlas_04.png",
+   "bytes": 1900836,
+   "sha256": "143de7a71bc0533382bec7065993ad00564484b174b757e4b16c30c5bcb542cf",
+   "source": "NASADEM_HGT v001 (terrain heightmaps)",
+   "made_by": "python -m analog.grid",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/atlas_05.png",
+   "bytes": 2053389,
+   "sha256": "2695a44eeb5181bff5696d48ee2e6770a1e13af8fdd752284769bf4f189e8ff5",
+   "source": "NASADEM_HGT v001 (terrain heightmaps)",
+   "made_by": "python -m analog.grid",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/atlas_06.png",
+   "bytes": 2118835,
+   "sha256": "7d1448572ef3f3d39e908f1ef3983c1356f7e24605f11f1ce8d5347416594388",
+   "source": "NASADEM_HGT v001 (terrain heightmaps)",
+   "made_by": "python -m analog.grid",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/atlas_07.png",
+   "bytes": 31050,
+   "sha256": "297a9f0a77553bbdfec5f723ba19d38ad649437d33adb79e2b5a1d73144e8a00",
+   "source": "NASADEM_HGT v001 (terrain heightmaps)",
+   "made_by": "python -m analog.grid",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/bld_00.bin",
+   "bytes": 1107400,
+   "sha256": "73e1e9411d82e35836cdeeb0fbea86a76e2a4cc748b87107e1eb6bca0982d10b",
+   "source": "Overture Maps buildings (ODbL 1.0)",
+   "made_by": "python -m analog.grid_buildings",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/bld_01.bin",
+   "bytes": 122960,
+   "sha256": "60d613f01ada1d4d94a4e0e0b73a579907fde5a37e9def8a9d3689d616c1c0f1",
+   "source": "Overture Maps buildings (ODbL 1.0)",
+   "made_by": "python -m analog.grid_buildings",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/bld_02.bin",
+   "bytes": 207580,
+   "sha256": "ac4c1e6190e248b696503e4bd6400f79858dbfe21eb2e8b103c974573fce1f1a",
+   "source": "Overture Maps buildings (ODbL 1.0)",
+   "made_by": "python -m analog.grid_buildings",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/bld_03.bin",
+   "bytes": 172560,
+   "sha256": "0bd223127611b701c3794bd49bcbbd7b1fab21f6f2150c2701d2990b53ff559a",
+   "source": "Overture Maps buildings (ODbL 1.0)",
+   "made_by": "python -m analog.grid_buildings",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/bld_04.bin",
+   "bytes": 208260,
+   "sha256": "311782fc82564ca1169cf592f284c99ad6aaaa68b6cecf47374dc265a3b4d472",
+   "source": "Overture Maps buildings (ODbL 1.0)",
+   "made_by": "python -m analog.grid_buildings",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/bld_05.bin",
+   "bytes": 639540,
+   "sha256": "acf29539c3f938ea966d160ace6df03a615e4ae3669f92f1a300a7f1331141a4",
+   "source": "Overture Maps buildings (ODbL 1.0)",
+   "made_by": "python -m analog.grid_buildings",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/bld_06.bin",
+   "bytes": 3661220,
+   "sha256": "cd8b963a2d67a6bddfee4c05550dc33fcaaa1b114797f11f7ff6e3d35b83b9ce",
+   "source": "Overture Maps buildings (ODbL 1.0)",
+   "made_by": "python -m analog.grid_buildings",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/bld_07.bin",
+   "bytes": 35010,
+   "sha256": "be588f4edf6e6981982d89631c71755cba40f81e9e1d2f89d32498676d9a0c78",
+   "source": "Overture Maps buildings (ODbL 1.0)",
+   "made_by": "python -m analog.grid_buildings",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/hd_00.png",
+   "bytes": 2881122,
+   "sha256": "e9062669a8c305556f192a559ac564ed649f6b1bb10e4aa241a3ccf47bcaebf2",
+   "source": "NASADEM_HGT v001 (high-detail terrain)",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/hd_01.png",
+   "bytes": 2357968,
+   "sha256": "870a7c9dfbfd42cab59cfd1dd6fcae9a54f36366ce94328c7031be569e6a6eb4",
+   "source": "NASADEM_HGT v001 (high-detail terrain)",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/hd_02.png",
+   "bytes": 2184401,
+   "sha256": "510e04b157d7d0424753d41461ff9db21f7f84c82adfb8d5a7903f682e6aa58c",
+   "source": "NASADEM_HGT v001 (high-detail terrain)",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/hd_03.png",
+   "bytes": 2328204,
+   "sha256": "4080187e2a4dc8c218ad6a214760c9d1402104a984e8296ca65ba605360cf660",
+   "source": "NASADEM_HGT v001 (high-detail terrain)",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/hd_04.png",
+   "bytes": 2325657,
+   "sha256": "4fe11bf22612de1e72b4dded587e5bcbf8232d18ac570fcfa3704e0996a0c969",
+   "source": "NASADEM_HGT v001 (high-detail terrain)",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/hd_05.png",
+   "bytes": 2994303,
+   "sha256": "dfc9e3662ec0185ce2e2960d82891e787df77c4c712abcd0fcd74083688a76ea",
+   "source": "NASADEM_HGT v001 (high-detail terrain)",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/hd_06.png",
+   "bytes": 3686697,
+   "sha256": "d910d7f915b0ead624a723edb7370ff9ddb4a215794e77f43b96c7752e4084ff",
+   "source": "NASADEM_HGT v001 (high-detail terrain)",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/hd_07.png",
+   "bytes": 72780,
+   "sha256": "769d94698102f4c736f09ade5625583b78e5043dc4d842b3800fad8c8c5bc624",
+   "source": "NASADEM_HGT v001 (high-detail terrain)",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/land_00.png",
+   "bytes": 1722459,
+   "sha256": "e6c8822b823c7d27ab6bdce6e23112f8be5de6cac33c9b75e86e09072d50241b",
+   "source": "land-check model score and drainage per pixel, from the grid layers",
+   "made_by": "python -m analog.land_model",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/land_01.png",
+   "bytes": 1713308,
+   "sha256": "3bf0af00be417ee0b55556f117888f71fb21279e34bcaf2489c2a442dc211e59",
+   "source": "land-check model score and drainage per pixel, from the grid layers",
+   "made_by": "python -m analog.land_model",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/land_02.png",
+   "bytes": 1767567,
+   "sha256": "edcca702335f4f356e4be9d113d737c083fa1346c19c8b3e0f4400598d7f0067",
+   "source": "land-check model score and drainage per pixel, from the grid layers",
+   "made_by": "python -m analog.land_model",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/land_03.png",
+   "bytes": 1739087,
+   "sha256": "9660b96a693a203a9aa0b4ae4b0692197a8cdd3dcade3a48eeea727733cf2dc2",
+   "source": "land-check model score and drainage per pixel, from the grid layers",
+   "made_by": "python -m analog.land_model",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/land_04.png",
+   "bytes": 1779323,
+   "sha256": "0b24884fdba146d620d9e893bbc3033480cc48b9916a1f494ad6e7b28454dacf",
+   "source": "land-check model score and drainage per pixel, from the grid layers",
+   "made_by": "python -m analog.land_model",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/land_05.png",
+   "bytes": 1768250,
+   "sha256": "52c93013b06f0ec3710dc80839bd53b93c47c250d1d9dc1280e83c57a8c6c9fd",
+   "source": "land-check model score and drainage per pixel, from the grid layers",
+   "made_by": "python -m analog.land_model",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/land_06.png",
+   "bytes": 1614217,
+   "sha256": "14bc6e0c61bc472146021c9f8f979a46c94bdfff347e2961832470f007a31d48",
+   "source": "land-check model score and drainage per pixel, from the grid layers",
+   "made_by": "python -m analog.land_model",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/land_07.png",
+   "bytes": 23549,
+   "sha256": "7b64ed1cce57d22b936b4a9a80300666e048cac357c7b75c747e92dff0b6ddf4",
+   "source": "land-check model score and drainage per pixel, from the grid layers",
+   "made_by": "python -m analog.land_model",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/layers_00.png",
+   "bytes": 48273,
+   "sha256": "779d4d111e4d1637ba62df70f1b63b1fb419fe52bd6bda51e1dfcb606531ffcf",
+   "source": "ESA WorldCover 2021, JRC Global Surface Water v1.4, NASA MODIS MOD11A2",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/layers_01.png",
+   "bytes": 17111,
+   "sha256": "97c8e86957bea338375dc22d3614d62ea4e4bf14f114eb30c16035f9084fceb3",
+   "source": "ESA WorldCover 2021, JRC Global Surface Water v1.4, NASA MODIS MOD11A2",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/layers_02.png",
+   "bytes": 9937,
+   "sha256": "30994025b157068e470940b8caa0f566c2aa83960068067225dfc70843a95d82",
+   "source": "ESA WorldCover 2021, JRC Global Surface Water v1.4, NASA MODIS MOD11A2",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/layers_03.png",
+   "bytes": 44587,
+   "sha256": "3d74c0ddcac8210afdd43fedaf5142b6656afdb954b8f3789cd5b636326501da",
+   "source": "ESA WorldCover 2021, JRC Global Surface Water v1.4, NASA MODIS MOD11A2",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/layers_04.png",
+   "bytes": 16275,
+   "sha256": "f4418ceedc97d532ce19c4ea677d38740d33a44585af178858ab06141b8a796f",
+   "source": "ESA WorldCover 2021, JRC Global Surface Water v1.4, NASA MODIS MOD11A2",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/layers_05.png",
+   "bytes": 41369,
+   "sha256": "9a06118320c1bd724b5333f4338afbdc9429a22e41b6f58dd2cfdbb28f9a7944",
+   "source": "ESA WorldCover 2021, JRC Global Surface Water v1.4, NASA MODIS MOD11A2",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/layers_06.png",
+   "bytes": 126131,
+   "sha256": "65be4ba7107b2db80e570439f4a8f27fb4bb6a3f1a4dadfa3cc858bec757afa3",
+   "source": "ESA WorldCover 2021, JRC Global Surface Water v1.4, NASA MODIS MOD11A2",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/layers_07.png",
+   "bytes": 10614,
+   "sha256": "1b34b206659553cb1f3bbf4b9f7f1c82c92c0763d0f8fa20ab547c9575f30f16",
+   "source": "ESA WorldCover 2021, JRC Global Surface Water v1.4, NASA MODIS MOD11A2",
+   "made_by": "python -m analog.grid_layers",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/roads_00.png",
+   "bytes": 523108,
+   "sha256": "098fbe3556c00539b2a7175b9e597ea6aead9ebb02636859e6837e61d48e90b1",
+   "source": "OpenStreetMap contributors (ODbL 1.0)",
+   "made_by": "python -m analog.grid_roads",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/roads_01.png",
+   "bytes": 445032,
+   "sha256": "2ca71c8281fd83af9f8706ace839efb022cdf1b0d00d2c299ce66b8f798e60e0",
+   "source": "OpenStreetMap contributors (ODbL 1.0)",
+   "made_by": "python -m analog.grid_roads",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/roads_02.png",
+   "bytes": 470254,
+   "sha256": "0e0f094e826f706f144aec2c07ac1aa923a5d96ed601f3f4025a8bf3743fbf1b",
+   "source": "OpenStreetMap contributors (ODbL 1.0)",
+   "made_by": "python -m analog.grid_roads",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/roads_03.png",
+   "bytes": 447237,
+   "sha256": "aa1bc41310f65991dcad087db3f332b1b88c61eabeb74bdb6c6fcb3ca1a797c7",
+   "source": "OpenStreetMap contributors (ODbL 1.0)",
+   "made_by": "python -m analog.grid_roads",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/roads_04.png",
+   "bytes": 457211,
+   "sha256": "32df1db07eab8c7878f590e6f29166dbc0bb3623546996e9c35ab01371ec9163",
+   "source": "OpenStreetMap contributors (ODbL 1.0)",
+   "made_by": "python -m analog.grid_roads",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/roads_05.png",
+   "bytes": 523762,
+   "sha256": "352952b325a3a8ef6138e36d958cdb33d493218add789e655c957faa8ba9c091",
+   "source": "OpenStreetMap contributors (ODbL 1.0)",
+   "made_by": "python -m analog.grid_roads",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/roads_06.png",
+   "bytes": 535742,
+   "sha256": "752a927c0282aee118a637f0f36720274f07dc060c98d366a4391c41b1216d23",
+   "source": "OpenStreetMap contributors (ODbL 1.0)",
+   "made_by": "python -m analog.grid_roads",
+   "date": "not recorded"
+  },
+  {
+   "path": "grid/roads_07.png",
+   "bytes": 14416,
+   "sha256": "e2e17a781a3916222a90c3d482efbb0279f2b3d47b3c3052d12b3a3b37c2a8b0",
+   "source": "OpenStreetMap contributors (ODbL 1.0)",
+   "made_by": "python -m analog.grid_roads",
+   "date": "not recorded"
+  }
+ ]
+}
