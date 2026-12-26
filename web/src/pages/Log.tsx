@@ -121,6 +121,7 @@ function FlightReport({ f, cell, date }: { f: FlightRecord; cell: ScoutCell | nu
         </div>
         <div className="report-actions no-print">
           <button type="button" className="btn small primary" onClick={() => window.print()}>{t('log.print')}</button>
+          <Link to={`/field?cell=${f.cellId}`} className="btn small">🥾 {t('fd.link')}</Link>
           <button type="button" className="btn small ghost" onClick={() => download(`vex-scout-${f.cellId}.kml`, toKml(`VEX Scout ${f.cellId}`, f.path, f.markers), 'application/vnd.google-earth.kml+xml')} disabled={f.path.length < 2}>{t('scout.export')}</button>
           <button type="button" className="btn small ghost" onClick={() => { if (window.confirm(t('log.deleteConfirm'))) deleteFlight(f.id); }}>{t('log.delete')}</button>
         </div>

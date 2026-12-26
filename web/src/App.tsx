@@ -24,6 +24,7 @@ const Scout = lazy(() => import('./pages/Scout'));
 const Log = lazy(() => import('./pages/Log'));
 const Sources = lazy(() => import('./pages/Sources'));
 const Companies = lazy(() => import('./pages/Companies'));
+const Field = lazy(() => import('./pages/Field'));
 
 function Lazy({ children }: { children: ReactNode }) {
   const { t } = useI18n();
@@ -75,6 +76,7 @@ export default function App() {
           <Route path="atlas" element={<Lazy><Atlas /></Lazy>} />
           <Route path="scout" element={<Lazy><Scout /></Lazy>} />
           <Route path="log" element={<Lazy><Log /></Lazy>} />
+          <Route path="field" element={<Lazy><Field /></Lazy>} />
           <Route path="companies" element={<Lazy><Companies /></Lazy>} />
           <Route path="play" element={<Lazy><Play /></Lazy>} />
           <Route path="live" element={<Lazy><Live /></Lazy>} />

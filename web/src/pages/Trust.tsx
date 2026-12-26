@@ -7,6 +7,7 @@ import { loadLandModel, type LandModel } from '../lib/land';
 import { horizonKm } from '../lib/viewshed';
 import { useVexPage } from '../lib/vexBus';
 import AiEvalTable from '../components/trust/AiEvalTable';
+import FieldChecks from '../components/trust/FieldChecks';
 
 /**
  * "Can we trust the results?": every check the project ran on itself, read live from the same files the pages
@@ -95,6 +96,8 @@ export default function Trust() {
           <li><b>{t('tr.c_weights')}</b> {t('tr.c_weightsD')} <Link to="/methodology">{t('tr.toMethod')}</Link></li>
         </ul>
       </section>
+
+      <FieldChecks />
 
       <section className="panel" data-vex="limits">
         <h2>⚠️ {t('tr.limitsTitle')}</h2>

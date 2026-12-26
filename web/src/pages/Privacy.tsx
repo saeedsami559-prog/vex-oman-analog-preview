@@ -1,7 +1,7 @@
 import { useI18n } from '../i18n';
 
 /** What the site keeps (in the visitor's own browser) and what it sends where; and how AI is used. */
-const ROWS = ['crew', 'missions', 'land', 'obs', 'fb', 'voice', 'ask', 'tts', 'maps', 'nasa'] as const;
+const ROWS = ['crew', 'missions', 'land', 'field', 'obs', 'fb', 'voice', 'ask', 'tts', 'maps', 'nasa'] as const;
 
 export default function Privacy() {
   const { t } = useI18n();
@@ -9,6 +9,8 @@ export default function Privacy() {
     try {
       for (const k of Object.keys(localStorage)) if (k.startsWith('vex-')) localStorage.removeItem(k);
       sessionStorage.clear();
+      // field check records (IndexedDB); the button says 'everything', so they go too
+      if (typeof indexedDB !== 'undefined') indexedDB.deleteDatabase('vex-field');
     } catch { /* ignore */ }
     window.location.reload();
   };

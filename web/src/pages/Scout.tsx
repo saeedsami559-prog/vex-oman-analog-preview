@@ -868,6 +868,7 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
                 {!scan && <div className="decision empty"><p className="verdict">{t('scout.decisionTitle')}</p><p className="small muted">{t('scout.decisionHint')}</p></div>}
                 {scan && <WhatIfCard before={false} input={{ cell: sel, rank: ranks.get(sel.id), total: ranked.length, safe: scan.result.safe, water: scan.result.water }} />}
                 {!scan && sel.safe_pct != null && <WhatIfCard before input={{ cell: sel, rank: ranks.get(sel.id), total: ranked.length, safe: sel.safe_pct / 100, water: cellLayers?.cells[sel.id]?.water_seasonal_pct == null ? null : cellLayers.cells[sel.id].water_seasonal_pct! / 100 }} />}
+                <Link to={`/field?cell=${sel.id}`} className="btn small field-link">🥾 {t('fd.link')}</Link>
                 {photos.length > 0 && (
                 <div className="photo-strip">
                   <p className="small"><strong>{t('scout.photos', { n: num(photos.length), max: num(MAX_PHOTOS) })}</strong></p>

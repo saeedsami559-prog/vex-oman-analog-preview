@@ -69,6 +69,10 @@ export default function Mission() {
         <strong>{t('mission.scoutTitle')} →</strong>
         <span className="small muted">{t('mission.scoutText')}</span>
       </Link>
+      <Link to="/field" className="panel scout-callout">
+        <strong>🥾 {t('fd.title')} →</strong>
+        <span className="small muted">{t('fd.lead')}</span>
+      </Link>
       <p className="note small">{t('mission.disclaimer')}</p>
 
       <h2>{t('mission.goalsTitle')}</h2>

@@ -4,7 +4,7 @@ import type { Localized } from '../types';
  * One job per page. The home page directory and the "Continue exploring" links at the end of each page
  * are built from this list, so every page says what only it does and points onward instead of repeating.
  */
-export type PageId = 'explorer' | 'scout' | 'log' | 'companies' | 'atlas' | 'minerals' | 'methodology' | 'sources' | 'mission' | 'about' | 'present' | 'play' | 'live' | 'trust' | 'learn';
+export type PageId = 'explorer' | 'scout' | 'log' | 'companies' | 'atlas' | 'minerals' | 'methodology' | 'sources' | 'mission' | 'about' | 'present' | 'play' | 'live' | 'trust' | 'learn' | 'field';
 
 export interface PageInfo {
   id: PageId;
@@ -24,6 +24,7 @@ export const PAGES: PageInfo[] = [
   { id: 'mission', to: '/mission', job: { en: 'A nine-day field-campaign concept that tests the scores on the ground in the best season.', ar: 'تصوّر لحملة ميدانية من تسعة أيام تختبر الدرجات على الأرض في أنسب موسم.' } },
   { id: 'about', to: '/about', job: { en: 'The challenge and how each part is answered, Team VEX, use of AI, and how to cite the project.', ar: 'التحدي وكيف أجبنا عن كل جزء منه، وفريق VEX، واستخدام الذكاء الاصطناعي، وكيفية الاستشهاد بالمشروع.' } },
   { id: 'trust', to: '/trust', job: { en: 'Can we trust the results? The AI tested on analog sites it never saw, the land model\'s spatial cross-validation, the method checks and the limits, read live from the data.', ar: 'هل نثق بالنتائج؟ الذكاء الاصطناعي مُختبَر على مواقع نظيرة لم يرها، والتحقق المكاني لنموذج الأرض، وفحوص الطريقة وحدودها، مقروءة مباشرة من البيانات.' } },
+  { id: 'field', to: '/field', job: { en: 'Field check mode: record slope, ground, water and access on the ground (works offline), then compare with what the satellites predicted.', ar: 'وضع التحقق الميداني: سجّل الانحدار والأرض والماء والوصول على الأرض (يعمل بدون إنترنت)، ثم قارنه بما توقعته الأقمار الصناعية.' } },
   { id: 'learn', to: '/learn', job: { en: 'For teachers: a ready 45-minute lesson for Omani schools that uses this site, with questions and an exit ticket.', ar: 'للمعلمين: درس جاهز من 45 دقيقة لمدارس عُمان يستخدم هذا الموقع، مع أسئلة وبطاقة خروج.' } },
   { id: 'live', to: '/live', job: { en: 'NASA live over Oman: when the space station crosses your sky tonight, Perseverance\'s newest pictures, natural events near Oman, and your own observations beside NASA\'s satellite view.', ar: 'ناسا مباشرة فوق عُمان: متى تعبر محطة الفضاء سماءك الليلة، وأحدث صور Perseverance، والأحداث الطبيعية قرب عُمان، ومشاهداتك بجانب منظر أقمار ناسا.' } },
   { id: 'play', to: '/play', job: { en: 'A game: guess Earth, Mars or the Moon from grey NASA images of real places, and learn why Omani deserts stand in for other worlds.', ar: 'لعبة: خمّن الأرض أو المريخ أو القمر من صور ناسا رمادية لأماكن حقيقية، وتعلّم لماذا تنوب صحارى عُمان عن عوالم أخرى.' } },
@@ -44,7 +45,8 @@ export const NEXT: Record<PageId | 'site', PageId[]> = {
   minerals: ['explorer', 'sources'],
   methodology: ['sources', 'explorer'],
   sources: ['methodology', 'about'],
-  mission: ['scout', 'about'],
+  mission: ['field', 'scout'],
+  field: ['trust', 'mission'],
   about: ['present', 'methodology'],
   present: ['explorer', 'about'],
   site: ['mission', 'minerals'],

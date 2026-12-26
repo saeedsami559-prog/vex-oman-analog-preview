@@ -4,14 +4,32 @@
 // - Data, atlases and images (data/, grid/, layers/, photos/, brand/, pitch/): stale-while-revalidate, so the
 //   site works on weak Wi-Fi and still picks up new data in the background.
 // - Never cached: the API (api/), other sites (map tiles, fonts), anything that is not a GET.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const PAGES = `vex-pages-${VERSION}`;
 const ASSETS = `vex-assets-${VERSION}`;
 const DATA = `vex-data-${VERSION}`;
 
+// Field check mode (#/field) must open with no network: at install, cache every file listed in
+// field-precache.json (written at build time by vite.config.ts). The page checks the cache itself before it
+// says "ready offline".
+async function precacheField() {
+  const res = await fetch('./field-precache.json', { cache: 'no-cache' });
+  if (!res.ok) return;
+  const list = await res.clone().json();
+  await (await caches.open(DATA)).put('./field-precache.json', res);
+  const pick = (f) => (f === 'index.html' ? PAGES : f.startsWith('assets/') ? ASSETS : DATA);
+  for (const f of list.files || []) {
+    const c = await caches.open(pick(f));
+    if (!(await c.match('./' + f))) await c.add('./' + f);
+  }
+}
+
 self.addEventListener('install', (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(PAGES).then((c) => c.addAll(['./', './index.html']).catch(() => undefined)));
+  e.waitUntil((async () => {
+    await caches.open(PAGES).then((c) => c.addAll(['./', './index.html'])).catch(() => undefined);
+    await precacheField().catch(() => undefined);
+  })());
 });
 
 self.addEventListener('activate', (e) => {

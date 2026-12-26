@@ -41,6 +41,7 @@ const MORE = [
   { to: '/learn', key: 'learn' },
   { to: '/sources', key: 'sources' },
   { to: '/mission', key: 'mission' },
+  { to: '/field', key: 'field' },
   { to: '/about', key: 'about' },
   { to: '/present', key: 'present' },
   { to: '/privacy', key: 'privacy' },
