@@ -194,7 +194,7 @@
     "mapTitle": "Which places are alike?",
     "mapIntro": "Every site, Omani, Mars and Moon, placed so that similar sites sit close together. Distances come from the same similarity index with the default weights (classical multidimensional scaling), so this is a picture of the scores, not a geographic map.",
     "mapNearest": "Closest to {name}",
-    "mapAxes": "The two axes have no units: only the distances between points matter.",
+    "mapAxes": "The two axes have no units: only the distances between points matter. Dashed lines join each Omani site to its closest Mars or Moon target, with the similarity score. Each circle shows the place itself: a NASA photo where we have one, otherwise its terrain relief (NASA elevation data).",
     "flagLowSignal": "Minerals not compared: no shared signal",
     "flagLowSignalText": "Both sites sit in the weakest 20% of their own body's range for every mineral index. Shared absence is not similarity, so minerals are left out of this score and confidence is lower.",
     "flagSurfacePartial": "Surface physics: {n} of {total} features compared",

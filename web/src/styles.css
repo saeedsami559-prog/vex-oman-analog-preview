@@ -852,12 +852,19 @@ html[dir='rtl'] .pipeline-steps li:not(:last-child)::after { transform: rotate(-
 .analog-map-body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
 .analog-plot svg { width: 100%; height: auto; display: block; }
 .am-pt { cursor: pointer; outline: none; }
-.am-pt circle { stroke: var(--bg); stroke-width: 2; transition: r 0.15s; }
-.am-pt.earth circle { fill: var(--earth); }
-.am-pt.mars circle { fill: var(--mars); }
-.am-pt.moon circle { fill: var(--moon); }
+.am-pt .am-ring-body { stroke-width: 3; fill: var(--surface-2, #1b2233); transition: stroke-width 0.15s; }
+.am-pt.earth .am-ring-body { stroke: var(--earth); }
+.am-pt.mars .am-ring-body { stroke: var(--mars); }
+.am-pt.moon .am-ring-body { stroke: var(--moon); }
+.am-pt .am-icon { font-size: 22px; stroke: none; }
+.am-ring { fill: none; stroke: var(--border); stroke-dasharray: 2 6; opacity: 0.6; }
+.am-best line { stroke: var(--earth); stroke-width: 1.6; stroke-dasharray: 6 5; opacity: 0.7; }
+.am-score rect { fill: var(--bg); stroke: var(--earth); stroke-width: 1; opacity: 0.92; }
+.am-score text { fill: var(--text); font-size: 11px; font-weight: 600; font-family: var(--font); }
+.am-pt text.am-score-in { fill: var(--earth); font-weight: 700; font-size: 11px; }
+.analog-plot { background: radial-gradient(ellipse at 50% 50%, rgba(120, 140, 200, 0.08), transparent 70%); }
 .am-pt text { fill: var(--text-2); font-size: 12px; font-family: var(--font); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
-.am-pt.hot circle, .am-pt:focus-visible circle { stroke: #fff; stroke-width: 2.5; }
+.am-pt.hot .am-ring-body, .am-pt:focus-visible .am-ring-body { stroke: #fff; stroke-width: 4; }
 .am-pt.hot text { fill: #fff; font-weight: 600; }
 .am-link { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .am-legend { list-style: none; margin: 0 0 12px; padding: 0; display: flex; gap: 14px; font-size: 0.85rem; }
@@ -2405,3 +2412,8 @@ html[data-theme='light'] .jt-btns button:hover:not(:disabled) { background: #eef
 /* Sources: verify data fingerprints (lib/fingerprint.ts) */
 .fp-box .fp-grid { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
 .fp-box .fp-ok { color: #3fb67a; }
+/* the similarity map stays readable on phones: it scrolls sideways inside its frame */
+@media (max-width: 640px) {
+  .analog-plot { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .analog-plot svg { min-width: 640px; }
+}
