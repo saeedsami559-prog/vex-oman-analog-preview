@@ -11,6 +11,8 @@ import {
 import { AI_HIGH, AI_LOW, goCells } from '../lib/scoutAi';
 import { asPct, CRITERION_RULE, rv } from '../lib/rules';
 import RuleTag from '../components/common/RuleTag';
+import OpinionsCard from '../components/scout/OpinionsCard';
+import { compareOpinions, differs } from '../lib/opinions';
 import { MAX_PHOTOS, pathKm, saveFlight, type FlightRecord, type Photo } from '../lib/missionLog';
 import DroneView, { GRAVITY, JUMP_V, COVER_RGB, type AutoMode, type DroneEvent, type DroneHandle, type Lens, type ScanResult, type Telemetry } from '../components/scout/DroneView';
 import AiExplain from '../components/scout/AiExplain';
@@ -143,6 +145,15 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
     return out;
   }, [grid, ranks, ranked.length, cellLayers]);
   const counts = useMemo(() => preScreenCounts(verdicts.values()), [verdicts]);
+  // cells where the terrain rank and the AI rank disagree (lib/opinions.ts, rule R-DIFF)
+  const [differOnly, setDifferOnly] = useState(false);
+  const differSet = useMemo(() => {
+    const out = new Set<string>();
+    if (!grid?.ai) return out;
+    const aiTotal = grid.cells.filter((c) => c.ai?.[body]).length;
+    for (const c of grid.cells) if (differs(compareOpinions(c, body, grid.ai.features, ranks.get(c.id), ranked.length, aiTotal).state)) out.add(c.id);
+    return out;
+  }, [grid, body, ranks, ranked.length]);
   /** Mars caveat: Scout is terrain only, so the mineral-rich Samail ophiolite ranks low here but high in the full analysis. */
   const marsNote = useMemo(() => {
     const cellId = grid?.sites.find((x) => x.id === 'samail_ophiolite')?.cell;
@@ -494,6 +505,11 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
             <button type="button" className={colorBy === 'ai' ? 'active ai' : ''} onClick={() => setColorBy('ai')}><span className="ai-badge tiny">AI</span> {t('scout.colorAi')}</button>
           )}
         </div>
+        {grid.ai && (
+          <label className="differ-pick small">
+            <input type="checkbox" checked={differOnly} onChange={(e) => setDifferOnly(e.target.checked)} /> {t('od.filter')} <span className="muted">({t('od.filterN', { n: num(differSet.size) })})</span>
+          </label>
+        )}
       </div>
 
       {body === 'mars' && colorBy === 'rules' && (
@@ -528,9 +544,9 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
               const h = grid.method.cell_deg / 2;
               return (
                 <Rectangle
-                  key={`${c.id}-${body}-${tgt ?? ''}-${colorBy}`}
+                  key={`${c.id}-${body}-${tgt ?? ''}-${colorBy}-${differOnly ? 'd' : ''}`}
                   bounds={[[c.lat - h, c.lon - h], [c.lat + h, c.lon + h]]}
-                  pathOptions={{ color: sel?.id === c.id ? '#ffffff' : col, weight: sel?.id === c.id ? 2.5 : 0.4, fillColor: col, fillOpacity: verdictOn && vd === 'nogo' ? 0.25 : 0.55 }}
+                  pathOptions={{ color: sel?.id === c.id ? '#ffffff' : col, weight: sel?.id === c.id ? 2.5 : differOnly && differSet.has(c.id) ? 1.6 : 0.4, fillColor: col, fillOpacity: differOnly && !differSet.has(c.id) ? 0.05 : verdictOn && vd === 'nogo' ? 0.25 : 0.55 }}
                   eventHandlers={{ click: () => pick(c) }}
                 >
                   <Tooltip direction="top">
@@ -847,6 +863,7 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
                 <div className="ai-wrap">
                   <p className="small muted">{scan ? t('scout.ai.afterScan') : t('scout.ai.beforeScan')}</p>
                   <AiExplain grid={grid} cell={sel} body={body} ranks={ranks} total={ranked.length} verdict={scan?.decision.verdict ?? null} onGo={pick} layers={cellLayers?.cells[sel.id] ?? null} />
+                  <OpinionsCard grid={grid} cell={sel} body={body} terrainRank={ranks.get(sel.id)} terrainTotal={ranked.length} verdict={verdicts.get(sel.id) ?? null} />
                 </div>
               )}
               </div>

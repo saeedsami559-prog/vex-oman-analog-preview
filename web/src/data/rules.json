@@ -7,7 +7,10 @@
   "rules": [
     {
       "id": "R-SCI",
-      "values": { "pass": 0.15, "warn": 0.5 },
+      "values": {
+        "pass": 0.15,
+        "warn": 0.5
+      },
       "unit": "rank / ranked cells",
       "meaning": {
         "en": "Science: the cell's terrain-likeness rank for the chosen body. Top 15 % passes, top 50 % is a caution, the rest fails.",
@@ -17,7 +20,10 @@
     },
     {
       "id": "R-SAFE",
-      "values": { "pass": 0.4, "warn": 0.15 },
+      "values": {
+        "pass": 0.4,
+        "warn": 0.15
+      },
       "unit": "share of ground below R-SLOPE safe",
       "meaning": {
         "en": "Safety: share of the scanned ground gentler than the safe slope. At least 40 % passes, at least 15 % is a caution, less fails.",
@@ -27,7 +33,10 @@
     },
     {
       "id": "R-FOOT",
-      "values": { "pass": 1, "warn": 5 },
+      "values": {
+        "pass": 1,
+        "warn": 5
+      },
       "unit": "% built-up + cropland (ESA WorldCover)",
       "meaning": {
         "en": "Human footprint: built-up plus cropland share. Below 1 % passes, below 5 % is a caution, more fails. Unknown footprint is a caution.",
@@ -37,7 +46,9 @@
     },
     {
       "id": "R-ACCESS",
-      "values": { "pass": 450 },
+      "values": {
+        "pass": 450
+      },
       "unit": "km from Muscat",
       "meaning": {
         "en": "Access: distance from Muscat. Up to 450 km passes, further is a caution (a cost, never a no-go).",
@@ -47,7 +58,9 @@
     },
     {
       "id": "R-FLOOD",
-      "values": { "warn": 0.03 },
+      "values": {
+        "warn": 0.03
+      },
       "unit": "share of ground with seasonal surface water (JRC, 1984-2021)",
       "meaning": {
         "en": "Flood channels: seasonal surface water seen on 3 % or more of the ground is a caution.",
@@ -57,7 +70,10 @@
     },
     {
       "id": "R-SLOPE",
-      "values": { "safe": 10, "hazard": 25 },
+      "values": {
+        "safe": 10,
+        "hazard": 25
+      },
       "unit": "degrees",
       "meaning": {
         "en": "Slope classes: below 10° is safe ground, 10-25° is caution, 25° and steeper is hazardous (drone landing, rover routes).",
@@ -67,7 +83,10 @@
     },
     {
       "id": "R-AI-BAND",
-      "values": { "high": 60, "low": 35 },
+      "values": {
+        "high": 60,
+        "low": 35
+      },
       "unit": "AI score, %",
       "meaning": {
         "en": "AI opinion bands: 60 % and above is high, 35-60 % is medium, below 35 % is low.",
@@ -77,11 +96,27 @@
     },
     {
       "id": "R-AI-Z",
-      "values": { "match": 0.5, "differ": 0.8 },
+      "values": {
+        "match": 0.5,
+        "differ": 0.8
+      },
       "unit": "|z| (standard deviations)",
       "meaning": {
         "en": "AI reasons: a feature within 0.5 standard deviations of the nearest expert-chosen places 'matches'; 0.8 or more 'differs'.",
         "ar": "أسباب الذكاء الاصطناعي: الخاصية التي تبعد أقل من 0.5 انحراف معياري عن أقرب الأماكن التي اختارها الخبراء «تطابق»، و0.8 فأكثر «تختلف»."
+      },
+      "basis": "team_assumption"
+    },
+    {
+      "id": "R-DIFF",
+      "values": {
+        "strong": 0.15,
+        "weak": 0.5
+      },
+      "unit": "rank / ranked cells (terrain rank and AI rank)",
+      "meaning": {
+        "en": "Opinions differ when one opinion puts the cell in the top 15 % of Oman's cells and the other puts it below the top 50 %. Both in the top 15 %, or both below the top 50 %, is agreement.",
+        "ar": "يختلف الرأيان عندما يضع أحدهما المربع ضمن أعلى 15% من مربعات عُمان ويضعه الآخر خارج أعلى 50%. إذا كان كلاهما ضمن أعلى 15%، أو كلاهما خارج أعلى 50%، فهما متفقان."
       },
       "basis": "team_assumption"
     }
