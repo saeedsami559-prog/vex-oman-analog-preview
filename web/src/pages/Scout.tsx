@@ -12,6 +12,7 @@ import { AI_HIGH, AI_LOW, goCells } from '../lib/scoutAi';
 import { asPct, CRITERION_RULE, rv } from '../lib/rules';
 import RuleTag from '../components/common/RuleTag';
 import OpinionsCard from '../components/scout/OpinionsCard';
+import WhatIfCard from '../components/scout/WhatIfCard';
 import { compareOpinions, differs } from '../lib/opinions';
 import { MAX_PHOTOS, pathKm, saveFlight, type FlightRecord, type Photo } from '../lib/missionLog';
 import DroneView, { GRAVITY, JUMP_V, COVER_RGB, type AutoMode, type DroneEvent, type DroneHandle, type Lens, type ScanResult, type Telemetry } from '../components/scout/DroneView';
@@ -837,6 +838,8 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
                 </div>
               )}
                 {!scan && <div className="decision empty"><p className="verdict">{t('scout.decisionTitle')}</p><p className="small muted">{t('scout.decisionHint')}</p></div>}
+                {scan && <WhatIfCard before={false} input={{ cell: sel, rank: ranks.get(sel.id), total: ranked.length, safe: scan.result.safe, water: scan.result.water }} />}
+                {!scan && sel.safe_pct != null && <WhatIfCard before input={{ cell: sel, rank: ranks.get(sel.id), total: ranked.length, safe: sel.safe_pct / 100, water: cellLayers?.cells[sel.id]?.water_seasonal_pct == null ? null : cellLayers.cells[sel.id].water_seasonal_pct! / 100 }} />}
                 {photos.length > 0 && (
                 <div className="photo-strip">
                   <p className="small"><strong>{t('scout.photos', { n: num(photos.length), max: num(MAX_PHOTOS) })}</strong></p>

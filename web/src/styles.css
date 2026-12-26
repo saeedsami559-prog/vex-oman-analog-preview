@@ -2328,3 +2328,14 @@ html[data-theme='light'] .jt-btns button:hover:not(:disabled) { background: #eef
 .op-two li { margin-bottom: 4px; }
 .differ-pick { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .differ-pick input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Scout: what would change this decision (lib/whatIf.ts) */
+.wi-card { margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); }
+.wi-card h3 { margin: 0 0 6px; font-size: 0.95rem; }
+.wi-gaps { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.wi-gaps li { display: grid; gap: 2px; padding-inline-start: 10px; border-inline-start: 3px solid var(--border); }
+.wi-gaps li.lvl-fail { border-inline-start-color: #d9534f; }
+.wi-gaps li.lvl-warn { border-inline-start-color: #e0a63f; }
+.wi-lever { color: var(--muted); }
+.wi-lever.fixed { font-style: italic; }
+.wi-lever.another_spot, .wi-lever.access_plan { color: var(--earth); }

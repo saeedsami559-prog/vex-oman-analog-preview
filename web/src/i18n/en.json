@@ -2444,5 +2444,30 @@
     "no_rank": "This cell has no terrain rank for this body, so the two cannot be compared.",
     "filter": "Only where the opinions differ",
     "filterN": "{n} cells"
+  },
+  "wi": {
+    "title": "What would change this decision?",
+    "before": "(before flying, whole cell)",
+    "after": "(this scan)",
+    "go": "Every criterion passes: nothing needs to change.",
+    "to_warn": "a caution",
+    "to_pass": "a pass",
+    "g_science": "Terrain rank #{v}: #{limit} or better is needed for {to} ({gap} places higher).",
+    "g_safety": "Safe ground {v}%: {limit}% is needed for {to} ({gap} points more).",
+    "g_pristine": "Human footprint {v}%: below {limit}% is needed for {to}.",
+    "g_pristine_unknown": "Human footprint unknown (no land-cover data), so it counts as a caution.",
+    "g_access": "{v} km from Muscat: {limit} km or less passes ({gap} km further).",
+    "g_flood": "Seasonal water on {v}% of the ground: below {limit}% passes.",
+    "lever_another_spot": "Can change: choose another landing spot in this cell and scan again.",
+    "lever_access_plan": "Can change: plan the access (vehicle, time, permits). Distance is a cost, never a no-go.",
+    "lever_fixed": "Cannot change: a property of this place.",
+    "k_science": "terrain rank",
+    "k_safety": "safe ground",
+    "k_pristine": "human footprint",
+    "k_access": "distance",
+    "k_flood": "flood channels",
+    "needed": "To reach {next}, all of these must change, and nothing less is enough: {list}.",
+    "blocked": "At least one of them is a property of the place, so the way to {next} is another cell, not this one.",
+    "checked": "Each statement is checked with the same rules that made the decision."
   }
 }
