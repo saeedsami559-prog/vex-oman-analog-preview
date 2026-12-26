@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Localized } from '../types';
+import { rv } from './rules';
 
 /**
  * VEX Scout: the country-wide screening grid (web/public/data/oman_grid.json, written by
@@ -271,9 +272,9 @@ export function slopeField(h: Float32Array, px: number, resM: number): Float32Ar
   return s;
 }
 
-/** Slope classes used by the drone's safety view. Our own transparent thresholds, not a NASA rule. */
-export const SAFE_DEG = 10;
-export const HAZARD_DEG = 25;
+/** Slope classes used by the drone's safety view (rule R-SLOPE). Our own transparent thresholds, not a NASA rule. */
+export const SAFE_DEG = rv('R-SLOPE', 'safe');
+export const HAZARD_DEG = rv('R-SLOPE', 'hazard');
 export const slopeClass = (deg: number): Level => (deg < SAFE_DEG ? 'pass' : deg < HAZARD_DEG ? 'warn' : 'fail');
 
 /** Share (0..1) of the pixels within `radiusM` of (cx, cy) - pixel coords - whose slope is below SAFE_DEG. */
@@ -303,29 +304,32 @@ export interface Decision {
 }
 
 /**
- * GO / CONDITIONAL / NO-GO. Every threshold is written here and shown on the page:
- *  science   rank among all cells for the chosen body: top 15 % pass, top 50 % warn, else fail
- *  safety    share of the scanned ground below 10 deg: >= 40 % pass, >= 15 % warn, else fail
- *  pristine  built-up + cropland share (ESA WorldCover): < 1 % pass, < 5 % warn, else fail
- *  access    distance from Muscat: <= 450 km pass, else warn (remote is a cost, never a no-go)
- *  flood     (when JRC surface water is published) water seen on >= 3 % of the scanned ground: warn
+ * GO / CONDITIONAL / NO-GO. Every threshold comes from web/src/data/rules.json and is shown on the page:
+ *  science   (R-SCI)    rank share among all cells for the chosen body: <= pass passes, <= warn warns, else fail
+ *  safety    (R-SAFE)   share of the scanned ground below the safe slope: >= pass passes, >= warn warns, else fail
+ *  pristine  (R-FOOT)   built-up + cropland % (ESA WorldCover): < pass passes, < warn warns, else fail; unknown warns
+ *  access    (R-ACCESS) km from Muscat: <= pass passes, else warn (remote is a cost, never a no-go)
+ *  flood     (R-FLOOD)  (when JRC surface water is published) seasonal water on >= warn of the ground: warn
  * Verdict: any fail -> NO-GO; otherwise any warn -> CONDITIONAL; all pass -> GO.
  */
-/** Share of scanned ground where JRC saw seasonal surface water (seen at least once but < 75 % of the time, i.e. wadis, not the sea), 1984-2021, that triggers a flood caution. */
-export const WATER_WARN = 0.03;
+/** Share of scanned ground where JRC saw seasonal surface water (seen at least once but < 75 % of the time, i.e. wadis, not the sea), 1984-2021, that triggers a flood caution (rule R-FLOOD). */
+export const WATER_WARN = rv('R-FLOOD', 'warn');
 
 export function decide(cell: ScoutCell, rank: number | undefined, totalRanked: number, safe: number, waterShare?: number | null): Decision {
   const pct = rank && totalRanked ? rank / totalRanked : 1;
   const human = (cell.built_pct ?? 0) + (cell.crop_pct ?? 0);
+  const sci = { pass: rv('R-SCI', 'pass'), warn: rv('R-SCI', 'warn') };
+  const sf = { pass: rv('R-SAFE', 'pass'), warn: rv('R-SAFE', 'warn') };
+  const ft = { pass: rv('R-FOOT', 'pass'), warn: rv('R-FOOT', 'warn') };
   const criteria: Criterion[] = [
-    { key: 'science', level: pct <= 0.15 ? 'pass' : pct <= 0.5 ? 'warn' : 'fail', value: rank ? `#${rank} / ${totalRanked}` : '–' },
-    { key: 'safety', level: safe >= 0.4 ? 'pass' : safe >= 0.15 ? 'warn' : 'fail', value: `${Math.round(safe * 100)}%` },
+    { key: 'science', level: pct <= sci.pass ? 'pass' : pct <= sci.warn ? 'warn' : 'fail', value: rank ? `#${rank} / ${totalRanked}` : '–' },
+    { key: 'safety', level: safe >= sf.pass ? 'pass' : safe >= sf.warn ? 'warn' : 'fail', value: `${Math.round(safe * 100)}%` },
     {
       key: 'pristine',
-      level: cell.built_pct == null ? 'warn' : human < 1 ? 'pass' : human < 5 ? 'warn' : 'fail',
+      level: cell.built_pct == null ? 'warn' : human < ft.pass ? 'pass' : human < ft.warn ? 'warn' : 'fail',
       value: cell.built_pct == null ? '–' : `${human.toFixed(1)}%`,
     },
-    { key: 'access', level: cell.km_muscat <= 450 ? 'pass' : 'warn', value: `${cell.km_muscat} km` },
+    { key: 'access', level: cell.km_muscat <= rv('R-ACCESS', 'pass') ? 'pass' : 'warn', value: `${cell.km_muscat} km` },
   ];
   // wadi / flood channels: any surface water seen by Landsat (JRC) on 3 % or more of the scanned ground is a caution
   if (waterShare != null) criteria.push({ key: 'flood', level: waterShare >= WATER_WARN ? 'warn' : 'pass', value: `${Math.round(waterShare * 100)}%` });

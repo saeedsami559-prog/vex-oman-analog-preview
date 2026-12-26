@@ -28,7 +28,7 @@ Rules that are not about likeness (slope safety, human footprint, distance) stay
 decision; the page shows both opinions side by side.
 
 Also stored per cell for the virtual drone and the mission log:
-  safe_pct     share of the cell's 217 m heightmap pixels with slope < 10 deg (same rule as the page)
+  safe_pct     share of the cell's 217 m heightmap pixels with slope < R-SLOPE safe (same rule file as the page)
   env          NASA POWER annual rain, humidity, daily range, 10 m wind (annual + monthly), coolest months
 """
 
@@ -44,6 +44,7 @@ import numpy as np
 from . import DATA_DIR, REPO_DIR
 from .environment import coolest_window, env_index
 from .grid import OUT_FILE, WEB_FILE, ATLAS_DIR, terrarium_decode
+from .rules import rv
 
 # Raw NASA POWER responses for every cell centre, keyed by cell id (python -m analog.grid power).
 POWER_FILE = DATA_DIR / "processed" / "grid" / "nasa_power_cells.json"
@@ -53,7 +54,7 @@ MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", 
 
 FEATURES = ["slope", "roughness", "relief", "aridity", "dry_air", "thermal_swing"]
 K = 3
-SAFE_DEG = 10.0
+SAFE_DEG = rv("R-SLOPE", "safe")  # web/src/data/rules.json, same as the page
 
 # Places chosen by space agencies / analog programmes, by body. AMADEE-18 (Austrian Space Forum, 2018)
 # is the one Omani place that hosted a real Mars analog mission, so it is a training example too.

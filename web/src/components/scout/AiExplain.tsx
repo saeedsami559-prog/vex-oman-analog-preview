@@ -1,5 +1,6 @@
 import { useI18n } from '../../i18n';
 import type { Body, CellLayerStats, ScoutCell, ScoutGrid, Verdict } from '../../lib/scout';
+import { SAFE_DEG } from '../../lib/scout';
 import { alternative, confidence, explain, type Reason } from '../../lib/scoutAi';
 
 /** Above this distance the 'better place' is not called nearby. */
@@ -69,7 +70,7 @@ export default function AiExplain({ grid, cell, body, ranks, total, verdict, onG
           <ul>
             {ex.differs.map((r) => <li key={r.feature}>{reason(r)}</li>)}
             {ex.notes.filter((n) => n.key === 'footprint' || n.key === 'steep' || n.key === 'hazard').map((n) => (
-              <li key={n.key}>{t(`scout.ai.note_${n.key}`, { v: num(n.value, 1) })}</li>
+              <li key={n.key}>{t(`scout.ai.note_${n.key}`, { v: num(n.value, 1), deg: SAFE_DEG })}</li>
             ))}
             {layers?.water_any_pct != null && layers.water_any_pct >= 1 && (
               <li>{t('scout.ai.note_flood', { v: num(layers.water_any_pct, 1) })}</li>
@@ -80,7 +81,7 @@ export default function AiExplain({ grid, cell, body, ranks, total, verdict, onG
       {!compact && ex.notes.some((n) => n.key === 'clean' || n.key === 'flat') && (
         <ul className="ai-plain small">
           {ex.notes.filter((n) => n.key === 'clean' || n.key === 'flat').map((n) => (
-            <li key={n.key}>{t(`scout.ai.note_${n.key}`, { v: num(n.value, 1) })}</li>
+            <li key={n.key}>{t(`scout.ai.note_${n.key}`, { v: num(n.value, 1), deg: SAFE_DEG })}</li>
           ))}
         </ul>
       )}

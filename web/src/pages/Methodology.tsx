@@ -6,6 +6,7 @@ import type { Body } from '../types';
 import ContinueExploring from '../components/common/ContinueExploring';
 import PageToc from '../components/common/PageToc';
 import LosExplainer from '../components/tower/LosExplainer';
+import RulesTable from '../components/common/RulesTable';
 
 const FORMULA = `x'           = log10(x) for roughness and relief, x otherwise
 norm(x)      = clip((x' − min) / (max − min), 0, 1)   min, max = measured over all sites
@@ -48,6 +49,8 @@ export default function Methodology() {
           ))}
         </ol>
       </section>
+
+      <RulesTable />
 
       <h2>{t('methodology.criteriaTitle')}</h2>
       <div className="table-wrap">

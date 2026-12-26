@@ -2303,3 +2303,12 @@ html[data-theme='light'] .jt-btns button:hover:not(:disabled) { background: #eef
 }
 @media print { .jt { display: none; } }
 @media (max-width: 640px) { body.touring .vex-body { opacity: 0; pointer-events: none; } }
+
+/* rules file (lib/rules.ts): the rule ID and basis beside each criterion, and the Methodology table */
+.rule-tag { display: inline-block; margin-inline-start: 4px; padding: 0 6px; border-radius: 999px; font-size: 0.72rem; line-height: 1.6; white-space: nowrap; border: 1px solid var(--border); color: var(--muted); }
+.rule-tag a { color: inherit; text-decoration: none; font-family: ui-monospace, monospace; }
+.rule-tag a:hover, .rule-tag a:focus-visible { text-decoration: underline; }
+.rule-tag.sourced { border-color: rgba(63, 182, 168, 0.6); color: var(--earth); }
+.rule-tag.team_assumption { border-style: dashed; }
+.rules-table td { vertical-align: top; }
+.rule-vals { font-family: ui-monospace, monospace; font-size: 0.85rem; }

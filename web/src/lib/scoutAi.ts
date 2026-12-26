@@ -1,3 +1,4 @@
+import { rv } from './rules';
 import { decide, type Body, type AiExample, type AiModel, type ScoutCell, type Verdict } from './scout';
 
 /**
@@ -9,15 +10,15 @@ import { decide, type Body, type AiExample, type AiModel, type ScoutCell, type V
  */
 
 /** AI score bands (percent). */
-export const AI_HIGH = 60;
-export const AI_LOW = 35;
+export const AI_HIGH = rv('R-AI-BAND', 'high');
+export const AI_LOW = rv('R-AI-BAND', 'low');
 
 export type AiLevel = 'high' | 'mid' | 'low';
 export const aiLevel = (p: number): AiLevel => (p >= AI_HIGH ? 'high' : p >= AI_LOW ? 'mid' : 'low');
 
 /** |z| below this: "matches the expert-chosen places"; above DIFFER: "differs". */
-export const MATCH_Z = 0.5;
-export const DIFFER_Z = 0.8;
+export const MATCH_Z = rv('R-AI-Z', 'match');
+export const DIFFER_Z = rv('R-AI-Z', 'differ');
 
 export interface Reason {
   feature: string;
@@ -49,10 +50,10 @@ export function explain(cell: ScoutCell, body: Body, model: AiModel | undefined,
   const differs = reasons.filter((r) => Math.abs(r.z) >= DIFFER_Z).sort((a, b) => Math.abs(b.z) - Math.abs(a.z)).slice(0, 3);
   const notes: RuleNote[] = [];
   const human = (cell.built_pct ?? 0) + (cell.crop_pct ?? 0);
-  if (cell.built_pct != null) notes.push({ key: human < 1 ? 'clean' : 'footprint', value: human });
+  if (cell.built_pct != null) notes.push({ key: human < rv('R-FOOT', 'pass') ? 'clean' : 'footprint', value: human });
   if (cell.safe_pct != null) {
-    if (cell.safe_pct < 15) notes.push({ key: 'steep', value: cell.safe_pct });
-    else if (cell.safe_pct < 40) notes.push({ key: 'hazard', value: 100 - cell.safe_pct });
+    if (cell.safe_pct / 100 < rv('R-SAFE', 'warn')) notes.push({ key: 'steep', value: cell.safe_pct });
+    else if (cell.safe_pct / 100 < rv('R-SAFE', 'pass')) notes.push({ key: 'hazard', value: 100 - cell.safe_pct });
     else notes.push({ key: 'flat', value: cell.safe_pct });
   }
   return {

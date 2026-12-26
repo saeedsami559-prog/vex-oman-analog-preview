@@ -9,6 +9,8 @@ import {
   useCellLayers, useScoutGrid, WORLDCOVER, loadBuildingsIndex, type BuildingsIndex, type Body, type Decision, type ScoutCell, type Verdict,
 } from '../lib/scout';
 import { AI_HIGH, AI_LOW, goCells } from '../lib/scoutAi';
+import { asPct, CRITERION_RULE, rv } from '../lib/rules';
+import RuleTag from '../components/common/RuleTag';
 import { MAX_PHOTOS, pathKm, saveFlight, type FlightRecord, type Photo } from '../lib/missionLog';
 import DroneView, { GRAVITY, JUMP_V, COVER_RGB, type AutoMode, type DroneEvent, type DroneHandle, type Lens, type ScanResult, type Telemetry } from '../components/scout/DroneView';
 import AiExplain from '../components/scout/AiExplain';
@@ -370,7 +372,7 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
       setPhotos([...f.photos]);
       persist();
     } else if (e.type === 'landed') {
-      setAlert(e.safe ? null : t('scout.landedUnsafe', { s: num(e.slope, 1) }));
+      setAlert(e.safe ? null : t('scout.landedUnsafe', { s: num(e.slope, 1), deg: SAFE_DEG }));
       if (!auto || auto === 'survey') setAuto(false);
       persist();
     } else if (e.type === 'rth') {
@@ -808,7 +810,7 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
                     {scan.decision.criteria.map((c) => (
                       <li key={c.key} className={`lvl-${c.level}`}>
                         <i aria-hidden="true" />
-                        <span>{t(`scout.c_${c.key}`)}</span>
+                        <span>{t(`scout.c_${c.key}`, { deg: SAFE_DEG })} <RuleTag id={CRITERION_RULE[c.key]} /></span>
                         <strong dir="ltr">{c.value}</strong>
                       </li>
                     ))}
@@ -893,7 +895,7 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
           <li>{t('scout.m2')}</li>
           <li>{t('scout.m3', { safe: SAFE_DEG, hazard: HAZARD_DEG })}</li>
           <li>{t('scout.m4')}</li>
-          <li>{t('scout.m5')}</li>
+          <li>{t('scout.m5', { s1: asPct(rv('R-SCI', 'pass')), s2: asPct(rv('R-SCI', 'warn')), f1: asPct(rv('R-SAFE', 'pass')), f2: asPct(rv('R-SAFE', 'warn')), p1: rv('R-FOOT', 'pass'), p2: rv('R-FOOT', 'warn'), km: rv('R-ACCESS', 'pass') })}</li>
           {grid.ai && <li>{t('scout.m6', { k: grid.ai.k, n: num(grid.ai.examples[body].length), hi: AI_HIGH, lo: AI_LOW })}</li>}
           {grid.ai && <li>{t('scout.m7')}</li>}
           <li>{t('scout.m8')}</li>

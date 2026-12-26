@@ -3,6 +3,7 @@ import { useI18n } from '../../i18n';
 import { layerPixels } from '../../lib/mapLayers';
 import { routeStats, safeRoute, straightRoute, type Px, type RouteStats } from '../../lib/rover';
 import { emitVex } from '../../lib/vexBus';
+import { HAZARD_DEG } from '../../lib/scout';
 
 /**
  * Plan a rover traverse on the cell, like Perseverance's planners: tap waypoints on the hazard map, read the
@@ -60,7 +61,7 @@ export default function RoverPlanner({ heights, slope, px, resM, layers }: {
     if (r && sStats) {
       const st = routeStats(r, slope, px, resM);
       emitVex({ type: 'say', text: t('rv.say', { km: num(st.lengthM / 1000, 1), extra: num(Math.max(0, (st.lengthM - sStats.lengthM) / 1000), 1), max: num(st.maxSlope, 0), h: num(st.hours, 1) }) });
-    } else if (!r) emitVex({ type: 'say', text: t('rv.none') });
+    } else if (!r) emitVex({ type: 'say', text: t('rv.none', { hz: HAZARD_DEG }) });
   };
   const row = (label: string, s: RouteStats, cls: string) => (
     <tr className={cls}><th>{label}</th><td>{num(s.lengthM / 1000, 2)} km</td><td>{num(s.maxSlope, 0)}°</td><td>{num(Math.round(s.hazardPct))}%</td><td>{num(s.hours, 1)} {t('rv.h')}</td></tr>
@@ -69,7 +70,7 @@ export default function RoverPlanner({ heights, slope, px, resM, layers }: {
   return (
     <section className="panel rover-plan" data-vex="rover">
       <h2>🛤️ {t('rv.title')}</h2>
-      <p className="small">{t('rv.lead')}</p>
+      <p className="small">{t('rv.lead', { hz: HAZARD_DEG })}</p>
       <div className="rover-grid">
         <canvas ref={cv} className="rover-canvas" onClick={add} role="img" aria-label={t('rv.label')} />
         <div>
@@ -82,7 +83,7 @@ export default function RoverPlanner({ heights, slope, px, resM, layers }: {
           {sStats && (
             <div className="table-wrap">
               <table className="table small">
-                <thead><tr><th /><th>{t('rv.len')}</th><th>{t('rv.max')}</th><th>{t('rv.haz')}</th><th>{t('rv.time')}</th></tr></thead>
+                <thead><tr><th /><th>{t('rv.len')}</th><th>{t('rv.max')}</th><th>{t('rv.haz', { hz: HAZARD_DEG })}</th><th>{t('rv.time')}</th></tr></thead>
                 <tbody>
                   {row(t('rv.straight'), sStats, sStats.hazardPct > 0 ? 'bad' : '')}
                   {safeStats && row(t('rv.safe'), safeStats, 'good')}
@@ -90,7 +91,7 @@ export default function RoverPlanner({ heights, slope, px, resM, layers }: {
               </table>
             </div>
           )}
-          {safe === 'none' && <p className="small warn-text">{t('rv.none')}</p>}
+          {safe === 'none' && <p className="small warn-text">{t('rv.none', { hz: HAZARD_DEG })}</p>}
           <p className="small muted">{t('rv.note')}</p>
         </div>
       </div>

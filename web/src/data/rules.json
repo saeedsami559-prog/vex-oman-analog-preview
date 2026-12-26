@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "note": {
+    "en": "The one place for every threshold VEX Scout uses. Read by the web app (web/src/lib/rules.ts) and by Python (analysis/src/analog/rules.py). basis = sourced only when the cited source was opened and supports the number; otherwise team_assumption.",
+    "ar": "المكان الوحيد لكل العتبات التي يستخدمها VEX Scout. يقرؤه الموقع (web/src/lib/rules.ts) وبايثون (analysis/src/analog/rules.py). يكون الأساس «مصدر» فقط إذا فُتح المصدر وتأكدنا أنه يدعم الرقم، وإلا فهو «افتراض الفريق»."
+  },
+  "rules": [
+    {
+      "id": "R-SCI",
+      "values": { "pass": 0.15, "warn": 0.5 },
+      "unit": "rank / ranked cells",
+      "meaning": {
+        "en": "Science: the cell's terrain-likeness rank for the chosen body. Top 15 % passes, top 50 % is a caution, the rest fails.",
+        "ar": "العلم: ترتيب المربع في شبه التضاريس بالجرم المختار. أعلى 15% ينجح، وأعلى 50% تحذير، والباقي يفشل."
+      },
+      "basis": "team_assumption"
+    },
+    {
+      "id": "R-SAFE",
+      "values": { "pass": 0.4, "warn": 0.15 },
+      "unit": "share of ground below R-SLOPE safe",
+      "meaning": {
+        "en": "Safety: share of the scanned ground gentler than the safe slope. At least 40 % passes, at least 15 % is a caution, less fails.",
+        "ar": "السلامة: نسبة الأرض المفحوصة الأقل انحداراً من حد الانحدار الآمن. 40% فأكثر ينجح، و15% فأكثر تحذير، والأقل يفشل."
+      },
+      "basis": "team_assumption"
+    },
+    {
+      "id": "R-FOOT",
+      "values": { "pass": 1, "warn": 5 },
+      "unit": "% built-up + cropland (ESA WorldCover)",
+      "meaning": {
+        "en": "Human footprint: built-up plus cropland share. Below 1 % passes, below 5 % is a caution, more fails. Unknown footprint is a caution.",
+        "ar": "الأثر البشري: نسبة المباني والمزارع. أقل من 1% ينجح، وأقل من 5% تحذير، والأكثر يفشل. وإن لم يُعرف فهو تحذير."
+      },
+      "basis": "team_assumption"
+    },
+    {
+      "id": "R-ACCESS",
+      "values": { "pass": 450 },
+      "unit": "km from Muscat",
+      "meaning": {
+        "en": "Access: distance from Muscat. Up to 450 km passes, further is a caution (a cost, never a no-go).",
+        "ar": "الوصول: المسافة من مسقط. حتى 450 كم ينجح، والأبعد تحذير (تكلفة، وليس رفضاً أبداً)."
+      },
+      "basis": "team_assumption"
+    },
+    {
+      "id": "R-FLOOD",
+      "values": { "warn": 0.03 },
+      "unit": "share of ground with seasonal surface water (JRC, 1984-2021)",
+      "meaning": {
+        "en": "Flood channels: seasonal surface water seen on 3 % or more of the ground is a caution.",
+        "ar": "مجاري السيول: إذا ظهرت مياه سطحية موسمية على 3% أو أكثر من الأرض فهو تحذير."
+      },
+      "basis": "team_assumption"
+    },
+    {
+      "id": "R-SLOPE",
+      "values": { "safe": 10, "hazard": 25 },
+      "unit": "degrees",
+      "meaning": {
+        "en": "Slope classes: below 10° is safe ground, 10-25° is caution, 25° and steeper is hazardous (drone landing, rover routes).",
+        "ar": "فئات الانحدار: أقل من 10° أرض آمنة، ومن 10° إلى 25° حذر، و25° فأكثر خطر (هبوط الدرون ومسارات الجوّالة)."
+      },
+      "basis": "team_assumption"
+    },
+    {
+      "id": "R-AI-BAND",
+      "values": { "high": 60, "low": 35 },
+      "unit": "AI score, %",
+      "meaning": {
+        "en": "AI opinion bands: 60 % and above is high, 35-60 % is medium, below 35 % is low.",
+        "ar": "نطاقات رأي الذكاء الاصطناعي: 60% فأكثر عالٍ، ومن 35% إلى 60% متوسط، وأقل من 35% منخفض."
+      },
+      "basis": "team_assumption"
+    },
+    {
+      "id": "R-AI-Z",
+      "values": { "match": 0.5, "differ": 0.8 },
+      "unit": "|z| (standard deviations)",
+      "meaning": {
+        "en": "AI reasons: a feature within 0.5 standard deviations of the nearest expert-chosen places 'matches'; 0.8 or more 'differs'.",
+        "ar": "أسباب الذكاء الاصطناعي: الخاصية التي تبعد أقل من 0.5 انحراف معياري عن أقرب الأماكن التي اختارها الخبراء «تطابق»، و0.8 فأكثر «تختلف»."
+      },
+      "basis": "team_assumption"
+    }
+  ]
+}
