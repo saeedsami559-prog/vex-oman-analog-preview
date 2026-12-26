@@ -52,3 +52,18 @@ describe('a younger voice', () => {
     expect(youngerVoice(s, R, 1)).toBe(s);
   });
 });
+
+describe('VEX voice WAV metadata (Space Apps: AI-generated audio is acknowledged)', () => {
+  it('carries a LIST/INFO note saying the speech is AI-generated, and stays a valid WAV', async () => {
+    const { wav } = await import('../../../api/tts.mjs');
+    const b: Buffer = wav(Buffer.alloc(480), 24000);
+    expect(b.toString('latin1', 0, 4)).toBe('RIFF');
+    expect(b.readUInt32LE(4) + 8).toBe(b.length);
+    const s = b.toString('latin1');
+    expect(s).toContain('LIST');
+    expect(s).toContain('AI-generated speech (Google Gemini text-to-speech)');
+    const d = s.indexOf('data');
+    expect(b.readUInt32LE(d + 4)).toBe(480);
+    expect(b.length - (d + 8)).toBe(480);
+  });
+});

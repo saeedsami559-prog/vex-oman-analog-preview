@@ -2417,3 +2417,7 @@ html[data-theme='light'] .jt-btns button:hover:not(:disabled) { background: #eef
   .analog-plot { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .analog-plot svg { min-width: 640px; }
 }
+
+/* Space Apps rule: AI-generated audio is acknowledged where it plays */
+.vex-ai-voice { margin: 0; padding: 2px 12px 4px; font-size: 11px; color: var(--text-2); }
+.jt-ai { font-size: 11px; color: var(--text-2); border: 1px solid var(--border); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }

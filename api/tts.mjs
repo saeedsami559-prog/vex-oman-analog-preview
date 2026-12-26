@@ -34,13 +34,28 @@ async function ttsModels(key) {
 /** The longest a take of `text` should last: speech runs at roughly 10-15 characters a second, with room to spare. */
 export const maxSeconds = (text) => 2.5 + text.length / 6;
 
-/** 16-bit mono PCM to a WAV file. */
-function wav(pcm, rate) {
+/** RIFF INFO text field: id, NUL-terminated text padded to an even length. */
+function infoField(id, text) {
+  const t = Buffer.from(text + '\0', 'latin1');
+  const body = t.length % 2 ? Buffer.concat([t, Buffer.alloc(1)]) : t;
+  const h = Buffer.alloc(8); h.write(id, 0); h.writeUInt32LE(t.length, 4);
+  return Buffer.concat([h, body]);
+}
+
+// Space Apps rule: AI-generated audio is acknowledged in descriptive text and in metadata
+export const AI_AUDIO_NOTE = 'AI-generated speech (Google Gemini text-to-speech) for VEX, Team VEX, NASA Space Apps 2026';
+
+/** 16-bit mono PCM to a WAV file, with a LIST/INFO chunk marking it as AI-generated. */
+export function wav(pcm, rate) {
+  const fields = Buffer.concat([infoField('ICMT', AI_AUDIO_NOTE), infoField('ISFT', 'Google Gemini text-to-speech')]);
+  const list = Buffer.alloc(12); list.write('LIST', 0); list.writeUInt32LE(4 + fields.length, 4); list.write('INFO', 8);
+  const info = Buffer.concat([list, fields]);
   const h = Buffer.alloc(44);
-  h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVE', 8); h.write('fmt ', 12);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + info.length + pcm.length, 4); h.write('WAVE', 8); h.write('fmt ', 12);
   h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(rate, 24);
-  h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
-  return Buffer.concat([h, pcm]);
+  h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34);
+  const d = Buffer.alloc(8); d.write('data', 0); d.writeUInt32LE(pcm.length, 4);
+  return Buffer.concat([h.subarray(0, 36), info, d, pcm]);
 }
 
 export async function GET(request) {
@@ -92,7 +107,7 @@ export async function GET(request) {
       const young = styleMode(model) === 'prefix' ? samples : youngerVoice(samples, rate, Number(process.env.TTS_YOUNGER) || 1.3);
       const clean = cleanTail(young, rate);
       const body = wav(Buffer.from(clean.buffer, clean.byteOffset, clean.byteLength), rate);
-      return new Response(body, { status: 200, headers: { 'x-tts-style': styleMode(model), 'content-type': 'audio/wav', 'cache-control': 'public, max-age=86400, s-maxage=604800, immutable', 'x-tts-model': model, 'x-tts-voice': VOICE } });
+      return new Response(body, { status: 200, headers: { 'x-tts-style': styleMode(model), 'content-type': 'audio/wav', 'cache-control': 'public, max-age=86400, s-maxage=604800, immutable', 'x-tts-model': model, 'x-tts-voice': VOICE, 'x-ai-generated': 'Google Gemini text-to-speech' } });
     }
     return fail(busy ? 429 : 502, busy ? 'busy' : 'no_audio');
   } catch {

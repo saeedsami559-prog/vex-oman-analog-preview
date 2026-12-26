@@ -265,6 +265,7 @@ export default function JudgeTour() {
       <section className="jt-bar" role="region" aria-label={t('jt.label')}>
         <span className="jt-title"><span aria-hidden="true">🎬</span> {bye ? t('jt.label') : t(`jt.${cur.id}.title`)}</span>
         <span className="jt-n">{step + 1}/{TOUR.length}</span>
+        {voice && <span className="jt-ai" title={t('jt.voiceOff')}>{t('jt.aiVoice')}</span>}
         <span className="jt-prog" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></span>
         <span className="jt-btns">
           <button type="button" onClick={back} disabled={step === 0 && line === 0} aria-label={t('jt.back')} title={t('jt.back')}><Icon d="prev" flip /></button>

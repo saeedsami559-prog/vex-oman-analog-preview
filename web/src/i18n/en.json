@@ -2036,17 +2036,19 @@
       "l2": "Thank you! I'm VEX, from Team VEX at UTAS Al Musannah, for NASA Space Apps 2026."
     },
     "upNext": "Next stop",
-    "voiceOn": "Turn the voice on",
-    "voiceOff": "Mute the voice",
+    "voiceOn": "Turn the voice on (AI-generated voice: Google Gemini)",
+    "voiceOff": "Mute the voice (AI-generated voice: Google Gemini)",
     "full": "Full screen",
-    "wait": "VEX is getting ready to speak"
+    "wait": "VEX is getting ready to speak",
+    "aiVoice": "AI voice"
   },
   "vx": {
-    "on": "Turn VEX's voice on",
-    "off": "Turn VEX's voice off",
+    "on": "Turn VEX's voice on (AI-generated voice: Google Gemini)",
+    "off": "Turn VEX's voice off (AI-generated voice: Google Gemini)",
     "mic": "Ask by voice",
     "stopMic": "Stop listening",
-    "rest": "VEX's voice is resting: today's free voice quota is used up. It comes back by itself; the words are still here."
+    "rest": "VEX's voice is resting: today's free voice quota is used up. It comes back by itself; the words are still here.",
+    "aiVoice": "🔊 AI-generated voice (Google Gemini)"
   },
   "pg": {
     "kicker": "Game · real NASA images",
@@ -2077,7 +2079,9 @@
     "vexWrong": "That one was {body}: {place}. Tricky!",
     "vexGreat": "{n} out of {of}! You'd make a great mission geologist.",
     "vexGood": "{n} out of {of}. Not bad at all!",
-    "vexTry": "{n} out of {of}. Oman fooled you: that's why it's a good analog!"
+    "vexTry": "{n} out of {of}. Oman fooled you: that's why it's a good analog!",
+    "tts": "VEX's spoken voice (AI-generated)",
+    "ttsW": "AI-generated speech: the text of VEX's line is sent to Google Gemini text-to-speech to make the audio; cached by the host for a week. Each audio file is marked as AI-generated in its metadata."
   },
   "wk": {
     "label": "Walk as an astronaut",

@@ -136,7 +136,7 @@ oman-analog-explorer/
 
 ## Deploy
 
-* **Vercel (live site):** `vercel.json` builds `web/`; `main` deploys to https://nasa-oman-analog-explorer.vercel.app and every branch gets a preview URL.
+* **Vercel (live site):** `vercel.json` builds `web/`; `main` deploys to https://vex-oman-analog-preview.vercel.app and every branch gets a preview URL.
 
 * **GitHub Pages:** `.github/workflows/deploy.yml` builds `web/` and publishes on every push to `main`
   (enable *Settings → Pages → Source: GitHub Actions*).
@@ -264,7 +264,8 @@ Note on the free tier: Google limits how many requests a free key can make per m
 - **In the product:** the "Why this place?" panel is our own explainable k-nearest-neighbour model (k = 3, six NASA-derived features), and Check my land uses our own explainable additive model; neither is generative, and their inputs and validation are shown on the site. "Ask VEX" sends the question and the page's own data to Google Gemini (or Claude by Anthropic, if configured instead) and labels every answer as AI-generated, naming the model; it is told to answer only from that data and to say when it does not know.
 - **In development:** parts of the code (Python pipeline, React/TypeScript website, WebGL drone view), interface text and documentation were written with the help of Claude (Anthropic). Commits made with AI assistance are marked `Co-Authored-By: Claude` in the Git history. The team chose the idea, the data sources and the design, and reviewed and tested the output.
 - **Data:** no number on the site is AI-generated. Every value is computed from the cited datasets; building heights are estimates from JRC GHSL and are labelled as such.
-- The website contains no AI-generated images, video or audio. The VEX character is drawn in SVG by hand-written code.
+- **AI-generated audio:** VEX's spoken voice is AI-generated speech from Google Gemini text-to-speech (`api/tts.mjs`). The site says so next to the voice button, on the Privacy page and in the guided tours, and each audio file carries it in its metadata (WAV `LIST/INFO` comment and an `x-ai-generated` response header). Without the AI, the browser's own built-in voice is used.
+- The website contains no AI-generated images or video. The VEX character is drawn in SVG by hand-written code.
 
 ---
 

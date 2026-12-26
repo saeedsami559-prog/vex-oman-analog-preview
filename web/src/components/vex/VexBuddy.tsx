@@ -901,6 +901,7 @@ export default function VexBuddy() {
             {canSpeak() && <button type="button" className={`vex-voice ${voice ? 'on' : ''}`} onClick={() => setVoice(!voice)} aria-pressed={voice} title={t(voice ? 'vx.off' : 'vx.on')} aria-label={t(voice ? 'vx.off' : 'vx.on')}>{voice ? '🔊' : '🔇'}</button>}
             <button type="button" className="vex-x" onClick={() => setChat(false)} aria-label={t('vex.close')}>×</button>
           </header>
+          {voice && canSpeak() && <p className="vex-ai-voice">{t('vx.aiVoice')}</p>}
           <div className="vex-tabs" role="tablist">
             <button type="button" role="tab" aria-selected={tab === 'ask'} className={tab === 'ask' ? 'active' : ''} onClick={() => setTab('ask')}>{t('vex.tabAsk')}</button>
             <button type="button" role="tab" aria-selected={tab === 'missions'} className={tab === 'missions' ? 'active' : ''} onClick={() => setTab('missions')}>{t('vex.tabMissions')} <small>{doneCount(missions)}/{MISSIONS.length}</small></button>

@@ -40,25 +40,25 @@ OpenStreetMap roads (ODbL), GeoNames places (CC BY), CelesTrak orbital elements,
 
 **Use of AI (disclosure):** AI tools helped write code and text. In the product: an explainable GAM scores land
 (spatial cross-validation AUC 0.851), a k-nearest-neighbour model gives a second opinion on analog terrain
-(leave-one-out tested), and Google Gemini answers questions and speaks VEX's lines; every AI answer is labelled
-and checked against the page's data. Details: /#/privacy and /#/about.
+(leave-one-out tested), and Google Gemini answers questions; every AI answer is labelled and checked against the page's data. VEX's
+spoken voice is AI-generated speech (Google Gemini text-to-speech): the site says so next to the voice button and
+in the tours, and each audio file says so in its metadata. No AI-generated images or video. Details: /#/privacy and /#/about.
 
-## 2. Demo video (public YouTube or Drive link; check the current length rule in the 2026 guide)
+## 2. Demo (public link, no login): video of 30 seconds or less, or the 7-slide deck
 
-Record on a phone or laptop with the **Judges' tour** button (it narrates itself); add Arabic and English captions.
+**2026 rule (Judging & Awards Guide, Project Submission Guide):** the demo is a video of **30 seconds or less**
+or a slide deck of **at most 7 slides** (title and intro included). Projects that exceed these limits are not
+eligible for global judging. English, or another language with English subtitles. The safe choice is the 7-slide
+deck at /#/present. If you record a video, keep it to this 30-second script, with English subtitles. If VEX's
+voice is used in the video, add the on-screen note "AI-generated voice (Google Gemini)".
 
-| Time | Screen | Narration (VEX's voice, or a team member) |
+| Time | Screen | Narration |
 |---|---|---|
-| 0:00 | Home, the planets | "Where on Earth can we train for Mars? In Oman." |
-| 0:08 | Twin slider: Samail vs Nili Fossae | "Using NASA data, we compare Omani sites with Mars and Moon targets." |
-| 0:18 | VEX Scout: fly, scan, GO | "VEX Scout screens all of Oman and decides like a mission planner." |
-| 0:30 | Rover route planner | "Plan a rover route around hazards, at Perseverance's speed." |
-| 0:40 | Check my land + flood simulation | "The same data protects families: floods, slope, roads, heat." |
-| 0:52 | Landsat time machine, Muscat 1990 → today | "Decades of NASA satellites show how fast Oman grows." |
-| 1:02 | Tower + night lights | "And where a telecom tower should go." |
-| 1:10 | Trust page | "We test ourselves: AI on sites it never saw, spatial cross-validation." |
-| 1:20 | NASA live, the ISS over Muscat | "Tonight, look up: the space station passes over Muscat." |
-| 1:28 | Team, QR code | "Team VEX, UTAS Al Musannah. Try it yourself." |
+| 0:00 | Home, the planets | "We are Team VEX, UTAS Al Musannah." |
+| 0:02 | Challenge title | "Challenge: Earth analogs for the Moon and Mars." |
+| 0:05 | Twin slider: Samail vs Nili Fossae | "Oman Analog Explorer finds Mars and the Moon in Oman." |
+| 0:10 | VEX Scout scan, then the similarity map | "NASA terrain, mineral and climate data score 449 cells of Oman, and every number is traceable." |
+| 0:20 | Check my land, then QR code | "The same data checks a plot for floods and siting. Next: field checks with real teams." |
 
 ## 3. How the project meets each criterion
 
@@ -68,7 +68,7 @@ Record on a phone or laptop with the **Judges' tour** button (it narrates itself
 | Creativity | VEX the talking drone guide, astronaut walk with real jump physics, Earth-Mars-Moon game, time machine |
 | Validity | /#/trust (leave-one-out, spatial CV), /#/methodology (weights, sensitivity), /#/sources, 300+ automated tests |
 | Relevance | Challenge 10 answered on /#/about; NASA data at the core of every page |
-| Presentation | Judges' tour, bilingual, phone-first, installable app, demo video, 7-slide deck (/#/present) |
+| Presentation | Judges' tour, bilingual, phone-first, installable app, 7-slide deck (/#/present) or a 30-second video |
 
 ## 4. Team checklist before submission
 
@@ -77,4 +77,4 @@ Record on a phone or laptop with the **Judges' tour** button (it narrates itself
 - [ ] Two or three short quotes from real users (a landowner, an engineer, a teacher), with permission.
 - [ ] Optional DOI: upload the GeoJSON from /#/sources to Zenodo (free) and add the DOI to the README.
 - [ ] Optional: upgrade the Gemini key to Tier 1 so the live voice never runs out during judging.
-- [ ] Check the 2026 Judging & Awards Guide for the exact video length and any new rule.
+- [x] Checked the 2026 guides: demo is a video of 30 seconds or less or 7 slides at most; public links with no login; AI-generated audio acknowledged.
