@@ -36,9 +36,11 @@ D8 flow network.
 observer and the station is outside the Earth's cylindrical shadow.
 
 ## 4. Validation
-* Analog AI, leave-one-out: each known analog site is hidden and scored against all 449 cells. Moon analogs: 8 of
-  10 land in the top 10 %; Mars analogs: 3 of 10, so the Mars second opinion is weaker and is shown as such
-  (live figures on /#/trust).
+* Analog AI, leave-one-out on honest folds (the feature scale and the cell scores are recomputed without the
+  hidden site): each known analog site is hidden and scored against all 449 cells. Moon analogs: 8 of 10 land in
+  the top 10 % (median percentile 97.2); Mars analogs: 3 of 10 (median 54.8), so the Mars second opinion is weaker
+  and is shown as such. On the same folds a climate-only baseline does better (Moon 9 of 10, Mars 5 of 10); with
+  n = 10 the bootstrap intervals overlap widely. Full table: docs/ai-eval.md, live on /#/trust.
 * Land model, 5-fold spatial cross-validation by 1° blocks: AUC 0.838, 0.779, 0.869, 0.872, 0.897 (mean 0.851);
   a gradient-boosting reference reaches 0.868.
 * Method checks and more than 300 automated tests run on every change (scores, decisions, viewshed, flood, orbits,

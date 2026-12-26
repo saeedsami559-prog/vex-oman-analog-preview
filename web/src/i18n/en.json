@@ -1039,7 +1039,7 @@
       "altBothFar": "The closest place where both opinions say yes and every rule passes is {km} km away (AI {p}%).",
       "altRules": "Nearest place where every rule passes (a GO before flying): {km} km away. The AI rates it {p}%, so the two opinions differ there."
     },
-    "valMars": "Why Mars is harder: the places experts chose for Mars are very different from each other (lava caves, an acidic river, cold and hot deserts), so 'looking like them' is a weaker signal for Mars than for the Moon, where the chosen places are mostly dry volcanic and impact fields. That is why VEX Scout shows the AI next to the rules and never alone.",
+    "valMars": "Mars is harder: in the hidden-site test only 3 of 10 Mars places land in Oman's top 10 %, against 8 of 10 for the Moon, and a climate-only baseline does better than the model (see the Trust page). The places experts chose for Mars are very different from each other (lava caves, an acidic river, cold and hot deserts); scoring each with only its own kind did not clearly help, so the reason is still open. That is why VEX Scout shows the AI next to the rules and never alone.",
     "viewFail": "The 3D view could not start in this browser. The map, the decision and the AI opinion still work; try reloading the page.",
     "decisionTitle": "Decision",
     "decisionHint": "Take off, fly over the ground you want to check and press \"Scan 2 km around the drone\": the rules return GO / CONDITIONAL / NO-GO here, next to the AI opinion.",
@@ -2388,5 +2388,25 @@
     "basis_sourced": "sourced",
     "basis_team_assumption": "team assumption",
     "honest": "\"Team assumption\" means our own transparent choice, not a published standard. A rule is marked \"sourced\" only after we opened the source and checked that it supports the number. Change a value in the file and every page and the analysis follow."
+  },
+  "ae": {
+    "title": "Is the AI better than simple guesses?",
+    "lead": "The same hidden-site test, run on exactly the same folds for our model and for simple baselines. Each fold recomputes the feature scale and the cell scores without the hidden site (the first published version let the hidden site into its own scale and into the cells' scores; both rows are shown).",
+    "method": "Method",
+    "median": "Median percentile (95 % interval)",
+    "top": "In the top 10 % (95 % interval)",
+    "m_model": "Our model, honest folds",
+    "m_model_before": "Our model, first published method",
+    "m_terrain_only": "Terrain only",
+    "m_climate_only": "Climate only",
+    "m_nearest_one": "Nearest single example",
+    "m_random": "Random",
+    "of": "{n} of {of}",
+    "beats": "beats our model",
+    "listSep": ", ",
+    "betterNote": "Honest result: {list} did better than our model on this test. We report it and keep the live model unchanged; with 10 sites the intervals overlap widely, so this is a warning, not a verdict.",
+    "kinds": "Tested idea: Mars analogs are different kinds of place (desert, volcanic, cave, ancient-life rocks). Scoring a hidden Mars site with only its own kind helped {n} of {of} testable sites, so it is not a clear improvement. The kinds are our own grouping.",
+    "how": "Only 10 hidden sites per body: a small sample. Intervals: {boot} bootstrap resamples, seed {seed}; {cells} cells. Reproduce with: cd analysis && PYTHONPATH=src python -m analog.ai_eval",
+    "missing": "The baseline comparison is not available."
   }
 }

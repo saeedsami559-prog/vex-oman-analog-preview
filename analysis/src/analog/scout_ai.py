@@ -143,6 +143,20 @@ def examples() -> list[dict[str, Any]]:
     return out
 
 
+LOO_METHOD = "leave-one-out, honest folds (analog.ai_eval): scale and scorers exclude the hidden example"
+
+
+def loo_honest(X_cells: np.ndarray, X_ex: np.ndarray, idx: list[int], ids: list[str]) -> list[dict[str, Any]]:
+    """Leave-one-out with no leak: the hidden example never touches the scale or the scorers of its own fold."""
+    from .ai_eval import fold_scores, percentile
+
+    out = []
+    for j, h in enumerate(idx):
+        s, cells = fold_scores(X_cells, X_ex, idx, h)
+        out.append({"id": ids[j], "p": round(100 * s, 1), "beats_pct": round(percentile(s, cells), 1)})
+    return out
+
+
 def enrich(grid: dict[str, Any]) -> dict[str, Any]:
     """Add safe_pct, env and the AI opinion to every cell of a scored grid (in place) and the model summary."""
     ex = examples()
@@ -178,13 +192,10 @@ def enrich(grid: dict[str, Any]) -> dict[str, Any]:
         order = sorted(usable, key=lambda c: -c["ai"][body]["p"])
         for r, c in enumerate(order, 1):
             c["ai"][body]["rank"] = r
-        # Leave-one-out: hide each example, score it with the others, see where it would rank among the cells.
-        loo = []
+        # Leave-one-out on honest folds (analog.ai_eval): hide each example, recompute the scale without it, score
+        # it and every cell with the remaining examples only, and see what share of the cells it beats.
+        loo = loo_honest(X_cells, X_ex, idx, ids)
         cell_scores = np.array(scores)
-        for j in range(len(idx)):
-            rest = np.delete(Zb, j, axis=0)
-            s = predict(Zb[j], rest)["score"]
-            loo.append({"id": ids[j], "p": round(100 * s, 1), "beats_pct": round(100 * float(np.mean(cell_scores < s)), 1)})
         # Hidden check: the Omani study sites the model never saw.
         hidden = []
         for site in grid.get("sites", []):
@@ -192,7 +203,8 @@ def enrich(grid: dict[str, Any]) -> dict[str, Any]:
             if c:
                 hidden.append({"id": site["id"], "cell": c["id"], "p": c["ai"][body]["p"], "rank": c["ai"][body]["rank"]})
         model["validation"][body] = {"leave_one_out": loo, "omani_sites": hidden, "cells": len(usable),
-                                     "median_p": round(100 * float(np.median(cell_scores)), 1)}
+                                     "median_p": round(100 * float(np.median(cell_scores)), 1),
+                                     "method": LOO_METHOD}
     model["note"] = ("k-nearest-neighbour similarity to places space agencies chose for analog work; "
                      "terrain from NASADEM, climate from NASA POWER. A second opinion next to the rule-based decision.")
     grid["ai"] = model

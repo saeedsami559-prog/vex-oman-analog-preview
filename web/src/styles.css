@@ -2312,3 +2312,10 @@ html[data-theme='light'] .jt-btns button:hover:not(:disabled) { background: #eef
 .rule-tag.team_assumption { border-style: dashed; }
 .rules-table td { vertical-align: top; }
 .rule-vals { font-family: ui-monospace, monospace; font-size: 0.85rem; }
+
+/* Trust: the AI test next to simple baselines */
+.ae { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.ae-table th[scope='row'] { font-weight: 500; text-align: start; }
+.ae-table tr.ae-ours th, .ae-table tr.ae-ours td { font-weight: 700; }
+.ae-table tr.ae-better { background: rgba(224, 112, 63, 0.08); }
+.ae-flag { color: var(--accent); font-weight: 600; }

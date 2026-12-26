@@ -6,6 +6,7 @@ import { useScoutGrid } from '../lib/scout';
 import { loadLandModel, type LandModel } from '../lib/land';
 import { horizonKm } from '../lib/viewshed';
 import { useVexPage } from '../lib/vexBus';
+import AiEvalTable from '../components/trust/AiEvalTable';
 
 /**
  * "Can we trust the results?": every check the project ran on itself, read live from the same files the pages
@@ -63,6 +64,7 @@ export default function Trust() {
           );
         })}
         <p className="small muted">{t('tr.looHow', { n: num(grid?.cells.length ?? 449) })}</p>
+        <AiEvalTable />
       </section>
 
       <section className="panel" data-vex="auc">
