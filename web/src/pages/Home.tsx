@@ -5,6 +5,7 @@ import TwinSlider from '../components/home/TwinSlider';
 import { useI18n } from '../i18n';
 import { bestMatch, findSite, useDataset } from '../lib/data';
 import { PAGES } from '../lib/pages';
+import { PATHS } from '../lib/paths';
 
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -56,6 +57,22 @@ export default function Home() {
     <>
       <SpaceHero earthSites={data.earth_sites.length} marsTargets={marsCount} moonAnalogs={(data.benchmarks ?? []).filter((b) => b.analog_for?.includes('moon')).length} />
       <div className="page">
+        <section className="paths" aria-labelledby="paths-title" data-vex="paths">
+          <div className="section-head">
+            <h2 id="paths-title">{t('hp.title')}</h2>
+            <p className="muted">{t('hp.sub')}</p>
+          </div>
+          <div className="path-grid">
+            {PATHS.map((p) => (
+              <div key={p.id} className="panel path-card">
+                <h3><span aria-hidden="true">{p.icon}</span> {t(`hp.${p.id}`)}</h3>
+                <ol>
+                  {p.steps.map((s) => <li key={s.key}><Link to={s.to}>{t(`hp.${s.key}`)}</Link></li>)}
+                </ol>
+              </div>
+            ))}
+          </div>
+        </section>
         <TwinSlider data={data} />
 
         <section id="sites">
@@ -121,6 +138,8 @@ export default function Home() {
             <h2 id="dir-title">{t('home.dirTitle')}</h2>
             <p className="muted">{t('home.dirSubtitle')}</p>
           </div>
+          <details className="dir-all">
+          <summary className="btn ghost">{t('hp.allPages', { n: num(PAGES.length) })}</summary>
           <ul className="dir-grid">
             {PAGES.map((p, i) => (
               <li key={p.id}>
@@ -132,6 +151,7 @@ export default function Home() {
               </li>
             ))}
           </ul>
+          </details>
         </section>
 
         <section className="impact" aria-labelledby="impact-title">

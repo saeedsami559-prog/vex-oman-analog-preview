@@ -3,6 +3,23 @@
 **NASA Space Apps Challenge 2026 — Ibra**
 Challenge: *Identify Earth Locations that Analog the Permanent Moon Base Locations and Mars*
 
+## For judges (3 minutes)
+
+Live site: https://vex-oman-analog-preview.vercel.app — on the home page choose **"I am a judge"**.
+
+1. **One honest disagreement.** Scout → the Jebel Shams cell for the Moon: terrain rank #4 of 449, AI #301.
+   The card *Why do the two opinions differ?* explains it from the stored values, and *What would change this
+   decision?* shows the smallest change to the next verdict (checked by the same rules).
+2. **The evidence, including what does not flatter us.** Trust → the AI tested with honest leave-one-out
+   folds: Moon 8/10 sites in the top 10 %, Mars 3/10. A climate-only baseline does better than the model for
+   both bodies, and we say so (`docs/ai-eval.md`, reproduce with `python -m analog.ai_eval`).
+3. **How it would be checked on the ground.** `#/field` works offline: record first, the prediction stays
+   hidden until you save, then *agrees / differs / cannot compare*. No field visits are recorded yet.
+
+Every threshold is in one file (`web/src/data/rules.json`, shown on Methodology) and every data file has a
+SHA-256 fingerprint you can verify in your browser (Sources). All thresholds are team assumptions until a
+source is added; every number is from real data or labelled as an estimate.
+
 An interactive website that compares Omani field sites with Mars landing regions (primary) and the
 lunar south pole (secondary, terrain only), using NASA data and an open, adjustable similarity index.
 Every score comes with a confidence value and every site card lists differences and data limits —

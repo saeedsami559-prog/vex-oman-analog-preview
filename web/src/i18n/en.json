@@ -2645,5 +2645,22 @@
     "confirmIn": "run; confirmation reaches Earth in {d}",
     "confirmed": "run and confirmed",
     "honest": "Light time from today's Earth–Mars or Earth–Moon distance (orbits.ts). The picture here is not delayed; on Mars you would also see it one delay late. Your direct controls still fly the drone as a local pilot would."
+  },
+  "hp": {
+    "title": "Where do you want to start?",
+    "sub": "Three short paths, three steps each. Every page is also listed under \"All pages\".",
+    "judge": "I am a judge",
+    "company": "I am a company or partner",
+    "school": "I am a student or teacher",
+    "judge1": "See one cell where the two opinions differ (Jebel Shams), and what would change its verdict.",
+    "judge2": "Check the evidence: the honest AI test, the baselines that beat it, the limits.",
+    "judge3": "See how a team would check it on the ground, offline.",
+    "company1": "What the same open data does for plots, towers and remote sites.",
+    "company2": "Check a plot of land before driving there.",
+    "company3": "Every dataset, its licence and a fingerprint you can verify.",
+    "school1": "A ready 45-minute lesson with an exit ticket.",
+    "school2": "The game: Earth, Mars or the Moon?",
+    "school3": "When the space station crosses your sky tonight.",
+    "allPages": "All pages ({n})"
   }
 }
