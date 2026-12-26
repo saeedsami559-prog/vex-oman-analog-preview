@@ -2385,3 +2385,9 @@ html[data-theme='light'] .jt-btns button:hover:not(:disabled) { background: #eef
   .field-page.printing .fd-form, .field-page.printing .fd-result, .field-page .no-print { display: none !important; }
   .field-page.printing details > summary { display: none; }
 }
+
+/* Scout: mission-control delay (lib/commsDelay.ts) */
+.md-panel { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; }
+.md-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.md-queue { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 3px; }
+.md-comp select { margin-inline-start: 4px; }

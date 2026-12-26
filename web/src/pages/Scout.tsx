@@ -13,6 +13,7 @@ import { asPct, CRITERION_RULE, rv } from '../lib/rules';
 import RuleTag from '../components/common/RuleTag';
 import OpinionsCard from '../components/scout/OpinionsCard';
 import WhatIfCard from '../components/scout/WhatIfCard';
+import DelayPanel from '../components/scout/DelayPanel';
 import ReadinessStrip, { MONTH_COL } from '../components/scout/ReadinessStrip';
 import { readiness, useCellClimate } from '../lib/readiness';
 import { compareOpinions, differs } from '../lib/opinions';
@@ -753,6 +754,7 @@ function ScoutExplore({ tabs }: { tabs: React.ReactNode }) {
             </div>
 
             <div className="cockpit-bar">
+              {tel && <DelayPanel drone={drone} />}
               <div className="lens-row seg-lens" role="group" aria-label={t('scout.lens')}>
                 <span className="deck-label"><Icon name="layers" size={16} /></span>
                 {lenses.map((l) => (

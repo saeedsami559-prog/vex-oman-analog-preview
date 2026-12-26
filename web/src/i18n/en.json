@@ -2620,5 +2620,30 @@
     "trustNote": "Field records stay on the device that made them; this counts only this browser's records, and demo records are never counted.",
     "trustGo": "Open field check mode",
     "link": "Check it on the ground"
+  },
+  "md": {
+    "title": "Mission-control delay",
+    "m_off": "Off",
+    "m_mars": "Mars",
+    "m_moon": "Moon",
+    "offNote": "Off: the drone answers at once. Turn it on to send commands the way a team on Earth would.",
+    "dropped": "Delay off: {n} commands still on their way were cancelled and not run.",
+    "real": "Real one-way light time to {body} today: {d}.",
+    "comp": "Time compression",
+    "wait": "Each command takes {d} to arrive.",
+    "realBeside": "real delay {d}, shown ×{c} faster",
+    "sec": "{s} s",
+    "minSec": "{m} min {s} s",
+    "c_takeOff": "Take off",
+    "c_alt60": "Hold 60 m",
+    "c_alt120": "Hold 120 m",
+    "c_photo": "Photo",
+    "c_returnHome": "Return home",
+    "c_land": "Land",
+    "c_hover": "Hover",
+    "arrives": "arrives in {d}",
+    "confirmIn": "run; confirmation reaches Earth in {d}",
+    "confirmed": "run and confirmed",
+    "honest": "Light time from today's Earth–Mars or Earth–Moon distance (orbits.ts). The picture here is not delayed; on Mars you would also see it one delay late. Your direct controls still fly the drone as a local pilot would."
   }
 }
